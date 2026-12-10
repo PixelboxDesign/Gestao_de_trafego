@@ -86,35 +86,79 @@ async function iniciarWhatsApp() {
   // Detecta o caminho correto do Chrome instalado
   const fs = require('fs');
   const path = require('path');
+  const os = require('os');
   const cacheDir = path.join(__dirname, '.cache', 'puppeteer');
   
   let executablePath;
   
-  // Procura por chrome-headless-shell primeiro (o que o Puppeteer instala)
-  try {
-    const chromeHeadlessDir = path.join(cacheDir, 'chrome-headless-shell');
-    if (fs.existsSync(chromeHeadlessDir)) {
-      const versions = fs.readdirSync(chromeHeadlessDir).filter(d => d.startsWith('linux-'));
-      if (versions.length > 0) {
-        const chromeExec = path.join(chromeHeadlessDir, versions[0], 'chrome-headless-shell-linux64', 'chrome-headless-shell');
-        if (fs.existsSync(chromeExec)) {
-          executablePath = chromeExec;
-          log('info', `Usando Chrome Headless Shell: ${executablePath}`);
-        }
+  // Detecta sistema operacional
+  const isWindows = os.platform() === 'win32';
+  const isLinux = os.platform() === 'linux';
+  
+  console.log(`🖥️ [WHATSAPP] Sistema operacional: ${os.platform()}`);
+  
+  if (isWindows) {
+    // No Windows, tenta usar Chrome instalado do sistema
+    const possiblePaths = [
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+      path.join(os.homedir(), 'AppData\\Local\\Google\\Chrome\\Application\\chrome.exe'),
+    ];
+    
+    for (const chromePath of possiblePaths) {
+      if (fs.existsSync(chromePath)) {
+        executablePath = chromePath;
+        console.log(`✅ [WHATSAPP] Chrome encontrado: ${executablePath}`);
+        break;
       }
     }
-  } catch (e) {
-    log('warning', `Erro ao procurar chrome-headless-shell: ${e.message}`);
+    
+    // Se não encontrou Chrome do sistema, tenta Puppeteer
+    if (!executablePath) {
+      try {
+        executablePath = puppeteer.executablePath();
+        console.log(`✅ [WHATSAPP] Usando Chrome do Puppeteer: ${executablePath}`);
+      } catch (e) {
+        console.error('❌ [WHATSAPP] Chrome não encontrado! Instale o Google Chrome.');
+        log('error', 'Chrome não encontrado. Instale o Google Chrome no Windows.');
+        state.whatsapp.status = 'error';
+        return;
+      }
+    }
+    
+  } else if (isLinux) {
+    // No Linux (Render), procura chrome-headless-shell
+    try {
+      const chromeHeadlessDir = path.join(cacheDir, 'chrome-headless-shell');
+      if (fs.existsSync(chromeHeadlessDir)) {
+        const versions = fs.readdirSync(chromeHeadlessDir).filter(d => d.startsWith('linux-'));
+        if (versions.length > 0) {
+          const chromeExec = path.join(chromeHeadlessDir, versions[0], 'chrome-headless-shell-linux64', 'chrome-headless-shell');
+          if (fs.existsSync(chromeExec)) {
+            executablePath = chromeExec;
+            log('info', `Usando Chrome Headless Shell: ${executablePath}`);
+          }
+        }
+      }
+    } catch (e) {
+      log('warning', `Erro ao procurar chrome-headless-shell: ${e.message}`);
+    }
+    
+    // Fallback: tenta o caminho padrão do Puppeteer
+    if (!executablePath) {
+      try {
+        executablePath = puppeteer.executablePath();
+        log('info', `Usando Puppeteer padrão: ${executablePath}`);
+      } catch (e) {
+        log('error', `Erro ao obter executablePath: ${e.message}`);
+      }
+    }
   }
   
-  // Fallback: tenta o caminho padrão do Puppeteer
   if (!executablePath) {
-    try {
-      executablePath = puppeteer.executablePath();
-      log('info', `Usando Puppeteer padrão: ${executablePath}`);
-    } catch (e) {
-      log('error', `Erro ao obter executablePath: ${e.message}`);
-    }
+    console.error('❌ [WHATSAPP] Nenhum executável Chrome encontrado!');
+    state.whatsapp.status = 'error';
+    return;
   }
   
   const puppeteerConfig = {
@@ -127,18 +171,26 @@ async function iniciarWhatsApp() {
       '--no-first-run',
       '--no-zygote',
       '--disable-gpu',
-      '--single-process', // Importante para ambientes serverless
-      '--disable-software-rasterizer',
-      '--disable-background-timer-throttling',
-      '--disable-backgrounding-occluded-windows',
-      '--disable-renderer-backgrounding',
     ],
-    timeout: 60000, // Aumenta timeout para 60s (padrão é 30s)
+    timeout: 60000,
   };
   
-  if (executablePath) {
-    puppeteerConfig.executablePath = executablePath;
+  // Adiciona --single-process apenas no Linux (Render)
+  if (isLinux) {
+    puppeteerConfig.args.push('--single-process');
+    puppeteerConfig.args.push('--disable-software-rasterizer');
+    puppeteerConfig.args.push('--disable-background-timer-throttling');
+    puppeteerConfig.args.push('--disable-backgrounding-occluded-windows');
+    puppeteerConfig.args.push('--disable-renderer-backgrounding');
   }
+  
+  puppeteerConfig.executablePath = executablePath;
+  
+  console.log(`🚀 [WHATSAPP] Configuração Puppeteer:`, {
+    executablePath,
+    headless: puppeteerConfig.headless,
+    argsCount: puppeteerConfig.args.length
+  });
   
   state.whatsapp.client = new Client({
     authStrategy: new LocalAuth({ dataPath: './.wwebjs_auth' }),
@@ -147,7 +199,7 @@ async function iniciarWhatsApp() {
       type: 'remote',
       remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
     },
-    authTimeoutMs: 60000, // Timeout de autenticação: 60s
+    authTimeoutMs: 60000,
   });
 
   state.whatsapp.client.on('qr', async (qr) => {
@@ -198,8 +250,14 @@ async function iniciarWhatsApp() {
   });
 
   console.log('🚀 [WHATSAPP] Chamando client.initialize()...');
-  await state.whatsapp.client.initialize();
-  console.log('✅ [WHATSAPP] client.initialize() completou');
+  try {
+    await state.whatsapp.client.initialize();
+    console.log('✅ [WHATSAPP] client.initialize() completou');
+  } catch (err) {
+    console.error('❌ [WHATSAPP] Erro ao inicializar:', err);
+    state.whatsapp.status = 'error';
+    throw err;
+  }
 }
 
 // ─── Rotas Principais ────────────────────────────────────────────────────────
