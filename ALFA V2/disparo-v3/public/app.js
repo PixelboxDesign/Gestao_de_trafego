@@ -911,13 +911,33 @@ async function verificarStatusWhatsApp() {
   try {
     console.log('[CONEXAO] Verificando status WhatsApp...');
     const res = await fetch('/api/whatsapp/status');
+    
+    if (!res.ok) {
+      console.error('[CONEXAO] Resposta HTTP não-OK:', res.status, res.statusText);
+      addConnectionLog('error', `Erro HTTP ${res.status}: ${res.statusText}`);
+      atualizarUIStatus('error', null);
+      return;
+    }
+    
     const data = await res.json();
     
-    console.log('[CONEXAO] Status recebido:', data);
+    console.log('[CONEXAO] Status recebido (RAW):', JSON.stringify(data, null, 2));
+    console.log('[CONEXAO] Status:', data.status);
+    console.log('[CONEXAO] Numero:', data.numero);
+    
+    if (!data.status) {
+      console.error('[CONEXAO] ERRO: Status vazio ou undefined!');
+      addConnectionLog('error', 'API retornou status vazio');
+      atualizarUIStatus('error', null);
+      return;
+    }
+    
     atualizarUIStatus(data.status, data.numero);
     
   } catch (err) {
     console.error('[CONEXAO] Erro ao verificar status:', err);
+    console.error('[CONEXAO] Stack:', err.stack);
+    addConnectionLog('error', `Exceção: ${err.message}`);
     atualizarUIStatus('error', null);
   }
 }
@@ -940,6 +960,23 @@ function atualizarUIStatus(status, numero) {
   
   // Remove classes antigas
   statusDot.className = 'status-dot';
+  
+  // Timeout de segurança: se ficar em 'disconnected' por mais de 30s, mostra erro
+  if (status === 'disconnected') {
+    clearTimeout(window.connectionTimeout);
+    window.connectionTimeout = setTimeout(() => {
+      console.warn('[CONEXAO] Timeout: 30s em disconnected sem mudança');
+      addConnectionLog('warning', '⚠️ WhatsApp não iniciou em 30s - Pode ter dado erro');
+      
+      // Verifica se ainda está disconnected
+      if (state.whatsapp?.status === 'disconnected') {
+        addConnectionLog('error', '❌ Forçando status de erro por timeout');
+        atualizarUIStatus('error', null);
+      }
+    }, 30000);
+  } else {
+    clearTimeout(window.connectionTimeout);
+  }
   
   switch (status) {
     case 'disconnected':
@@ -983,9 +1020,16 @@ function atualizarUIStatus(status, numero) {
     case 'error':
       statusDot.classList.add('disconnected');
       statusTitle.textContent = '❌ Erro de Conexão';
-      statusDesc.textContent = 'Ocorreu um erro ao conectar';
+      statusDesc.textContent = 'Ocorreu um erro ao conectar - Clique em TENTAR NOVAMENTE';
       erroCard.style.display = 'block';
-      addConnectionLog('error', 'Erro ao conectar com WhatsApp');
+      
+      // Atualiza mensagem de erro
+      const erroMensagem = document.getElementById('erroConexaoMensagem');
+      if (erroMensagem) {
+        erroMensagem.textContent = 'O WhatsApp Web.js falhou ao inicializar. Isso pode acontecer por: sessão corrompida, timeout ou problema no Chrome. Clique em TENTAR NOVAMENTE abaixo.';
+      }
+      
+      addConnectionLog('error', '❌ Erro ao conectar - Clique em TENTAR NOVAMENTE abaixo');
       break;
       
     default:
@@ -1052,9 +1096,41 @@ async function desconectarWhatsAppPagina() {
   }
 }
 
-function reconectarWhatsApp() {
-  addConnectionLog('info', 'Reconectando...');
-  window.location.reload();
+async function reconectarWhatsApp() {
+  try {
+    addConnectionLog('info', '🔄 Reconectando WhatsApp...');
+    
+    // Atualiza UI para mostrar que está reconectando
+    const statusIcon = document.getElementById('conexaoStatusIcon');
+    const statusTitle = document.getElementById('conexaoStatusTitle');
+    const statusDesc = document.getElementById('conexaoStatusDesc');
+    const statusDot = statusIcon.querySelector('.status-dot');
+    
+    statusDot.className = 'status-dot connecting';
+    statusTitle.textContent = '🔄 Reconectando...';
+    statusDesc.textContent = 'Reiniciando conexão com WhatsApp Web';
+    
+    const res = await fetch('/api/whatsapp/reconectar', { method: 'POST' });
+    const data = await res.json();
+    
+    if (data.ok) {
+      addConnectionLog('success', '✅ Reconexão iniciada com sucesso');
+      
+      // Aguarda 3 segundos e verifica status
+      setTimeout(() => {
+        addConnectionLog('info', 'Verificando novo status...');
+        verificarStatusWhatsApp();
+      }, 3000);
+    } else {
+      addConnectionLog('error', `❌ Erro ao reconectar: ${data.erro}`);
+      atualizarUIStatus('error', null);
+    }
+    
+  } catch (err) {
+    console.error('[CONEXAO] Erro ao reconectar:', err);
+    addConnectionLog('error', `❌ Exceção ao reconectar: ${err.message}`);
+    atualizarUIStatus('error', null);
+  }
 }
 
 // Event Listeners

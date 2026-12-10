@@ -342,6 +342,7 @@ app.get('/api/status', async (req, res) => {
 // ─── Rotas WhatsApp ──────────────────────────────────────────────────────────
 
 app.get('/api/whatsapp/status', (req, res) => {
+  console.log(`📡 [API] GET /api/whatsapp/status - Status atual: ${state.whatsapp.status}, Numero: ${state.whatsapp.numero}`);
   res.json({
     status: state.whatsapp.status,
     numero: state.whatsapp.numero,
@@ -370,6 +371,37 @@ app.post('/api/whatsapp/desconectar', async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     log('error', `Erro ao desconectar: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.post('/api/whatsapp/reconectar', async (req, res) => {
+  try {
+    console.log('🔄 [API] POST /api/whatsapp/reconectar - Requisição de reconexão');
+    log('info', 'Tentando reconectar WhatsApp...');
+    
+    // Desconecta se já está conectado
+    if (state.whatsapp.client) {
+      try {
+        await state.whatsapp.client.destroy();
+      } catch {}
+      state.whatsapp.client = null;
+    }
+    
+    // Reseta estado
+    state.whatsapp.status = 'disconnected';
+    state.whatsapp.qr = null;
+    state.whatsapp.numero = null;
+    
+    // Tenta reconectar
+    console.log('🔄 [API] Chamando iniciarWhatsApp()...');
+    await iniciarWhatsApp();
+    
+    console.log('✅ [API] iniciarWhatsApp() completou');
+    res.json({ ok: true, status: state.whatsapp.status });
+  } catch (err) {
+    console.error('❌ [API] Erro ao reconectar:', err);
+    log('error', `Erro ao reconectar: ${err.message}`);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
