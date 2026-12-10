@@ -65,6 +65,27 @@ async function iniciarWhatsApp() {
 }
 
 // Rotas
+app.get('/api/status', async (req, res) => {
+  res.json({
+    whatsapp: {
+      status: state.status,
+      numero: state.numero,
+    },
+    campanha: {
+      ativa: false,
+      pausada: false,
+      iniciada_em: null,
+    },
+    estatisticas: {
+      total: 0,
+      enviados: 0,
+      erros: 0,
+      pendentes: 0,
+    },
+    config: {},
+  });
+});
+
 app.get('/api/whatsapp/status', (req, res) => {
   res.json({
     status: state.status,
@@ -89,6 +110,10 @@ app.post('/api/whatsapp/reconectar', async (req, res) => {
   state.qr = null;
   setTimeout(() => iniciarWhatsApp(), 1000);
   res.json({ ok: true });
+});
+
+app.get('/api/logs', (req, res) => {
+  res.json([]);
 });
 
 // Inicia servidor
