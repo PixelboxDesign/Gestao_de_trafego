@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "keepalive": "node keepalive.js",
-    "postinstall": "rm -rf .cache/puppeteer/chrome && npx puppeteer browsers install chrome"
+    "postinstall": "node install-chrome.js"
   },
   "keywords": ["whatsapp", "disparo", "automacao"],
   "author": "",
