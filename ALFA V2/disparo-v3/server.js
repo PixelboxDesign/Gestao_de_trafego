@@ -78,39 +78,20 @@ async function garantirPasta(caminho) {
 async function iniciarWhatsApp() {
   log('info', 'Inicializando WhatsApp Web.js...');
   
-  // Detecta o caminho do Chrome instalado
-  const chromePath = process.env.PUPPETEER_EXECUTABLE_PATH || 
-                     '/tmp/chrome/chrome/linux-*/chrome-linux64/chrome';
-  
-  const puppeteerConfig = {
-    headless: true,
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-accelerated-2d-canvas',
-      '--no-first-run',
-      '--no-zygote',
-      '--disable-gpu',
-    ],
-  };
-
-  // Se existe caminho customizado, adiciona
-  if (process.env.PUPPETEER_EXECUTABLE_PATH || require('fs').existsSync('/tmp/chrome')) {
-    try {
-      const glob = require('fs').readdirSync('/tmp/chrome/chrome').find(d => d.startsWith('linux-'));
-      if (glob) {
-        puppeteerConfig.executablePath = `/tmp/chrome/chrome/${glob}/chrome-linux64/chrome`;
-        log('info', `Usando Chrome: ${puppeteerConfig.executablePath}`);
-      }
-    } catch (e) {
-      log('warning', 'Erro ao detectar Chrome, usando padrão');
-    }
-  }
-  
   state.whatsapp.client = new Client({
     authStrategy: new LocalAuth({ dataPath: './.wwebjs_auth' }),
-    puppeteer: puppeteerConfig,
+    puppeteer: {
+      headless: true,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-accelerated-2d-canvas',
+        '--no-first-run',
+        '--no-zygote',
+        '--disable-gpu',
+      ],
+    },
   });
 
   state.whatsapp.client.on('qr', async (qr) => {
