@@ -224,6 +224,7 @@ async function iniciarWhatsApp() {
       '--disable-gpu',
     ],
     timeout: 60000,
+    protocolTimeout: 180000, // 3 minutos para operações de protocolo
   };
   
   // Adiciona --single-process apenas no Linux (Render)
@@ -233,6 +234,10 @@ async function iniciarWhatsApp() {
     puppeteerConfig.args.push('--disable-background-timer-throttling');
     puppeteerConfig.args.push('--disable-backgrounding-occluded-windows');
     puppeteerConfig.args.push('--disable-renderer-backgrounding');
+    puppeteerConfig.args.push('--disable-features=IsolateOrigins,site-per-process');
+    puppeteerConfig.args.push('--disable-site-isolation-trials');
+    
+    console.log('[WHATSAPP] ⚡ Args adicionais do Linux aplicados');
   }
   
   puppeteerConfig.executablePath = executablePath;
@@ -253,7 +258,7 @@ async function iniciarWhatsApp() {
       type: 'remote',
       remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
     },
-    authTimeoutMs: 60000,
+    authTimeoutMs: 180000, // 3 minutos para autenticação
   });
   console.log('[WHATSAPP] ✓ Cliente criado');
   console.log('');
@@ -333,12 +338,14 @@ async function iniciarWhatsApp() {
 
   console.log('🚀 [WHATSAPP] ═══ INICIANDO CLIENT.INITIALIZE() ═══');
   console.log('[WHATSAPP] Timestamp início:', new Date().toISOString());
+  console.log('[WHATSAPP] Timeout configurado: 180 segundos (3 minutos)');
+  console.log('');
   
   try {
-    // Wrapper com timeout de 90 segundos
+    // Wrapper com timeout de 180 segundos (3 minutos)
     const initPromise = state.whatsapp.client.initialize();
     const timeoutPromise = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('Timeout: WhatsApp não inicializou em 90s')), 90000)
+      setTimeout(() => reject(new Error('Timeout: WhatsApp não inicializou em 180s (3 minutos)')), 180000)
     );
     
     await Promise.race([initPromise, timeoutPromise]);
