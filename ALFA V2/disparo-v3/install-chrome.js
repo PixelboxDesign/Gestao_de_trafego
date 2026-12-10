@@ -27,36 +27,72 @@ try {
     stdio: 'inherit',
     env: { ...process.env, PUPPETEER_CACHE_DIR: cacheDir }
   });
-  console.log('\n   ✅ Chrome instalado com sucesso\n');
+  console.log('\n   ✅ Chrome baixado com sucesso\n');
 } catch (e) {
-  console.error('   ❌ Erro ao instalar Chrome:', e.message);
+  console.error('   ❌ Erro ao baixar Chrome:', e.message);
   process.exit(1);
 }
 
-console.log('3. Verificando instalação...');
+console.log('3. Verificando e extraindo ZIPs...');
+const chromeHeadlessDir = path.join(cacheDir, 'chrome-headless-shell');
+if (fs.existsSync(chromeHeadlessDir)) {
+  try {
+    const items = fs.readdirSync(chromeHeadlessDir);
+    const zips = items.filter(f => f.endsWith('.zip'));
+    
+    console.log(`   Encontrados ${zips.length} ZIPs`);
+    
+    zips.forEach(zipFile => {
+      const zipPath = path.join(chromeHeadlessDir, zipFile);
+      const version = zipFile.split('-')[0]; // Ex: 131.0.6778.204
+      const extractDir = path.join(chromeHeadlessDir, `linux-${version}`);
+      
+      console.log(`   Extraindo ${zipFile}...`);
+      
+      // Cria diretório se não existe
+      if (!fs.existsSync(extractDir)) {
+        fs.mkdirSync(extractDir, { recursive: true });
+      }
+      
+      // Extrai o ZIP
+      try {
+        execSync(`unzip -o "${zipPath}" -d "${extractDir}"`, { stdio: 'pipe' });
+        console.log(`   ✅ Extraído para ${extractDir}`);
+      } catch (e) {
+        console.log(`   ⚠️  Erro ao extrair (pode já estar extraído): ${e.message}`);
+      }
+    });
+    
+  } catch (e) {
+    console.log('   ⚠️  Erro ao processar ZIPs:', e.message);
+  }
+}
+
+console.log('\n4. Verificando executáveis...');
 if (fs.existsSync(cacheDir)) {
   console.log('   ✅ Diretório cache existe:', cacheDir);
   
   try {
-    const listFiles = (dir, prefix = '') => {
+    const findExecutables = (dir, depth = 0) => {
+      if (depth > 5) return;
+      
       const items = fs.readdirSync(dir);
       items.forEach(item => {
         const fullPath = path.join(dir, item);
         const stats = fs.statSync(fullPath);
+        
         if (stats.isDirectory()) {
-          console.log(`   ${prefix}📁 ${item}/`);
-          if (prefix.length < 12) { // Limita profundidade
-            listFiles(fullPath, prefix + '  ');
-          }
-        } else {
-          console.log(`   ${prefix}📄 ${item} (${(stats.size / 1024 / 1024).toFixed(2)} MB)`);
+          findExecutables(fullPath, depth + 1);
+        } else if (item === 'chrome-headless-shell' || item === 'chrome') {
+          const isExec = (stats.mode & 0o111) !== 0;
+          console.log(`   ${isExec ? '✅' : '❌'} ${fullPath} (${isExec ? 'executável' : 'não executável'})`);
         }
       });
     };
     
-    listFiles(cacheDir);
+    findExecutables(cacheDir);
   } catch (e) {
-    console.log('   ⚠️  Erro ao listar:', e.message);
+    console.log('   ⚠️  Erro ao procurar executáveis:', e.message);
   }
 } else {
   console.error('   ❌ Diretório cache NÃO existe!');
