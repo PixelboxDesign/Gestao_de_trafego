@@ -249,14 +249,35 @@ async function iniciarWhatsApp() {
     state.whatsapp.status = 'error';
   });
 
+  state.whatsapp.client.on('remote_session_saved', () => {
+    console.log('💾 [WHATSAPP] Sessão salva remotamente');
+    log('info', 'Sessão salva');
+  });
+
+  // Captura erros não tratados do Puppeteer
+  state.whatsapp.client.pupBrowser?.on('disconnected', () => {
+    console.log('🔌 [WHATSAPP] Browser Puppeteer desconectado');
+    log('warning', 'Browser desconectado');
+  });
+
   console.log('🚀 [WHATSAPP] Chamando client.initialize()...');
   try {
-    await state.whatsapp.client.initialize();
+    // Wrapper com timeout de 90 segundos
+    await Promise.race([
+      state.whatsapp.client.initialize(),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Timeout: WhatsApp não inicializou em 90s')), 90000)
+      )
+    ]);
     console.log('✅ [WHATSAPP] client.initialize() completou');
   } catch (err) {
-    console.error('❌ [WHATSAPP] Erro ao inicializar:', err);
+    console.error('❌ [WHATSAPP] Erro ao inicializar:', err.message);
+    console.error('Stack:', err.stack);
+    log('error', `Erro ao conectar com WhatsApp: ${err.message}`);
     state.whatsapp.status = 'error';
-    throw err;
+    
+    // NÃO lança o erro - deixa o servidor continuar rodando
+    // O usuário pode tentar reconectar depois
   }
 }
 
