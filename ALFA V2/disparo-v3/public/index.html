@@ -35,8 +35,8 @@
         <span>Números</span>
       </a>
       <a href="#" class="nav-item" data-page="media">
-        <span class="icon">🖼️</span>
-        <span>Imagens</span>
+        <span class="icon">🎬</span>
+        <span>Mídia</span>
       </a>
       <a href="#" class="nav-item" data-page="config">
         <span class="icon">⚙️</span>
@@ -111,11 +111,11 @@
       
       <div class="card">
         <div class="card-header">
-          <h3>Upload de Números (CSV)</h3>
+          <h3>Upload de Números (CSV ou JSON)</h3>
           <button class="btn btn-primary" onclick="document.getElementById('uploadCSV').click()">
-            📤 Adicionar CSV
+            📤 Adicionar CSV/JSON
           </button>
-          <input type="file" id="uploadCSV" accept=".csv" style="display: none;">
+          <input type="file" id="uploadCSV" accept=".csv,.json" style="display: none;">
         </div>
         
         <div class="mt-10">
@@ -150,23 +150,24 @@
 
     <!-- Media Page -->
     <div class="page" id="page-media">
-      <h2>Gestão de Imagens</h2>
+      <h2>Gestão de Mídia (Imagens e Vídeos)</h2>
       
       <div class="card">
         <div class="card-header">
-          <h3>Imagens para Disparo (Máx: 5)</h3>
+          <h3>Mídia para Disparo (Máx: 10 arquivos, 16MB cada)</h3>
           <button class="btn btn-primary" onclick="document.getElementById('uploadMedia').click()">
-            🖼️ Escolher Imagens
+            🎬 Escolher Imagens/Vídeos
           </button>
-          <input type="file" id="uploadMedia" accept="image/*" multiple style="display: none;">
+          <input type="file" id="uploadMedia" accept="image/*,video/*" multiple style="display: none;">
         </div>
         
         <div class="media-grid mt-20" id="mediaGrid">
-          <div class="empty-state">Nenhuma imagem carregada</div>
+          <div class="empty-state">Nenhuma mídia carregada</div>
         </div>
         
         <div class="dropzone" id="dropzone">
-          Arraste imagens aqui (máx 5 imagens, 5MB cada)
+          Arraste imagens ou vídeos aqui (máx 10 arquivos, 16MB cada)<br>
+          <small>Formatos aceitos: JPG, PNG, WEBP, GIF, MP4, MOV, AVI, WEBM</small>
         </div>
       </div>
     </div>
@@ -181,7 +182,7 @@
         
         <label class="checkbox mt-10">
           <input type="checkbox" id="configEnviarImagens">
-          <span>Enviar imagens junto com a mensagem</span>
+          <span>Enviar mídia (imagens/vídeos) junto com a mensagem</span>
         </label>
       </div>
 

@@ -457,17 +457,38 @@ async function carregarMedia() {
     
     const grid = document.getElementById('mediaGrid');
     
-    if (data.imagens.length === 0) {
-      grid.innerHTML = '<div class="empty-state">Nenhuma imagem carregada</div>';
+    const totalArquivos = (data.imagens?.length || 0) + (data.videos?.length || 0);
+    
+    if (totalArquivos === 0) {
+      grid.innerHTML = '<div class="empty-state">Nenhuma mídia carregada</div>';
       return;
     }
     
-    grid.innerHTML = data.imagens.map((img, idx) => `
-      <div class="media-item">
-        <img src="/media/${img}" alt="Imagem ${idx + 1}">
-        <button class="delete-btn" onclick="deletarImagem('${img}')">×</button>
-      </div>
-    `).join('');
+    let html = '';
+    
+    // Renderiza imagens
+    if (data.imagens && data.imagens.length > 0) {
+      html += data.imagens.map((img, idx) => `
+        <div class="media-item">
+          <img src="/media/${img}" alt="Imagem ${idx + 1}">
+          <div class="media-label">🖼️ ${img}</div>
+          <button class="delete-btn" onclick="deletarImagem('${img}')">×</button>
+        </div>
+      `).join('');
+    }
+    
+    // Renderiza vídeos
+    if (data.videos && data.videos.length > 0) {
+      html += data.videos.map((video, idx) => `
+        <div class="media-item">
+          <video src="/media/${video}" controls style="max-width: 100%; height: auto;"></video>
+          <div class="media-label">🎥 ${video}</div>
+          <button class="delete-btn" onclick="deletarImagem('${video}')">×</button>
+        </div>
+      `).join('');
+    }
+    
+    grid.innerHTML = html;
     
   } catch (err) {
     console.error('Erro ao carregar mídia:', err);
@@ -477,9 +498,18 @@ async function carregarMedia() {
 async function uploadMedia(e) {
   const files = Array.from(e.target.files);
   
-  if (files.length > 5) {
-    alert('❌ Máximo de 5 imagens');
+  if (files.length > 10) {
+    alert('❌ Máximo de 10 arquivos (imagens + vídeos)');
     return;
+  }
+  
+  // Validação de tamanho (16MB por arquivo)
+  const maxSize = 16 * 1024 * 1024;
+  for (const file of files) {
+    if (file.size > maxSize) {
+      alert(`❌ Arquivo "${file.name}" excede 16MB`);
+      return;
+    }
   }
   
   const formData = new FormData();
@@ -494,7 +524,7 @@ async function uploadMedia(e) {
     const data = await res.json();
     
     if (data.ok) {
-      alert(`✅ ${data.total} imagens enviadas!`);
+      alert(`✅ ${data.imagens} imagens e ${data.videos} vídeos enviados!`);
       carregarMedia();
     } else {
       alert('❌ Erro: ' + data.erro);

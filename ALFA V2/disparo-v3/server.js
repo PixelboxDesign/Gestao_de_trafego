@@ -360,12 +360,21 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  limits: { fileSize: 16 * 1024 * 1024 }, // 16MB (para vídeos)
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/') || file.mimetype === 'text/csv') {
+    const allowedTypes = [
+      'image/',           // Imagens (jpg, png, webp, etc)
+      'video/',           // Vídeos (mp4, mov, avi, etc)
+      'text/csv',         // CSV
+      'application/json'  // JSON
+    ];
+    
+    const isAllowed = allowedTypes.some(type => file.mimetype.startsWith(type) || file.mimetype === type);
+    
+    if (isAllowed) {
       cb(null, true);
     } else {
-      cb(new Error('Formato não permitido'));
+      cb(new Error('Formato não permitido. Use imagens, vídeos, CSV ou JSON.'));
     }
   }
 });
@@ -388,18 +397,47 @@ app.post('/api/numeros/upload', upload.single('csv'), async (req, res) => {
       return res.status(400).json({ ok: false, erro: 'Nenhum arquivo enviado' });
     }
     
-    const csvContent = await fs.readFile(req.file.path, 'utf8');
-    const linhas = csvContent.split('\n');
-    
+    const fileContent = await fs.readFile(req.file.path, 'utf8');
     const numerosAtuais = await lerJSON('./data/numeros.json') || [];
     const setNumeros = new Set(numerosAtuais);
     
     let adicionados = 0;
-    for (const linha of linhas) {
-      const limpo = linha.replace(/\D/g, '');
-      if (limpo.length >= 10 && limpo.length <= 15 && !setNumeros.has(limpo)) {
-        setNumeros.add(limpo);
-        adicionados++;
+    
+    // Detecta o tipo de arquivo pelo mimetype ou extensão
+    const isJSON = req.file.mimetype === 'application/json' || req.file.originalname.endsWith('.json');
+    
+    if (isJSON) {
+      // Processa JSON: espera array de strings ["75960000698", "11999555615"]
+      try {
+        const numerosJSON = JSON.parse(fileContent);
+        
+        if (!Array.isArray(numerosJSON)) {
+          throw new Error('JSON deve ser um array de números');
+        }
+        
+        for (const numero of numerosJSON) {
+          const limpo = String(numero).replace(/\D/g, '');
+          if (limpo.length >= 10 && limpo.length <= 15 && !setNumeros.has(limpo)) {
+            setNumeros.add(limpo);
+            adicionados++;
+          }
+        }
+        
+      } catch (err) {
+        await fs.unlink(req.file.path);
+        return res.status(400).json({ ok: false, erro: `Erro ao processar JSON: ${err.message}` });
+      }
+      
+    } else {
+      // Processa CSV: cada linha é um número
+      const linhas = fileContent.split('\n');
+      
+      for (const linha of linhas) {
+        const limpo = linha.replace(/\D/g, '');
+        if (limpo.length >= 10 && limpo.length <= 15 && !setNumeros.has(limpo)) {
+          setNumeros.add(limpo);
+          adicionados++;
+        }
       }
     }
     
@@ -409,11 +447,11 @@ app.post('/api/numeros/upload', upload.single('csv'), async (req, res) => {
     // Limpar arquivo temporário
     await fs.unlink(req.file.path);
     
-    log('success', `${adicionados} números adicionados via CSV`);
+    log('success', `${adicionados} números adicionados via ${isJSON ? 'JSON' : 'CSV'}`);
     res.json({ ok: true, adicionados, total: novosNumeros.length });
     
   } catch (err) {
-    log('error', `Erro ao processar CSV: ${err.message}`);
+    log('error', `Erro ao processar arquivo: ${err.message}`);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
@@ -434,38 +472,48 @@ app.delete('/api/numeros/limpar', async (req, res) => {
 app.get('/api/media', async (req, res) => {
   try {
     const arquivos = await fs.readdir('./media');
-    const imagens = arquivos.filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f));
-    res.json({ imagens });
+    const imagens = arquivos.filter(f => /\.(jpg|jpeg|png|webp|gif)$/i.test(f));
+    const videos = arquivos.filter(f => /\.(mp4|mov|avi|webm|mkv)$/i.test(f));
+    res.json({ imagens, videos, total: imagens.length + videos.length });
   } catch (err) {
     res.status(500).json({ erro: err.message });
   }
 });
 
-app.post('/api/media/upload', upload.array('imagens', 5), async (req, res) => {
+app.post('/api/media/upload', upload.array('imagens', 10), async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
-      return res.status(400).json({ ok: false, erro: 'Nenhuma imagem enviada' });
+      return res.status(400).json({ ok: false, erro: 'Nenhuma mídia enviada' });
     }
     
-    // Limpar pasta media (substituir imagens antigas)
+    // Limpar pasta media (substituir arquivos antigos)
     const antigasFiles = await fs.readdir('./media');
     for (const f of antigasFiles) {
       await fs.unlink(`./media/${f}`).catch(() => {});
     }
     
-    // Mover novas imagens
+    // Mover novos arquivos
+    let imagensCount = 0;
+    let videosCount = 0;
+    
     for (let i = 0; i < req.files.length; i++) {
       const file = req.files[i];
-      const ext = file.originalname.split('.').pop();
-      const novoNome = `${i + 1}.${ext}`;
+      const ext = file.originalname.split('.').pop().toLowerCase();
+      
+      // Determina se é imagem ou vídeo
+      const isVideo = ['mp4', 'mov', 'avi', 'webm', 'mkv'].includes(ext);
+      const prefix = isVideo ? 'video' : 'img';
+      const counter = isVideo ? ++videosCount : ++imagensCount;
+      
+      const novoNome = `${prefix}-${counter}.${ext}`;
       await fs.rename(file.path, `./media/${novoNome}`);
     }
     
-    log('success', `${req.files.length} imagens enviadas`);
-    res.json({ ok: true, total: req.files.length });
+    log('success', `${imagensCount} imagens e ${videosCount} vídeos enviados`);
+    res.json({ ok: true, imagens: imagensCount, videos: videosCount, total: req.files.length });
     
   } catch (err) {
-    log('error', `Erro ao processar imagens: ${err.message}`);
+    log('error', `Erro ao processar mídia: ${err.message}`);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
@@ -609,12 +657,21 @@ async function iniciarLoopDisparo() {
       const chatId = `${numero}@c.us`;
       await state.whatsapp.client.sendMessage(chatId, config.mensagem);
       
-      // Envia imagens se configurado
+      // Envia mídias (imagens e vídeos) se configurado
       if (config.enviar_imagens) {
-        const imagens = await fs.readdir('./media');
-        for (const img of imagens.slice(0, 5)) {
-          const media = require('whatsapp-web.js').MessageMedia.fromFilePath(`./media/${img}`);
+        const arquivos = await fs.readdir('./media');
+        
+        // Processa até 10 arquivos (imagens + vídeos)
+        for (const arquivo of arquivos.slice(0, 10)) {
+          const ext = arquivo.split('.').pop().toLowerCase();
+          const isVideo = ['mp4', 'mov', 'avi', 'webm', 'mkv'].includes(ext);
+          
+          const MessageMedia = require('whatsapp-web.js').MessageMedia;
+          const media = MessageMedia.fromFilePath(`./media/${arquivo}`);
+          
           await state.whatsapp.client.sendMessage(chatId, media);
+          
+          log('info', `  └─ ${isVideo ? '🎥 Vídeo' : '🖼️ Imagem'} enviado: ${arquivo}`);
         }
       }
       

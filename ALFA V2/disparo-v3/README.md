@@ -4,16 +4,17 @@ Sistema completo de disparo em massa de mensagens WhatsApp com interface web.
 
 ## 🚀 Características
 
-- ✅ Interface web completa (dashboard, gestão de números/imagens, configuração, logs)
-- ✅ Upload de números via CSV (soma aos existentes)
-- ✅ Upload de até 5 imagens (substitui antigas)
-- ✅ Disparo automatizado com intervalo configurável (aleatório ou fixo)
+- ✅ Interface web completa (dashboard, gestão de números/mídia, configuração, logs)
+- ✅ Upload de números via **CSV ou JSON** (números são ADICIONADOS, não substituídos)
+- ✅ Upload de até **10 arquivos de mídia**: imagens e vídeos (SUBSTITUI os antigos)
+- ✅ Suporte para vídeos: **MP4, MOV, AVI, WEBM, MKV**
+- ✅ Disparo automatizado de mensagens WhatsApp com intervalos configuráveis (aleatório ou fixo)
 - ✅ Horário de operação (ex: 9h-18h)
 - ✅ Pausa em finais de semana
 - ✅ Logs em tempo real
 - ✅ Gráfico de status (enviados/pendentes/erros)
 - ✅ Keep-alive integrado (evita sleep do Render.com)
-- ✅ Dados versionados no Git (números + imagens)
+- ✅ Dados versionados no Git (números + mídia)
 
 ## 📦 Instalação Local
 
@@ -76,23 +77,36 @@ disparo-v3/
 ### 2. Adicionar Números
 
 1. Vá em **Números** no menu
-2. Clique em **📤 Adicionar CSV**
-3. Selecione arquivo CSV com números (formato: um por linha)
+2. Clique em **📤 Adicionar CSV/JSON**
+3. Selecione arquivo CSV ou JSON com números
 4. Números são **somados** aos existentes (não substitui)
 
-Formato CSV aceito:
+**Formato CSV aceito** (um número por linha):
 ```
 75 97863-2771
 75 99053-2781
 75978632771
 ```
 
-### 3. Adicionar Imagens (opcional)
+**Formato JSON aceito** (array de strings):
+```json
+[
+  "75960000698",
+  "11999555615",
+  "21987654321"
+]
+```
 
-1. Vá em **Imagens**
-2. Clique em **🖼️ Escolher Imagens** ou arraste imagens
-3. Máximo: 5 imagens, 5MB cada
-4. Imagens antigas são **substituídas**
+### 3. Adicionar Mídia (Imagens e Vídeos)
+
+1. Vá em **Mídia**
+2. Clique em **🎬 Escolher Imagens/Vídeos** ou arraste arquivos
+3. Máximo: **10 arquivos**, 16MB cada
+4. Arquivos antigos são **substituídos**
+
+**Formatos aceitos:**
+- **Imagens:** JPG, PNG, WEBP, GIF
+- **Vídeos:** MP4, MOV, AVI, WEBM, MKV
 
 ### 4. Configurar Disparo
 
@@ -160,11 +174,11 @@ npm run keepalive  # Inicia keep-alive externo (opcional)
 - Confirme que `RENDER_EXTERNAL_URL` está configurada
 - Verifique logs do Render para confirmar pings
 
-### Imagens não aparecem
+### Imagens/vídeos não aparecem
 
 - Verifique se o upload foi bem-sucedido
-- Tamanho máximo: 5MB por imagem
-- Formatos aceitos: JPG, PNG, WEBP
+- Tamanho máximo: **16MB por arquivo**
+- Formatos aceitos: JPG, PNG, WEBP, GIF, MP4, MOV, AVI, WEBM, MKV
 
 ### Disparo não inicia
 
