@@ -473,6 +473,47 @@ app.post('/api/whatsapp/desconectar', async (req, res) => {
   }
 });
 
+app.post('/api/whatsapp/limpar-sessao', async (req, res) => {
+  console.log('🗑️ [API-LIMPAR-SESSAO] Requisição para limpar sessão recebida');
+  
+  try {
+    // Destrói cliente se existir
+    if (state.whatsapp.client) {
+      console.log('[API-LIMPAR-SESSAO] Destruindo cliente...');
+      try {
+        await state.whatsapp.client.destroy();
+      } catch (err) {
+        console.warn('[API-LIMPAR-SESSAO] Erro ao destruir cliente (ignorando):', err.message);
+      }
+      state.whatsapp.client = null;
+    }
+    
+    // Remove pasta de sessão
+    const sessionPath = './.wwebjs_auth';
+    const fs = require('fs');
+    const fsp = require('fs').promises;
+    
+    if (fs.existsSync(sessionPath)) {
+      console.log('[API-LIMPAR-SESSAO] Removendo pasta de sessão:', sessionPath);
+      await fsp.rm(sessionPath, { recursive: true, force: true });
+      console.log('[API-LIMPAR-SESSAO] ✓ Sessão removida com sucesso');
+    }
+    
+    // Reseta estado
+    state.whatsapp.status = 'disconnected';
+    state.whatsapp.qr = null;
+    state.whatsapp.numero = null;
+    
+    log('success', '🗑️ Sessão do WhatsApp limpa com sucesso');
+    res.json({ ok: true, mensagem: 'Sessão limpa. Clique em Reconectar para gerar novo QR Code.' });
+    
+  } catch (err) {
+    console.error('[API-LIMPAR-SESSAO] Erro:', err);
+    log('error', `Erro ao limpar sessão: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
 app.post('/api/whatsapp/reconectar', async (req, res) => {
   console.log('═══════════════════════════════════════════════════════════════════');
   console.log('🔄 [API-RECONECTAR] REQUISIÇÃO RECEBIDA');
@@ -501,6 +542,27 @@ app.post('/api/whatsapp/reconectar', async (req, res) => {
       console.log('[API-RECONECTAR] ✓ Cliente setado para null');
     } else {
       console.log('[API-RECONECTAR] Nenhum cliente existente para destruir');
+    }
+    
+    // Passo 1.5: Se status anterior era 'error', limpar sessão corrompida
+    if (state.whatsapp.status === 'error') {
+      console.log('\n[API-RECONECTAR] Passo 1.5: Status anterior era ERROR - limpando sessão');
+      try {
+        const sessionPath = './.wwebjs_auth';
+        const fs = require('fs');
+        const fsp = require('fs').promises;
+        
+        if (fs.existsSync(sessionPath)) {
+          console.log('[API-RECONECTAR] Pasta de sessão encontrada, removendo...');
+          await fsp.rm(sessionPath, { recursive: true, force: true });
+          console.log('[API-RECONECTAR] ✓ Sessão removida com sucesso');
+          log('warning', '🗑️ Sessão corrompida removida - nova sessão será criada');
+        } else {
+          console.log('[API-RECONECTAR] Pasta de sessão não existe (não precisa remover)');
+        }
+      } catch (err) {
+        console.warn('[API-RECONECTAR] ⚠️ Erro ao remover sessão (ignorando):', err.message);
+      }
     }
     
     // Passo 2: Reseta estado

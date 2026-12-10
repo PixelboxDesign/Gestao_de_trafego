@@ -142,9 +142,18 @@
           <h3>Erro de Conexão</h3>
           <p id="erroConexaoMensagem">Ocorreu um erro ao tentar conectar</p>
           
-          <button class="btn btn-primary mt-20" id="btnTentarNovamente">
-            🔄 Tentar Novamente
-          </button>
+          <div class="mt-20" style="display: flex; gap: 10px; justify-content: center;">
+            <button class="btn btn-primary" id="btnTentarNovamente">
+              🔄 Tentar Novamente
+            </button>
+            <button class="btn btn-warning" id="btnLimparSessao">
+              🗑️ Limpar Sessão
+            </button>
+          </div>
+          
+          <p class="mt-10" style="font-size: 0.85em; color: #666;">
+            💡 <strong>Dica:</strong> Se o erro persistir, clique em "Limpar Sessão" para remover dados corrompidos e gerar um novo QR Code.
+          </p>
         </div>
       </div>
 

@@ -961,19 +961,13 @@ function atualizarUIStatus(status, numero) {
   // Remove classes antigas
   statusDot.className = 'status-dot';
   
-  // Timeout de segurança: se ficar em 'disconnected' por mais de 30s, mostra erro
+  // Timeout aumentado para 90s e não força erro, apenas mostra aviso
   if (status === 'disconnected') {
     clearTimeout(window.connectionTimeout);
     window.connectionTimeout = setTimeout(() => {
-      console.warn('[CONEXAO] Timeout: 30s em disconnected sem mudança');
-      addConnectionLog('warning', '⚠️ WhatsApp não iniciou em 30s - Pode ter dado erro');
-      
-      // Verifica se ainda está disconnected
-      if (state.whatsapp?.status === 'disconnected') {
-        addConnectionLog('error', '❌ Forçando status de erro por timeout');
-        atualizarUIStatus('error', null);
-      }
-    }, 30000);
+      console.warn('[CONEXAO] Aviso: 90s em disconnected sem mudança');
+      addConnectionLog('warning', '⚠️ Inicialização lenta - Aguarde mais 60s ou clique em Reconectar');
+    }, 90000); // 90 segundos
   } else {
     clearTimeout(window.connectionTimeout);
   }
@@ -981,12 +975,14 @@ function atualizarUIStatus(status, numero) {
   switch (status) {
     case 'disconnected':
       statusDot.classList.add('disconnected');
-      statusTitle.textContent = '❌ WhatsApp Desconectado';
-      statusDesc.textContent = 'Aguardando QR Code para conectar...';
-      addConnectionLog('warning', 'WhatsApp desconectado - gerando QR Code...');
+      statusTitle.textContent = '🔄 Inicializando WhatsApp...';
+      statusDesc.textContent = 'Aguarde, gerando QR Code para conectar...';
+      addConnectionLog('info', 'WhatsApp inicializando - gerando QR Code...');
       
-      // Tenta buscar QR Code
-      setTimeout(verificarQRCode, 2000);
+      // Tenta buscar QR Code imediatamente e continua tentando
+      setTimeout(verificarQRCode, 1000);
+      setTimeout(verificarQRCode, 5000);
+      setTimeout(verificarQRCode, 10000);
       break;
       
     case 'qr':
@@ -1020,16 +1016,24 @@ function atualizarUIStatus(status, numero) {
     case 'error':
       statusDot.classList.add('disconnected');
       statusTitle.textContent = '❌ Erro de Conexão';
-      statusDesc.textContent = 'Ocorreu um erro ao conectar - Clique em TENTAR NOVAMENTE';
+      statusDesc.textContent = 'Falha ao inicializar - Clique em TENTAR NOVAMENTE';
       erroCard.style.display = 'block';
       
       // Atualiza mensagem de erro
       const erroMensagem = document.getElementById('erroConexaoMensagem');
       if (erroMensagem) {
-        erroMensagem.textContent = 'O WhatsApp Web.js falhou ao inicializar. Isso pode acontecer por: sessão corrompida, timeout ou problema no Chrome. Clique em TENTAR NOVAMENTE abaixo.';
+        erroMensagem.innerHTML = `
+          <strong>O WhatsApp Web.js falhou ao inicializar.</strong><br><br>
+          <strong>Possíveis causas:</strong><br>
+          • Sessão do WhatsApp corrompida<br>
+          • Timeout na inicialização do Chrome<br>
+          • Problemas de conectividade<br>
+          • Memória insuficiente no servidor<br><br>
+          <strong>Solução:</strong> Clique em TENTAR NOVAMENTE abaixo para reconectar.
+        `;
       }
       
-      addConnectionLog('error', '❌ Erro ao conectar - Clique em TENTAR NOVAMENTE abaixo');
+      addConnectionLog('error', '❌ Erro ao conectar - Clique em TENTAR NOVAMENTE');
       break;
       
     default:
@@ -1053,15 +1057,20 @@ async function verificarQRCode() {
     } else if (data.status === 'connected') {
       console.log('[CONEXAO] Já conectado, atualizando status');
       verificarStatusWhatsApp();
+    } else if (data.status === 'error') {
+      console.error('[CONEXAO] Status de erro detectado ao buscar QR');
+      atualizarUIStatus('error', null);
     } else {
-      console.log('[CONEXAO] QR Code não disponível ainda, tentando novamente em 3s...');
-      // Tenta novamente em 3 segundos
-      setTimeout(verificarQRCode, 3000);
+      console.log('[CONEXAO] QR Code não disponível ainda (status: ' + data.status + '), tentando novamente em 5s...');
+      addConnectionLog('info', 'Aguardando QR Code ser gerado...');
+      // Tenta novamente em 5 segundos (aumentado de 3s)
+      setTimeout(verificarQRCode, 5000);
     }
     
   } catch (err) {
     console.error('[CONEXAO] Erro ao verificar QR:', err);
-    setTimeout(verificarQRCode, 3000);
+    addConnectionLog('warning', 'Erro ao buscar QR Code, tentando novamente...');
+    setTimeout(verificarQRCode, 5000);
   }
 }
 
@@ -1226,6 +1235,64 @@ async function reconectarWhatsApp() {
 document.getElementById('btnDesconectarPagina')?.addEventListener('click', desconectarWhatsAppPagina);
 document.getElementById('btnReconectar')?.addEventListener('click', reconectarWhatsApp);
 document.getElementById('btnTentarNovamente')?.addEventListener('click', reconectarWhatsApp);
+document.getElementById('btnLimparSessao')?.addEventListener('click', limparSessaoWhatsApp);
+
+async function limparSessaoWhatsApp() {
+  if (!confirm('⚠️ Isso irá LIMPAR COMPLETAMENTE a sessão do WhatsApp e você precisará escanear um novo QR Code.\n\nDeseja continuar?')) {
+    return;
+  }
+  
+  console.log('🗑️ [LIMPAR-SESSAO] Iniciando limpeza de sessão');
+  
+  try {
+    addConnectionLog('warning', '🗑️ Limpando sessão do WhatsApp...');
+    
+    const statusIcon = document.getElementById('conexaoStatusIcon');
+    const statusTitle = document.getElementById('conexaoStatusTitle');
+    const statusDesc = document.getElementById('conexaoStatusDesc');
+    const statusDot = statusIcon.querySelector('.status-dot');
+    
+    statusDot.className = 'status-dot connecting';
+    statusTitle.textContent = '🗑️ Limpando Sessão...';
+    statusDesc.textContent = 'Removendo dados corrompidos do WhatsApp';
+    
+    console.log('[LIMPAR-SESSAO] Enviando POST para /api/whatsapp/limpar-sessao');
+    
+    const res = await fetch('/api/whatsapp/limpar-sessao', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    
+    console.log('[LIMPAR-SESSAO] Status HTTP:', res.status);
+    
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    }
+    
+    const data = await res.json();
+    console.log('[LIMPAR-SESSAO] Resposta:', data);
+    
+    if (data.ok) {
+      addConnectionLog('success', '✅ Sessão limpa! Reconectando...');
+      alert('✅ ' + data.mensagem);
+      
+      // Aguarda 2 segundos e reconecta automaticamente
+      setTimeout(() => {
+        addConnectionLog('info', 'Reconectando automaticamente...');
+        reconectarWhatsApp();
+      }, 2000);
+      
+    } else {
+      addConnectionLog('error', '❌ Erro ao limpar sessão: ' + data.erro);
+      alert('❌ Erro ao limpar sessão: ' + data.erro);
+    }
+    
+  } catch (err) {
+    console.error('[LIMPAR-SESSAO] Erro:', err);
+    addConnectionLog('error', '❌ Exceção ao limpar sessão: ' + err.message);
+    alert('❌ Erro: ' + err.message);
+  }
+}
 
 // Atualiza navegação para incluir conexão
 const originalNavegarParaConexao = navegarPara;
