@@ -142,17 +142,20 @@
           <h3>Erro de Conexão</h3>
           <p id="erroConexaoMensagem">Ocorreu um erro ao tentar conectar</p>
           
-          <div class="mt-20" style="display: flex; gap: 10px; justify-content: center;">
+          <div class="mt-20" style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
             <button class="btn btn-primary" id="btnTentarNovamente">
               🔄 Tentar Novamente
             </button>
             <button class="btn btn-warning" id="btnLimparSessao">
               🗑️ Limpar Sessão
             </button>
+            <button class="btn btn-secondary" id="btnQRTeste">
+              🧪 QR Teste
+            </button>
           </div>
           
           <p class="mt-10" style="font-size: 0.85em; color: #666;">
-            💡 <strong>Dica:</strong> Se o erro persistir, clique em "Limpar Sessão" para remover dados corrompidos e gerar um novo QR Code.
+            💡 <strong>Dica:</strong> Se o erro persistir, clique em "Limpar Sessão" para remover dados corrompidos. Clique em "QR Teste" para verificar se o problema é o WhatsApp ou a interface.
           </p>
         </div>
       </div>

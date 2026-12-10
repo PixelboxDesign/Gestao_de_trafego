@@ -1236,6 +1236,49 @@ document.getElementById('btnDesconectarPagina')?.addEventListener('click', desco
 document.getElementById('btnReconectar')?.addEventListener('click', reconectarWhatsApp);
 document.getElementById('btnTentarNovamente')?.addEventListener('click', reconectarWhatsApp);
 document.getElementById('btnLimparSessao')?.addEventListener('click', limparSessaoWhatsApp);
+document.getElementById('btnQRTeste')?.addEventListener('click', mostrarQRTeste);
+
+async function mostrarQRTeste() {
+  console.log('🧪 [QR-TESTE] Solicitando QR Code de teste');
+  
+  try {
+    addConnectionLog('info', '🧪 Gerando QR Code de teste...');
+    
+    const res = await fetch('/api/whatsapp/qr-teste');
+    const data = await res.json();
+    
+    console.log('[QR-TESTE] Resposta:', data);
+    
+    if (data.ok && data.qr) {
+      addConnectionLog('success', '✅ QR Code de teste gerado!');
+      
+      // Mostra o QR de teste no card de QR Code
+      const qrcodeCard = document.getElementById('qrcodeCard');
+      const qrcodeDisplay = document.getElementById('qrcodeDisplay');
+      
+      qrcodeDisplay.innerHTML = `
+        <img src="${data.qr}" alt="QR Code de Teste">
+        <p style="margin-top: 10px; color: #ff9800; font-weight: bold;">
+          ⚠️ QR CODE DE TESTE<br>
+          ${data.mensagem}
+        </p>
+      `;
+      
+      qrcodeCard.style.display = 'block';
+      
+      alert('✅ QR Code de teste gerado!\n\n' + data.mensagem);
+      
+    } else {
+      addConnectionLog('error', '❌ Erro ao gerar QR de teste: ' + data.erro);
+      alert('❌ Erro: ' + data.erro);
+    }
+    
+  } catch (err) {
+    console.error('[QR-TESTE] Erro:', err);
+    addConnectionLog('error', '❌ Exceção ao gerar QR de teste: ' + err.message);
+    alert('❌ Erro: ' + err.message);
+  }
+}
 
 async function limparSessaoWhatsApp() {
   if (!confirm('⚠️ Isso irá LIMPAR COMPLETAMENTE a sessão do WhatsApp e você precisará escanear um novo QR Code.\n\nDeseja continuar?')) {

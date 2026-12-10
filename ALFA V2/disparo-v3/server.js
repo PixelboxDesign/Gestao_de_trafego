@@ -245,13 +245,36 @@ async function iniciarWhatsApp() {
   console.log('');
   
   console.log('📱 [WHATSAPP] ═══ CRIANDO CLIENTE WHATSAPP ═══');
+  
+  // IMPORTANTE: Verifica se tem sessão salva
+  const fs = require('fs');
+  const sessionPath = './.wwebjs_auth';
+  const hasSession = fs.existsSync(sessionPath);
+  
+  console.log('[WHATSAPP] Sessão anterior existe?', hasSession);
+  
+  // Se tem sessão e status é error, remove a sessão
+  if (hasSession && state.whatsapp.status === 'error') {
+    console.log('[WHATSAPP] ⚠️  Sessão pode estar corrompida - removendo...');
+    try {
+      require('child_process').execSync(`rm -rf "${sessionPath}"`);
+      console.log('[WHATSAPP] ✓ Sessão removida');
+    } catch (e) {
+      console.error('[WHATSAPP] Erro ao remover sessão:', e.message);
+    }
+  }
+  
   state.whatsapp.client = new Client({
-    authStrategy: new LocalAuth({ dataPath: './.wwebjs_auth' }),
+    authStrategy: new LocalAuth({ 
+      dataPath: sessionPath,
+      clientId: 'whatsapp-disparo'
+    }),
     puppeteer: puppeteerConfig,
     webVersionCache: {
       type: 'remote',
       remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
     },
+    qrMaxRetries: 5, // Tenta gerar QR até 5 vezes
   });
   console.log('[WHATSAPP] ✓ Cliente criado');
   console.log('');
@@ -262,6 +285,7 @@ async function iniciarWhatsApp() {
     console.log('\n📱 [WHATSAPP] ►►► EVENTO: QR CODE GERADO ◄◄◄');
     console.log('[WHATSAPP] Timestamp:', new Date().toISOString());
     console.log('[WHATSAPP] QR length:', qr.length);
+    console.log('[WHATSAPP] QR preview:', qr.substring(0, 50) + '...');
     log('info', 'QR Code gerado');
     state.whatsapp.status = 'qr';
     
@@ -518,6 +542,31 @@ app.post('/api/whatsapp/limpar-sessao', async (req, res) => {
   } catch (err) {
     console.error('[API-LIMPAR-SESSAO] Erro:', err);
     log('error', `Erro ao limpar sessão: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+// ROTA DE EMERGÊNCIA: Gera QR Code de teste para verificar se o problema é o WhatsApp ou o frontend
+app.get('/api/whatsapp/qr-teste', async (req, res) => {
+  console.log('🧪 [API-QR-TESTE] Gerando QR Code de teste');
+  
+  try {
+    // Gera um QR Code de teste com texto simples
+    const qrcode = require('qrcode');
+    const textoTeste = 'WhatsApp Test - ' + new Date().toISOString();
+    const qrDataURL = await qrcode.toDataURL(textoTeste);
+    
+    console.log('[API-QR-TESTE] ✓ QR Code de teste gerado');
+    
+    res.json({
+      ok: true,
+      qr: qrDataURL,
+      mensagem: 'QR Code de teste gerado. Se você conseguir ver este QR, o problema está no WhatsApp Web.js, não no frontend.',
+      texto: textoTeste
+    });
+    
+  } catch (err) {
+    console.error('[API-QR-TESTE] Erro:', err);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
