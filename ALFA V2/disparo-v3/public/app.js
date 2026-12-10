@@ -1097,10 +1097,15 @@ async function desconectarWhatsAppPagina() {
 }
 
 async function reconectarWhatsApp() {
+  console.log('═══════════════════════════════════════════════════════════');
+  console.log('🔄 [RECONECTAR] INICIANDO RECONEXÃO');
+  console.log('═══════════════════════════════════════════════════════════');
+  
   try {
     addConnectionLog('info', '🔄 Reconectando WhatsApp...');
     
     // Atualiza UI para mostrar que está reconectando
+    console.log('[RECONECTAR] Passo 1: Atualizando UI para "reconectando"');
     const statusIcon = document.getElementById('conexaoStatusIcon');
     const statusTitle = document.getElementById('conexaoStatusTitle');
     const statusDesc = document.getElementById('conexaoStatusDesc');
@@ -1109,28 +1114,112 @@ async function reconectarWhatsApp() {
     statusDot.className = 'status-dot connecting';
     statusTitle.textContent = '🔄 Reconectando...';
     statusDesc.textContent = 'Reiniciando conexão com WhatsApp Web';
+    console.log('[RECONECTAR] ✓ UI atualizada');
     
-    const res = await fetch('/api/whatsapp/reconectar', { method: 'POST' });
+    console.log('[RECONECTAR] Passo 2: Enviando POST para /api/whatsapp/reconectar');
+    console.log('[RECONECTAR] URL:', window.location.origin + '/api/whatsapp/reconectar');
+    console.log('[RECONECTAR] Method: POST');
+    console.log('[RECONECTAR] Timestamp:', new Date().toISOString());
+    
+    const startTime = Date.now();
+    const res = await fetch('/api/whatsapp/reconectar', { 
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    const duration = Date.now() - startTime;
+    
+    console.log('[RECONECTAR] Passo 3: Resposta recebida');
+    console.log('[RECONECTAR] Status HTTP:', res.status, res.statusText);
+    console.log('[RECONECTAR] Duração da requisição:', duration + 'ms');
+    console.log('[RECONECTAR] Headers:', Object.fromEntries(res.headers.entries()));
+    
+    if (!res.ok) {
+      console.error('[RECONECTAR] ❌ Resposta HTTP não-OK!');
+      console.error('[RECONECTAR] Status:', res.status);
+      console.error('[RECONECTAR] StatusText:', res.statusText);
+      
+      let errorText = 'Erro HTTP';
+      try {
+        errorText = await res.text();
+        console.error('[RECONECTAR] Body do erro:', errorText);
+      } catch {}
+      
+      addConnectionLog('error', `❌ Erro HTTP ${res.status}: ${errorText}`);
+      atualizarUIStatus('error', null);
+      return;
+    }
+    
+    console.log('[RECONECTAR] Passo 4: Parseando JSON da resposta');
     const data = await res.json();
+    console.log('[RECONECTAR] Resposta (JSON completo):');
+    console.log(JSON.stringify(data, null, 2));
+    console.log('[RECONECTAR] data.ok:', data.ok);
+    console.log('[RECONECTAR] data.status:', data.status);
+    console.log('[RECONECTAR] data.erro:', data.erro);
     
     if (data.ok) {
+      console.log('[RECONECTAR] ✅ SUCESSO! Reconexão iniciada');
       addConnectionLog('success', '✅ Reconexão iniciada com sucesso');
       
-      // Aguarda 3 segundos e verifica status
-      setTimeout(() => {
-        addConnectionLog('info', 'Verificando novo status...');
-        verificarStatusWhatsApp();
-      }, 3000);
+      // Loop de verificação a cada 2 segundos por 90 segundos
+      console.log('[RECONECTAR] Passo 5: Iniciando loop de verificação (a cada 2s por 90s)');
+      let attempts = 0;
+      const maxAttempts = 45; // 90 segundos / 2 segundos
+      
+      const checkInterval = setInterval(async () => {
+        attempts++;
+        console.log(`[RECONECTAR] Verificação ${attempts}/${maxAttempts}`);
+        
+        try {
+          const statusRes = await fetch('/api/whatsapp/status');
+          const statusData = await statusRes.json();
+          
+          console.log(`[RECONECTAR] Status atual: ${statusData.status}`);
+          
+          // Atualiza UI
+          verificarStatusWhatsApp();
+          
+          // Se conectou ou deu erro, para o loop
+          if (statusData.status === 'qr' || statusData.status === 'connected') {
+            console.log('[RECONECTAR] ✅ QR Code gerado ou conectado! Parando verificações.');
+            clearInterval(checkInterval);
+          } else if (statusData.status === 'error') {
+            console.error('[RECONECTAR] ❌ Status mudou para erro! Parando verificações.');
+            clearInterval(checkInterval);
+          } else if (attempts >= maxAttempts) {
+            console.warn('[RECONECTAR] ⚠️ Timeout: 90s sem sucesso. Parando verificações.');
+            clearInterval(checkInterval);
+            addConnectionLog('warning', '⚠️ Timeout de 90s - WhatsApp não respondeu');
+          }
+        } catch (err) {
+          console.error(`[RECONECTAR] Erro na verificação ${attempts}:`, err);
+        }
+      }, 2000);
+      
     } else {
+      console.error('[RECONECTAR] ❌ FALHA! data.ok === false');
+      console.error('[RECONECTAR] Mensagem de erro:', data.erro);
       addConnectionLog('error', `❌ Erro ao reconectar: ${data.erro}`);
       atualizarUIStatus('error', null);
     }
     
   } catch (err) {
-    console.error('[CONEXAO] Erro ao reconectar:', err);
+    console.error('═══════════════════════════════════════════════════════════');
+    console.error('❌ [RECONECTAR] EXCEÇÃO NÃO TRATADA');
+    console.error('═══════════════════════════════════════════════════════════');
+    console.error('[RECONECTAR] Tipo:', err.name);
+    console.error('[RECONECTAR] Mensagem:', err.message);
+    console.error('[RECONECTAR] Stack:', err.stack);
+    
     addConnectionLog('error', `❌ Exceção ao reconectar: ${err.message}`);
     atualizarUIStatus('error', null);
   }
+  
+  console.log('═══════════════════════════════════════════════════════════');
+  console.log('🔄 [RECONECTAR] FIM DA FUNÇÃO');
+  console.log('═══════════════════════════════════════════════════════════');
 }
 
 // Event Listeners

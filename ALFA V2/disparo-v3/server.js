@@ -81,6 +81,10 @@ async function garantirPasta(caminho) {
 // ─── Inicialização WhatsApp ──────────────────────────────────────────────────
 
 async function iniciarWhatsApp() {
+  console.log('\n╔═══════════════════════════════════════════════════════════════════╗');
+  console.log('║   INICIALIZANDO WHATSAPP WEB.JS - DIAGNÓSTICO COMPLETO          ║');
+  console.log('╚═══════════════════════════════════════════════════════════════════╝\n');
+  
   log('info', 'Inicializando WhatsApp Web.js...');
   
   // Detecta o caminho correto do Chrome instalado
@@ -95,9 +99,18 @@ async function iniciarWhatsApp() {
   const isWindows = os.platform() === 'win32';
   const isLinux = os.platform() === 'linux';
   
-  console.log(`🖥️ [WHATSAPP] Sistema operacional: ${os.platform()}`);
+  console.log('🖥️  [WHATSAPP] ═══ DETECÇÃO DO SISTEMA ═══');
+  console.log('[WHATSAPP] Platform:', os.platform());
+  console.log('[WHATSAPP] Arch:', os.arch());
+  console.log('[WHATSAPP] Node version:', process.version);
+  console.log('[WHATSAPP] IsWindows:', isWindows);
+  console.log('[WHATSAPP] IsLinux:', isLinux);
+  console.log('[WHATSAPP] __dirname:', __dirname);
+  console.log('[WHATSAPP] cacheDir:', cacheDir);
+  console.log('');
   
   if (isWindows) {
+    console.log('🪟 [WHATSAPP] ═══ MODO WINDOWS ═══');
     // No Windows, tenta usar Chrome instalado do sistema
     const possiblePaths = [
       'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -105,21 +118,32 @@ async function iniciarWhatsApp() {
       path.join(os.homedir(), 'AppData\\Local\\Google\\Chrome\\Application\\chrome.exe'),
     ];
     
-    for (const chromePath of possiblePaths) {
-      if (fs.existsSync(chromePath)) {
+    console.log('[WHATSAPP] Verificando', possiblePaths.length, 'caminhos possíveis:');
+    
+    for (let i = 0; i < possiblePaths.length; i++) {
+      const chromePath = possiblePaths[i];
+      const exists = fs.existsSync(chromePath);
+      console.log(`[WHATSAPP] [${i + 1}/${possiblePaths.length}] ${chromePath}`);
+      console.log(`[WHATSAPP]       Existe: ${exists ? '✅ SIM' : '❌ NÃO'}`);
+      
+      if (exists) {
         executablePath = chromePath;
-        console.log(`✅ [WHATSAPP] Chrome encontrado: ${executablePath}`);
+        console.log(`[WHATSAPP]       >>> SELECIONADO! ✓`);
         break;
       }
     }
     
     // Se não encontrou Chrome do sistema, tenta Puppeteer
     if (!executablePath) {
+      console.log('[WHATSAPP] ⚠️  Chrome do sistema não encontrado');
+      console.log('[WHATSAPP] Tentando usar Chrome do Puppeteer...');
+      
       try {
         executablePath = puppeteer.executablePath();
-        console.log(`✅ [WHATSAPP] Usando Chrome do Puppeteer: ${executablePath}`);
+        console.log(`[WHATSAPP] ✅ Chrome do Puppeteer: ${executablePath}`);
+        console.log(`[WHATSAPP]    Existe: ${fs.existsSync(executablePath) ? 'SIM' : 'NÃO'}`);
       } catch (e) {
-        console.error('❌ [WHATSAPP] Chrome não encontrado! Instale o Google Chrome.');
+        console.error('[WHATSAPP] ❌ ERRO ao obter executablePath do Puppeteer:', e.message);
         log('error', 'Chrome não encontrado. Instale o Google Chrome no Windows.');
         state.whatsapp.status = 'error';
         return;
@@ -127,39 +151,66 @@ async function iniciarWhatsApp() {
     }
     
   } else if (isLinux) {
+    console.log('🐧 [WHATSAPP] ═══ MODO LINUX (RENDER) ═══');
+    console.log('[WHATSAPP] Procurando chrome-headless-shell...');
+    
     // No Linux (Render), procura chrome-headless-shell
     try {
       const chromeHeadlessDir = path.join(cacheDir, 'chrome-headless-shell');
+      console.log('[WHATSAPP] chromeHeadlessDir:', chromeHeadlessDir);
+      console.log('[WHATSAPP] Existe?', fs.existsSync(chromeHeadlessDir) ? 'SIM' : 'NÃO');
+      
       if (fs.existsSync(chromeHeadlessDir)) {
         const versions = fs.readdirSync(chromeHeadlessDir).filter(d => d.startsWith('linux-'));
+        console.log('[WHATSAPP] Versões encontradas:', versions);
+        
         if (versions.length > 0) {
           const chromeExec = path.join(chromeHeadlessDir, versions[0], 'chrome-headless-shell-linux64', 'chrome-headless-shell');
+          console.log('[WHATSAPP] Caminho completo:', chromeExec);
+          console.log('[WHATSAPP] Arquivo existe?', fs.existsSync(chromeExec) ? 'SIM' : 'NÃO');
+          
           if (fs.existsSync(chromeExec)) {
             executablePath = chromeExec;
             log('info', `Usando Chrome Headless Shell: ${executablePath}`);
+          } else {
+            console.warn('[WHATSAPP] ⚠️  Arquivo chrome-headless-shell não existe!');
           }
+        } else {
+          console.warn('[WHATSAPP] ⚠️  Nenhuma versão linux- encontrada!');
         }
+      } else {
+        console.warn('[WHATSAPP] ⚠️  Diretório chrome-headless-shell não existe!');
       }
     } catch (e) {
+      console.error('[WHATSAPP] ❌ Erro ao procurar chrome-headless-shell:', e.message);
       log('warning', `Erro ao procurar chrome-headless-shell: ${e.message}`);
     }
     
     // Fallback: tenta o caminho padrão do Puppeteer
     if (!executablePath) {
+      console.log('[WHATSAPP] Fallback: tentando Puppeteer padrão...');
       try {
         executablePath = puppeteer.executablePath();
+        console.log(`[WHATSAPP] ✅ Puppeteer padrão: ${executablePath}`);
         log('info', `Usando Puppeteer padrão: ${executablePath}`);
       } catch (e) {
+        console.error('[WHATSAPP] ❌ Erro ao obter executablePath:', e.message);
         log('error', `Erro ao obter executablePath: ${e.message}`);
       }
     }
   }
   
   if (!executablePath) {
-    console.error('❌ [WHATSAPP] Nenhum executável Chrome encontrado!');
+    console.error('\n❌ [WHATSAPP] ═══════════════════════════════════════');
+    console.error('❌ [WHATSAPP] NENHUM EXECUTÁVEL CHROME ENCONTRADO!');
+    console.error('❌ [WHATSAPP] ═══════════════════════════════════════\n');
     state.whatsapp.status = 'error';
     return;
   }
+  
+  console.log('\n✅ [WHATSAPP] ═══ CHROME SELECIONADO ═══');
+  console.log('[WHATSAPP] executablePath:', executablePath);
+  console.log('');
   
   const puppeteerConfig = {
     headless: true,
@@ -186,12 +237,15 @@ async function iniciarWhatsApp() {
   
   puppeteerConfig.executablePath = executablePath;
   
-  console.log(`🚀 [WHATSAPP] Configuração Puppeteer:`, {
-    executablePath,
-    headless: puppeteerConfig.headless,
-    argsCount: puppeteerConfig.args.length
-  });
+  console.log('🚀 [WHATSAPP] ═══ CONFIGURAÇÃO PUPPETEER ═══');
+  console.log('[WHATSAPP] headless:', puppeteerConfig.headless);
+  console.log('[WHATSAPP] timeout:', puppeteerConfig.timeout);
+  console.log('[WHATSAPP] executablePath:', puppeteerConfig.executablePath);
+  console.log('[WHATSAPP] args count:', puppeteerConfig.args.length);
+  console.log('[WHATSAPP] args:', puppeteerConfig.args);
+  console.log('');
   
+  console.log('📱 [WHATSAPP] ═══ CRIANDO CLIENTE WHATSAPP ═══');
   state.whatsapp.client = new Client({
     authStrategy: new LocalAuth({ dataPath: './.wwebjs_auth' }),
     puppeteer: puppeteerConfig,
@@ -201,42 +255,55 @@ async function iniciarWhatsApp() {
     },
     authTimeoutMs: 60000,
   });
+  console.log('[WHATSAPP] ✓ Cliente criado');
+  console.log('');
 
+  console.log('🎧 [WHATSAPP] ═══ REGISTRANDO EVENT LISTENERS ═══');
+  
   state.whatsapp.client.on('qr', async (qr) => {
-    console.log('📱 [WHATSAPP] Evento QR disparado!');
+    console.log('\n📱 [WHATSAPP] ►►► EVENTO: QR CODE GERADO ◄◄◄');
+    console.log('[WHATSAPP] Timestamp:', new Date().toISOString());
+    console.log('[WHATSAPP] QR length:', qr.length);
     log('info', 'QR Code gerado');
     state.whatsapp.status = 'qr';
-    state.whatsapp.qr = await qrcode.toDataURL(qr);
-    console.log('✅ [WHATSAPP] QR Code convertido para data URL');
+    
+    try {
+      state.whatsapp.qr = await qrcode.toDataURL(qr);
+      console.log('[WHATSAPP] ✓ QR Code convertido para data URL');
+      console.log('[WHATSAPP] Data URL length:', state.whatsapp.qr.length);
+    } catch (err) {
+      console.error('[WHATSAPP] ❌ Erro ao converter QR:', err);
+    }
   });
 
   state.whatsapp.client.on('loading_screen', (percent, message) => {
-    console.log(`🔄 [WHATSAPP] Loading: ${percent}% - ${message}`);
+    console.log(`[WHATSAPP] ►►► EVENTO: LOADING ${percent}% - ${message}`);
     log('info', `Carregando: ${percent}% - ${message}`);
     state.whatsapp.status = 'connecting';
   });
 
   state.whatsapp.client.on('authenticated', () => {
-    console.log('✅ [WHATSAPP] Autenticado!');
+    console.log('\n✅ [WHATSAPP] ►►► EVENTO: AUTHENTICATED ◄◄◄');
     log('success', 'Autenticado com sucesso!');
     state.whatsapp.status = 'connecting';
     state.whatsapp.qr = null;
   });
 
   state.whatsapp.client.on('ready', async () => {
-    console.log('🎉 [WHATSAPP] Ready!');
+    console.log('\n🎉 [WHATSAPP] ►►► EVENTO: READY ◄◄◄');
     log('success', 'WhatsApp conectado e pronto!');
     state.whatsapp.status = 'connected';
     state.whatsapp.qr = null;
     try {
       const info = state.whatsapp.client.info;
       state.whatsapp.numero = info?.wid?.user || null;
-      console.log('📱 [WHATSAPP] Número:', state.whatsapp.numero);
+      console.log('[WHATSAPP] Número:', state.whatsapp.numero);
     } catch {}
   });
 
   state.whatsapp.client.on('disconnected', (reason) => {
-    console.log('⚠️ [WHATSAPP] Desconectado:', reason);
+    console.log('\n⚠️  [WHATSAPP] ►►► EVENTO: DISCONNECTED ◄◄◄');
+    console.log('[WHATSAPP] Reason:', reason);
     log('warning', `Desconectado: ${reason}`);
     state.whatsapp.status = 'disconnected';
     state.whatsapp.qr = null;
@@ -244,41 +311,65 @@ async function iniciarWhatsApp() {
   });
 
   state.whatsapp.client.on('auth_failure', (msg) => {
-    console.log('❌ [WHATSAPP] Auth failure:', msg);
+    console.log('\n❌ [WHATSAPP] ►►► EVENTO: AUTH_FAILURE ◄◄◄');
+    console.log('[WHATSAPP] Message:', msg);
     log('error', `Falha de autenticação: ${msg}`);
     state.whatsapp.status = 'error';
   });
 
   state.whatsapp.client.on('remote_session_saved', () => {
-    console.log('💾 [WHATSAPP] Sessão salva remotamente');
+    console.log('\n💾 [WHATSAPP] ►►► EVENTO: REMOTE_SESSION_SAVED ◄◄◄');
     log('info', 'Sessão salva');
   });
 
   // Captura erros não tratados do Puppeteer
   state.whatsapp.client.pupBrowser?.on('disconnected', () => {
-    console.log('🔌 [WHATSAPP] Browser Puppeteer desconectado');
+    console.log('\n🔌 [WHATSAPP] ►►► EVENTO: PUPPETEER BROWSER DISCONNECTED ◄◄◄');
     log('warning', 'Browser desconectado');
   });
+  
+  console.log('[WHATSAPP] ✓ Event listeners registrados');
+  console.log('');
 
-  console.log('🚀 [WHATSAPP] Chamando client.initialize()...');
+  console.log('🚀 [WHATSAPP] ═══ INICIANDO CLIENT.INITIALIZE() ═══');
+  console.log('[WHATSAPP] Timestamp início:', new Date().toISOString());
+  
   try {
     // Wrapper com timeout de 90 segundos
-    await Promise.race([
-      state.whatsapp.client.initialize(),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Timeout: WhatsApp não inicializou em 90s')), 90000)
-      )
-    ]);
-    console.log('✅ [WHATSAPP] client.initialize() completou');
+    const initPromise = state.whatsapp.client.initialize();
+    const timeoutPromise = new Promise((_, reject) => 
+      setTimeout(() => reject(new Error('Timeout: WhatsApp não inicializou em 90s')), 90000)
+    );
+    
+    await Promise.race([initPromise, timeoutPromise]);
+    
+    console.log('\n✅ [WHATSAPP] ═══════════════════════════════════════');
+    console.log('✅ [WHATSAPP] CLIENT.INITIALIZE() COMPLETOU COM SUCESSO');
+    console.log('✅ [WHATSAPP] ═══════════════════════════════════════');
+    console.log('[WHATSAPP] Timestamp fim:', new Date().toISOString());
+    console.log('[WHATSAPP] Status final:', state.whatsapp.status);
+    console.log('');
+    
   } catch (err) {
-    console.error('❌ [WHATSAPP] Erro ao inicializar:', err.message);
-    console.error('Stack:', err.stack);
+    console.error('\n❌ [WHATSAPP] ═══════════════════════════════════════');
+    console.error('❌ [WHATSAPP] ERRO NO CLIENT.INITIALIZE()');
+    console.error('❌ [WHATSAPP] ═══════════════════════════════════════');
+    console.error('[WHATSAPP] Tipo:', err.name);
+    console.error('[WHATSAPP] Mensagem:', err.message);
+    console.error('[WHATSAPP] Stack completo:');
+    console.error(err.stack);
+    console.error('');
+    
     log('error', `Erro ao conectar com WhatsApp: ${err.message}`);
     state.whatsapp.status = 'error';
     
     // NÃO lança o erro - deixa o servidor continuar rodando
     // O usuário pode tentar reconectar depois
   }
+  
+  console.log('\n╔═══════════════════════════════════════════════════════════════════╗');
+  console.log('║   FIM DA INICIALIZAÇÃO DO WHATSAPP WEB.JS                        ║');
+  console.log('╚═══════════════════════════════════════════════════════════════════╝\n');
 }
 
 // ─── Rotas Principais ────────────────────────────────────────────────────────
@@ -376,33 +467,88 @@ app.post('/api/whatsapp/desconectar', async (req, res) => {
 });
 
 app.post('/api/whatsapp/reconectar', async (req, res) => {
+  console.log('═══════════════════════════════════════════════════════════════════');
+  console.log('🔄 [API-RECONECTAR] REQUISIÇÃO RECEBIDA');
+  console.log('═══════════════════════════════════════════════════════════════════');
+  console.log('⏰ Timestamp:', new Date().toISOString());
+  console.log('📍 IP:', req.ip);
+  console.log('🌐 User-Agent:', req.get('user-agent'));
+  
   try {
-    console.log('🔄 [API] POST /api/whatsapp/reconectar - Requisição de reconexão');
-    log('info', 'Tentando reconectar WhatsApp...');
+    log('info', '🔄 Tentando reconectar WhatsApp...');
     
-    // Desconecta se já está conectado
+    // Passo 1: Desconecta se já está conectado
+    console.log('\n[API-RECONECTAR] Passo 1: Verificando cliente existente');
+    console.log('[API-RECONECTAR] state.whatsapp.client existe?', !!state.whatsapp.client);
+    console.log('[API-RECONECTAR] state.whatsapp.status:', state.whatsapp.status);
+    
     if (state.whatsapp.client) {
+      console.log('[API-RECONECTAR] Cliente existe - destruindo...');
       try {
         await state.whatsapp.client.destroy();
-      } catch {}
+        console.log('[API-RECONECTAR] ✓ Cliente destruído com sucesso');
+      } catch (err) {
+        console.warn('[API-RECONECTAR] ⚠️ Erro ao destruir (ignorando):', err.message);
+      }
       state.whatsapp.client = null;
+      console.log('[API-RECONECTAR] ✓ Cliente setado para null');
+    } else {
+      console.log('[API-RECONECTAR] Nenhum cliente existente para destruir');
     }
     
-    // Reseta estado
+    // Passo 2: Reseta estado
+    console.log('\n[API-RECONECTAR] Passo 2: Resetando estado');
     state.whatsapp.status = 'disconnected';
     state.whatsapp.qr = null;
     state.whatsapp.numero = null;
+    console.log('[API-RECONECTAR] ✓ Estado resetado:', {
+      status: state.whatsapp.status,
+      qr: state.whatsapp.qr,
+      numero: state.whatsapp.numero
+    });
     
-    // Tenta reconectar
-    console.log('🔄 [API] Chamando iniciarWhatsApp()...');
+    // Passo 3: Tenta reconectar
+    console.log('\n[API-RECONECTAR] Passo 3: Chamando iniciarWhatsApp()');
+    console.log('[API-RECONECTAR] Timestamp início:', new Date().toISOString());
+    
+    const startTime = Date.now();
     await iniciarWhatsApp();
+    const duration = Date.now() - startTime;
     
-    console.log('✅ [API] iniciarWhatsApp() completou');
-    res.json({ ok: true, status: state.whatsapp.status });
+    console.log('[API-RECONECTAR] ✓ iniciarWhatsApp() completou');
+    console.log('[API-RECONECTAR] Duração:', duration + 'ms');
+    console.log('[API-RECONECTAR] Timestamp fim:', new Date().toISOString());
+    console.log('[API-RECONECTAR] Status final:', state.whatsapp.status);
+    console.log('[API-RECONECTAR] QR disponível?', !!state.whatsapp.qr);
+    
+    console.log('\n═══════════════════════════════════════════════════════════════════');
+    console.log('✅ [API-RECONECTAR] SUCESSO - Enviando resposta');
+    console.log('═══════════════════════════════════════════════════════════════════');
+    
+    res.json({ 
+      ok: true, 
+      status: state.whatsapp.status,
+      qr_disponivel: !!state.whatsapp.qr,
+      timestamp: new Date().toISOString()
+    });
+    
   } catch (err) {
-    console.error('❌ [API] Erro ao reconectar:', err);
-    log('error', `Erro ao reconectar: ${err.message}`);
-    res.status(500).json({ ok: false, erro: err.message });
+    console.error('\n═══════════════════════════════════════════════════════════════════');
+    console.error('❌ [API-RECONECTAR] ERRO CAPTURADO');
+    console.error('═══════════════════════════════════════════════════════════════════');
+    console.error('[API-RECONECTAR] Tipo:', err.name);
+    console.error('[API-RECONECTAR] Mensagem:', err.message);
+    console.error('[API-RECONECTAR] Stack completo:');
+    console.error(err.stack);
+    
+    log('error', `❌ Erro ao reconectar: ${err.message}`);
+    
+    res.status(500).json({ 
+      ok: false, 
+      erro: err.message,
+      stack: err.stack,
+      timestamp: new Date().toISOString()
+    });
   }
 });
 
