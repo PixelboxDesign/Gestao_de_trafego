@@ -943,7 +943,9 @@ async function verificarStatusWhatsApp() {
 }
 
 function atualizarUIStatus(status, numero) {
-  console.log('[CONEXAO] Atualizando UI - Status:', status, 'Numero:', numero);
+  console.log('[CONEXAO] ═══════════════════════════════════════════');
+  console.log('[CONEXAO] 🎨 ATUALIZANDO UI - Status:', status, 'Numero:', numero);
+  console.log('[CONEXAO] ═══════════════════════════════════════════');
   
   const statusIcon = document.getElementById('conexaoStatusIcon');
   const statusTitle = document.getElementById('conexaoStatusTitle');
@@ -951,7 +953,23 @@ function atualizarUIStatus(status, numero) {
   const qrcodeCard = document.getElementById('qrcodeCard');
   const conectadoCard = document.getElementById('whatsappConectadoCard');
   const erroCard = document.getElementById('erroConexaoCard');
-  const statusDot = statusIcon.querySelector('.status-dot');
+  const statusDot = statusIcon ? statusIcon.querySelector('.status-dot') : null;
+  
+  console.log('[CONEXAO] 🔍 Elementos encontrados:', {
+    statusIcon: !!statusIcon,
+    statusTitle: !!statusTitle,
+    statusDesc: !!statusDesc,
+    qrcodeCard: !!qrcodeCard,
+    conectadoCard: !!conectadoCard,
+    erroCard: !!erroCard,
+    statusDot: !!statusDot
+  });
+  
+  // Verifica se os elementos existem
+  if (!statusTitle || !statusDesc || !qrcodeCard || !conectadoCard || !erroCard) {
+    console.error('[CONEXAO] ❌ ERRO: Elementos da UI não encontrados!');
+    return;
+  }
   
   // Reseta todos os cards
   qrcodeCard.style.display = 'none';
@@ -959,7 +977,9 @@ function atualizarUIStatus(status, numero) {
   erroCard.style.display = 'none';
   
   // Remove classes antigas
-  statusDot.className = 'status-dot';
+  if (statusDot) {
+    statusDot.className = 'status-dot';
+  }
   
   // Timeout aumentado para 90s e não força erro, apenas mostra aviso
   if (status === 'disconnected') {
@@ -974,50 +994,72 @@ function atualizarUIStatus(status, numero) {
   
   switch (status) {
     case 'disconnected':
-      statusDot.classList.add('disconnected');
+      console.log('[CONEXAO] 📍 Caso: DISCONNECTED');
+      if (statusDot) statusDot.classList.add('disconnected');
       statusTitle.textContent = '🔄 Inicializando WhatsApp...';
       statusDesc.textContent = 'Aguarde, gerando QR Code para conectar...';
       addConnectionLog('info', 'WhatsApp inicializando - gerando QR Code...');
       
       // Tenta buscar QR Code imediatamente e continua tentando
+      console.log('[CONEXAO] ⏱️ Agendando verificações de QR Code...');
       setTimeout(verificarQRCode, 1000);
       setTimeout(verificarQRCode, 5000);
       setTimeout(verificarQRCode, 10000);
       break;
       
     case 'qr':
-      statusDot.classList.add('qr');
+      console.log('[CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR');
+      if (statusDot) statusDot.classList.add('qr');
       statusTitle.textContent = '📱 QR Code Disponível';
       statusDesc.textContent = 'Escaneie o QR Code com seu WhatsApp';
       qrcodeCard.style.display = 'block';
-      addConnectionLog('info', 'QR Code gerado - aguardando leitura');
+      console.log('[CONEXAO] ✅ qrcodeCard.style.display =', qrcodeCard.style.display);
+      addConnectionLog('info', '📱 QR Code gerado - aguardando leitura');
+      
+      // Busca o QR Code imediatamente para mostrar na aba
+      console.log('[CONEXAO] 🔄 Buscando QR Code para exibir...');
+      verificarQRCode();
       break;
       
     case 'connecting':
-      statusDot.classList.add('connecting');
+      console.log('[CONEXAO] 📍 Caso: CONNECTING');
+      if (statusDot) statusDot.classList.add('connecting');
       statusTitle.textContent = '🔄 Conectando...';
       statusDesc.textContent = 'Autenticando com WhatsApp Web';
       addConnectionLog('info', 'Conectando ao WhatsApp...');
       break;
       
     case 'connected':
-      statusDot.classList.add('connected');
+      console.log('[CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO');
+      if (statusDot) statusDot.classList.add('connected');
       statusTitle.textContent = '✅ WhatsApp Conectado';
       statusDesc.textContent = numero ? `Número: ${numero}` : 'Pronto para disparar';
       conectadoCard.style.display = 'block';
+      console.log('[CONEXAO] ✅ conectadoCard.style.display =', conectadoCard.style.display);
       
-      if (numero) {
-        document.getElementById('whatsappNumeroConectado').textContent = `📱 ${numero}`;
+      const numeroElement = document.getElementById('whatsappNumeroConectado');
+      if (numero && numeroElement) {
+        numeroElement.textContent = `📱 ${numero}`;
+        console.log('[CONEXAO] ✅ Número inserido:', numero);
       }
       
       addConnectionLog('success', `✅ WhatsApp conectado${numero ? ` - ${numero}` : ''}`);
+      
+      // Fecha o modal do QR se estiver aberto
+      const modalQR = document.getElementById('modalQR');
+      if (modalQR && modalQR.classList.contains('active')) {
+        console.log('[CONEXAO] 🔒 Fechando modal do QR Code');
+        modalQR.classList.remove('active');
+      }
       break;
       
     case 'error':
-      statusDot.classList.add('disconnected');
+      console.log('[CONEXAO] 📍 Caso: ERROR');
+      if (statusDot) statusDot.classList.add('disconnected');
       statusTitle.textContent = '❌ Erro de Conexão';
       statusDesc.textContent = 'Falha ao inicializar - Clique em TENTAR NOVAMENTE';
       erroCard.style.display = 'block';
+      console.log('[CONEXAO] ✅ erroCard.style.display =', erroCard.style.display);
       
       // Atualiza mensagem de erro
       const erroMensagem = document.getElementById('erroConexaoMensagem');
@@ -1037,48 +1079,83 @@ function atualizarUIStatus(status, numero) {
       break;
       
     default:
-      statusDot.classList.add('connecting');
+      console.log('[CONEXAO] 📍 Caso: DEFAULT (status desconhecido:', status, ')');
+      if (statusDot) statusDot.classList.add('connecting');
       statusTitle.textContent = '⏳ Inicializando...';
       statusDesc.textContent = 'Aguarde, carregando WhatsApp Web...';
       addConnectionLog('info', 'Inicializando sistema...');
   }
+  
+  console.log('[CONEXAO] ═══════════════════════════════════════════');
+  console.log('[CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI');
+  console.log('[CONEXAO] ═══════════════════════════════════════════');
 }
 
 async function verificarQRCode() {
   try {
-    console.log('[CONEXAO] Buscando QR Code...');
+    console.log('[CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...');
     const res = await fetch('/api/whatsapp/qr');
+    
+    if (!res.ok) {
+      console.error('[CONEXAO] ❌ Erro HTTP ao buscar QR:', res.status, res.statusText);
+      addConnectionLog('error', `Erro HTTP ${res.status} ao buscar QR Code`);
+      setTimeout(verificarQRCode, 5000);
+      return;
+    }
+    
     const data = await res.json();
     
-    console.log('[CONEXAO] QR Code response:', data);
+    console.log('[CONEXAO] 📦 QR Code response (RAW):', JSON.stringify(data, null, 2));
+    console.log('[CONEXAO] - disponivel:', data.disponivel);
+    console.log('[CONEXAO] - status:', data.status);
+    console.log('[CONEXAO] - qr length:', data.qr ? data.qr.length : 0);
     
     if (data.disponivel && data.qr) {
+      console.log('[CONEXAO] ✅ QR Code disponível! Mostrando na aba...');
       mostrarQRCode(data.qr);
     } else if (data.status === 'connected') {
-      console.log('[CONEXAO] Já conectado, atualizando status');
+      console.log('[CONEXAO] ✅ Já conectado! Atualizando status...');
       verificarStatusWhatsApp();
     } else if (data.status === 'error') {
-      console.error('[CONEXAO] Status de erro detectado ao buscar QR');
+      console.error('[CONEXAO] ❌ Status de erro detectado ao buscar QR');
       atualizarUIStatus('error', null);
     } else {
-      console.log('[CONEXAO] QR Code não disponível ainda (status: ' + data.status + '), tentando novamente em 5s...');
+      console.log('[CONEXAO] ⏳ QR Code não disponível ainda (status: ' + data.status + '), tentando novamente em 5s...');
       addConnectionLog('info', 'Aguardando QR Code ser gerado...');
-      // Tenta novamente em 5 segundos (aumentado de 3s)
+      // Tenta novamente em 5 segundos
       setTimeout(verificarQRCode, 5000);
     }
     
   } catch (err) {
-    console.error('[CONEXAO] Erro ao verificar QR:', err);
+    console.error('[CONEXAO] ❌ Exceção ao verificar QR:', err);
+    console.error('[CONEXAO] Stack:', err.stack);
     addConnectionLog('warning', 'Erro ao buscar QR Code, tentando novamente...');
     setTimeout(verificarQRCode, 5000);
   }
 }
 
 function mostrarQRCode(qrDataUrl) {
-  const qrcodeDisplay = document.getElementById('qrcodeDisplay');
-  qrcodeDisplay.innerHTML = `<img src="${qrDataUrl}" alt="QR Code WhatsApp">`;
+  console.log('[CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA');
+  console.log('[CONEXAO] QR Data URL length:', qrDataUrl ? qrDataUrl.length : 0);
   
-  addConnectionLog('info', 'QR Code atualizado');
+  const qrcodeDisplay = document.getElementById('qrcodeDisplay');
+  
+  if (!qrcodeDisplay) {
+    console.error('[CONEXAO] ❌ Elemento qrcodeDisplay não encontrado!');
+    return;
+  }
+  
+  qrcodeDisplay.innerHTML = `<img src="${qrDataUrl}" alt="QR Code WhatsApp" style="max-width: 100%; height: auto;">`;
+  console.log('[CONEXAO] ✅ QR Code inserido no qrcodeDisplay');
+  
+  // Força o card do QR a aparecer
+  const qrcodeCard = document.getElementById('qrcodeCard');
+  if (qrcodeCard) {
+    qrcodeCard.style.display = 'block';
+    console.log('[CONEXAO] ✅ qrcodeCard forçado para display: block');
+  }
+  
+  addConnectionLog('info', '✅ QR Code exibido na aba');
   
   // Continua verificando status para detectar quando conectar
   setTimeout(verificarStatusWhatsApp, 5000);
@@ -1340,19 +1417,31 @@ async function limparSessaoWhatsApp() {
 // Atualiza navegação para incluir conexão
 const originalNavegarParaConexao = navegarPara;
 navegarPara = function(page) {
+  console.log('[NAV] ═══════════════════════════════════════════');
+  console.log('[NAV] 🧭 Navegando para página:', page);
+  console.log('[NAV] ═══════════════════════════════════════════');
+  
   originalNavegarParaConexao(page);
   
   if (page === 'conexao') {
-    addConnectionLog('info', 'Verificando status da conexão...');
+    console.log('[NAV] 📍 Entrando na aba CONEXÃO');
+    console.log('[NAV] 🔄 Iniciando verificação de status...');
+    
+    addConnectionLog('info', '🔍 Verificando status da conexão...');
     verificarStatusWhatsApp();
     
     // Atualiza status a cada 3 segundos (mais rápido)
+    console.log('[NAV] ⏱️ Iniciando intervalo de atualização (3s)');
     const intervalId = setInterval(() => {
       if (state.currentPage === 'conexao') {
+        console.log('[NAV] 🔄 [Intervalo] Verificando status WhatsApp...');
         verificarStatusWhatsApp();
       } else {
+        console.log('[NAV] 🛑 Página mudou, parando intervalo de verificação');
         clearInterval(intervalId);
       }
     }, 3000); // 3 segundos em vez de 10
+    
+    console.log('[NAV] ✅ Configuração da aba Conexão completa');
   }
 };
