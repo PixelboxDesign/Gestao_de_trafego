@@ -5,7 +5,7 @@
 // ─── Estado Global ───────────────────────────────────────────────────────────
 
 const state = {
-  currentPage: 'dashboard',
+  currentPage: 'conexao', // Página inicial agora é conexão
   chart: null,
   numeros: [],
   disparados: {},
@@ -17,16 +17,46 @@ const state = {
 // ─── Inicialização ───────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
+  console.log('[INIT] ═══════════════════════════════════════════');
+  console.log('[INIT] 🚀 Inicializando aplicação...');
+  console.log('[INIT] ═══════════════════════════════════════════');
+  
   inicializarNavegacao();
   inicializarChart();
   inicializarEventos();
   carregarStatus();
   
-  // Atualizar status a cada 2 segundos
+  // Detecta qual página está ativa no carregamento
+  const paginaAtiva = document.querySelector('.page.active');
+  if (paginaAtiva) {
+    const pageId = paginaAtiva.id.replace('page-', '');
+    console.log('[INIT] 📍 Página ativa no carregamento:', pageId);
+    state.currentPage = pageId;
+    
+    // Se for a página de conexão, inicializa ela
+    if (pageId === 'conexao') {
+      console.log('[INIT] 🔄 Inicializando página de Conexão...');
+      addConnectionLog('info', '🔍 Sistema iniciado - Verificando status...');
+      setTimeout(() => verificarStatusWhatsApp(), 500);
+      
+      // Inicia intervalo de atualização
+      const intervalId = setInterval(() => {
+        if (state.currentPage === 'conexao') {
+          verificarStatusWhatsApp();
+        } else {
+          clearInterval(intervalId);
+        }
+      }, 3000);
+    }
+  }
+  
+  // Atualizar status do header a cada 2 segundos
   setInterval(carregarStatus, 2000);
   
   // Atualizar logs a cada 3 segundos
   setInterval(carregarLogs, 3000);
+  
+  console.log('[INIT] ✅ Inicialização completa');
 });
 
 // ─── Navegação Entre Páginas ────────────────────────────────────────────────
@@ -184,6 +214,19 @@ function closeModal() {
 function inicializarEventos() {
   // WhatsApp
   document.getElementById('btnDesconectar').addEventListener('click', desconectarWhatsApp);
+  
+  // Conexão Page - Event Listeners
+  const btnReconectar = document.getElementById('btnReconectar');
+  const btnDesconectarPagina = document.getElementById('btnDesconectarPagina');
+  const btnTentarNovamente = document.getElementById('btnTentarNovamente');
+  const btnLimparSessao = document.getElementById('btnLimparSessao');
+  const btnQRTeste = document.getElementById('btnQRTeste');
+  
+  if (btnReconectar) btnReconectar.addEventListener('click', reconectarWhatsApp);
+  if (btnDesconectarPagina) btnDesconectarPagina.addEventListener('click', desconectarWhatsAppPagina);
+  if (btnTentarNovamente) btnTentarNovamente.addEventListener('click', reconectarWhatsApp);
+  if (btnLimparSessao) btnLimparSessao.addEventListener('click', limparSessaoWhatsApp);
+  if (btnQRTeste) btnQRTeste.addEventListener('click', mostrarQRTeste);
   
   // Campanha
   document.getElementById('btnIniciar').addEventListener('click', iniciarCampanha);
