@@ -5,8 +5,8 @@
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node server-baileys.js",
-    "dev": "nodemon server-baileys.js"
+    "start": "node server-simples.js",
+    "dev": "nodemon server-simples.js"
   },
   "keywords": ["whatsapp", "disparo", "automacao"],
   "author": "",
