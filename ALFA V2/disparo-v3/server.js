@@ -127,7 +127,13 @@ async function iniciarWhatsApp() {
       '--no-first-run',
       '--no-zygote',
       '--disable-gpu',
+      '--single-process', // Importante para ambientes serverless
+      '--disable-software-rasterizer',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
     ],
+    timeout: 60000, // Aumenta timeout para 60s (padrão é 30s)
   };
   
   if (executablePath) {
@@ -141,6 +147,7 @@ async function iniciarWhatsApp() {
       type: 'remote',
       remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
     },
+    authTimeoutMs: 60000, // Timeout de autenticação: 60s
   });
 
   state.whatsapp.client.on('qr', async (qr) => {
@@ -303,13 +310,11 @@ async function iniciar() {
     });
   }
   
-  // Iniciar WhatsApp
-  await iniciarWhatsApp();
-  
-  // Iniciar servidor HTTP
+  // ⚡ IMPORTANTE: Iniciar servidor HTTP PRIMEIRO (não bloqueante)
   app.listen(PORT, () => {
     console.log(`\n🚀 Servidor rodando em http://localhost:${PORT}`);
-    console.log(`📱 WhatsApp status: ${state.whatsapp.status}\n`);
+    console.log(`📱 WhatsApp status: ${state.whatsapp.status}`);
+    console.log(`⏳ WhatsApp será inicializado em background...\n`);
     
     // Iniciar keep-alive interno (pinga a si mesmo)
     if (process.env.RENDER_EXTERNAL_URL) {
@@ -317,6 +322,12 @@ async function iniciar() {
         require('http').get(`${process.env.RENDER_EXTERNAL_URL}/health`);
       }, 10 * 60 * 1000);
     }
+  });
+  
+  // ⚡ Iniciar WhatsApp em BACKGROUND (não bloqueia o servidor)
+  iniciarWhatsApp().catch(err => {
+    log('error', `Erro ao iniciar WhatsApp: ${err.message}`);
+    console.error('⚠️  WhatsApp não conectado, mas servidor continua rodando');
   });
 }
 
