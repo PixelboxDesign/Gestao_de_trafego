@@ -85,6 +85,8 @@ async function iniciarWhatsApp() {
   console.log('║   INICIALIZANDO WHATSAPP WEB.JS - DIAGNÓSTICO COMPLETO          ║');
   console.log('╚═══════════════════════════════════════════════════════════════════╝\n');
   
+  // IMPORTANTE: Marca como "connecting" imediatamente
+  state.whatsapp.status = 'disconnected';
   log('info', 'Inicializando WhatsApp Web.js...');
   
   // Detecta o caminho correto do Chrome instalado
@@ -348,6 +350,8 @@ async function iniciarWhatsApp() {
       setTimeout(() => reject(new Error('Timeout: WhatsApp não inicializou em 180s (3 minutos)')), 180000)
     );
     
+    // IMPORTANTE: Aguarda a inicialização COM timeout
+    console.log('[WHATSAPP] Aguardando initialize() completar...');
     await Promise.race([initPromise, timeoutPromise]);
     
     console.log('\n✅ [WHATSAPP] ═══════════════════════════════════════');
@@ -369,6 +373,17 @@ async function iniciarWhatsApp() {
     
     log('error', `Erro ao conectar com WhatsApp: ${err.message}`);
     state.whatsapp.status = 'error';
+    
+    // IMPORTANTE: Se deu timeout, destrói o cliente e deixa em estado de erro
+    if (err.message.includes('Timeout')) {
+      console.error('[WHATSAPP] ⚠️  Timeout detectado - destruindo cliente...');
+      try {
+        await state.whatsapp.client.destroy();
+        state.whatsapp.client = null;
+      } catch (destroyErr) {
+        console.error('[WHATSAPP] Erro ao destruir cliente:', destroyErr.message);
+      }
+    }
     
     // NÃO lança o erro - deixa o servidor continuar rodando
     // O usuário pode tentar reconectar depois
@@ -675,10 +690,22 @@ async function iniciar() {
   // ⚡ Iniciar WhatsApp em BACKGROUND (não bloqueia o servidor)
   setTimeout(() => {
     log('info', 'Iniciando WhatsApp Web.js em 3 segundos...');
+    
+    // Timeout de segurança: se após 150s ainda estiver 'disconnected', marca como erro
+    const initTimeout = setTimeout(() => {
+      if (state.whatsapp.status === 'disconnected') {
+        console.error('❌ [TIMEOUT] WhatsApp ficou em disconnected por 150s - marcando como erro');
+        log('error', 'Timeout: WhatsApp não inicializou em 150s');
+        state.whatsapp.status = 'error';
+      }
+    }, 150000); // 150 segundos = 2.5 minutos
+    
     iniciarWhatsApp().catch(err => {
       log('error', `❌ Erro CRÍTICO ao iniciar WhatsApp: ${err.message}`);
       console.error('Stack trace:', err.stack);
       state.whatsapp.status = 'error';
+    }).finally(() => {
+      clearTimeout(initTimeout);
     });
   }, 3000);
 }
