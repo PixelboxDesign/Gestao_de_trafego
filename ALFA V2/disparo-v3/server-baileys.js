@@ -26,14 +26,16 @@ async function iniciarWhatsApp() {
     
     state.sock = makeWASocket({
       auth: authState,
-      logger: pino({ level: 'silent' }),
-      printQRInTerminal: false,
+      logger: pino({ level: 'info' }), // ATIVA LOGS PARA VER O ERRO
+      printQRInTerminal: true, // IMPRIME QR NO CONSOLE TAMBÉM
     });
     
     state.sock.ev.on('creds.update', saveCreds);
     
     state.sock.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect, qr } = update;
+      
+      console.log('📡 Connection update:', { connection, hasQR: !!qr, lastDisconnect: lastDisconnect?.error?.message });
       
       if (qr) {
         console.log('📱 QR Code gerado!');
@@ -42,24 +44,35 @@ async function iniciarWhatsApp() {
       }
       
       if (connection === 'close') {
-        const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-        console.log('Conexão fechada. Reconectar?', shouldReconnect);
+        const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+        
+        console.log('❌ Conexão fechada:', {
+          statusCode,
+          shouldReconnect,
+          error: lastDisconnect?.error?.message
+        });
         
         if (shouldReconnect) {
           state.status = 'disconnected';
-          setTimeout(() => iniciarWhatsApp(), 3000);
+          setTimeout(() => iniciarWhatsApp(), 5000); // 5 segundos entre tentativas
         } else {
           state.status = 'disconnected';
+          console.log('⚠️  Deslogado. Limpe a pasta auth_info_baileys e tente novamente.');
         }
       } else if (connection === 'open') {
         console.log('✅ WhatsApp conectado!');
         state.status = 'connected';
         state.numero = state.sock.user?.id?.split(':')[0] || null;
+      } else if (connection === 'connecting') {
+        console.log('🔄 Conectando...');
+        state.status = 'connecting';
       }
     });
     
   } catch (err) {
-    console.error('❌ Erro:', err.message);
+    console.error('❌ Erro crítico:', err.message);
+    console.error('Stack:', err.stack);
     state.status = 'error';
   }
 }
