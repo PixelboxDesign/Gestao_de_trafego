@@ -28,17 +28,24 @@ Acesse: http://localhost:3000
 
 1. Faça push do código para o GitHub
 2. Conecte o repositório no Render.com
-3. Configure variáveis de ambiente:
+3. Configure o serviço:
+   - **Root Directory**: `ALFA V2/disparo-v3`
+   - **Build Command**: `npm install`
+   - **Start Command**: `node server.js`
+4. Configure variáveis de ambiente (depois do primeiro deploy):
    - `RENDER_EXTERNAL_URL`: URL do seu serviço (ex: https://seu-app.onrender.com)
-4. Deploy automático a cada push
+   - `PUPPETEER_SKIP_CHROMIUM_DOWNLOAD`: `false`
+   - `PUPPETEER_CACHE_DIR`: `/opt/render/project/src/ALFA V2/disparo-v3/.cache/puppeteer`
 
-### Variável de ambiente importante
+### Variáveis de ambiente importantes
 
 ```env
 RENDER_EXTERNAL_URL=https://seu-app.onrender.com
+PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=false
+PUPPETEER_CACHE_DIR=/opt/render/project/src/ALFA V2/disparo-v3/.cache/puppeteer
 ```
 
-Essa variável ativa o keep-alive interno que pinga o próprio servidor a cada 10 minutos.
+**Nota:** Se o build falhar na primeira vez com erro de Chrome corrupto, vá em **Manual Deploy** > **Clear build cache & deploy**.
 
 ## 📁 Estrutura
 
