@@ -32,22 +32,30 @@ async function connectToWhatsApp() {
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
 
+        console.log('📡 Update:', { connection, hasQR: !!qr });
+
         if (qr) {
-            console.log('QR Code gerado!');
+            console.log('📱 QR Code gerado!');
             qrCode = await qrcode.toDataURL(qr);
             isConnected = false;
         }
 
         if (connection === 'close') {
             const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+            console.log('❌ Conexão fechada. Reconectar?', shouldReconnect);
+            isConnected = false;
+            connectedNumber = null;
             if (shouldReconnect) {
                 connectToWhatsApp();
             }
         } else if (connection === 'open') {
-            console.log('Conectado!');
+            console.log('✅ CONECTADO!');
             isConnected = true;
             connectedNumber = sock.user.id.split(':')[0];
-            qrCode = null;
+            qrCode = null; // LIMPA O QR CODE
+            console.log('Número conectado:', connectedNumber);
+        } else if (connection === 'connecting') {
+            console.log('🔄 Conectando...');
         }
     });
 }
