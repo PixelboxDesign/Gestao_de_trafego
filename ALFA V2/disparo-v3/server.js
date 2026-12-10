@@ -83,22 +83,60 @@ async function garantirPasta(caminho) {
 async function iniciarWhatsApp() {
   log('info', 'Inicializando WhatsApp Web.js...');
   
+  // Detecta o caminho correto do Chrome instalado
+  const fs = require('fs');
+  const path = require('path');
+  const cacheDir = path.join(__dirname, '.cache', 'puppeteer');
+  
+  let executablePath;
+  
+  // Procura por chrome-headless-shell primeiro (o que o Puppeteer instala)
+  try {
+    const chromeHeadlessDir = path.join(cacheDir, 'chrome-headless-shell');
+    if (fs.existsSync(chromeHeadlessDir)) {
+      const versions = fs.readdirSync(chromeHeadlessDir).filter(d => d.startsWith('linux-'));
+      if (versions.length > 0) {
+        const chromeExec = path.join(chromeHeadlessDir, versions[0], 'chrome-headless-shell-linux64', 'chrome-headless-shell');
+        if (fs.existsSync(chromeExec)) {
+          executablePath = chromeExec;
+          log('info', `Usando Chrome Headless Shell: ${executablePath}`);
+        }
+      }
+    }
+  } catch (e) {
+    log('warning', `Erro ao procurar chrome-headless-shell: ${e.message}`);
+  }
+  
+  // Fallback: tenta o caminho padrão do Puppeteer
+  if (!executablePath) {
+    try {
+      executablePath = puppeteer.executablePath();
+      log('info', `Usando Puppeteer padrão: ${executablePath}`);
+    } catch (e) {
+      log('error', `Erro ao obter executablePath: ${e.message}`);
+    }
+  }
+  
+  const puppeteerConfig = {
+    headless: true,
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-accelerated-2d-canvas',
+      '--no-first-run',
+      '--no-zygote',
+      '--disable-gpu',
+    ],
+  };
+  
+  if (executablePath) {
+    puppeteerConfig.executablePath = executablePath;
+  }
+  
   state.whatsapp.client = new Client({
     authStrategy: new LocalAuth({ dataPath: './.wwebjs_auth' }),
-    puppeteer: {
-      browserWSEndpoint: undefined,
-      executablePath: puppeteer.executablePath(),
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-accelerated-2d-canvas',
-        '--no-first-run',
-        '--no-zygote',
-        '--disable-gpu',
-      ],
-    },
+    puppeteer: puppeteerConfig,
     webVersionCache: {
       type: 'remote',
       remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
