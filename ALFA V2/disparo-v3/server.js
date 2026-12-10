@@ -1,0 +1,603 @@
+/**
+ * Servidor Principal - Sistema de Disparo WhatsApp v3.0
+ * Node.js + Express + WhatsApp Web.js
+ */
+
+const express = require('express');
+const path = require('path');
+const fs = require('fs').promises;
+const { Client, LocalAuth } = require('whatsapp-web.js');
+const qrcode = require('qrcode');
+const multer = require('multer');
+const { parse } = require('csv-parse/sync');
+const cron = require('node-cron');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// ─── Middlewares ─────────────────────────────────────────────────────────────
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static('public'));
+
+// ─── Estado Global ───────────────────────────────────────────────────────────
+
+const state = {
+  whatsapp: {
+    client: null,
+    status: 'disconnected', // disconnected | qr | connecting | connected | error
+    qr: null,
+    numero: null,
+  },
+  campanha: {
+    ativa: false,
+    pausada: false,
+    iniciada_em: null,
+    index_atual: 0,
+    timeout_id: null,
+  },
+  logs: [], // Array de logs (máximo 1000)
+};
+
+// ─── Funções Utilitárias ─────────────────────────────────────────────────────
+
+function log(tipo, mensagem) {
+  const entry = {
+    timestamp: new Date().toISOString(),
+    tipo, // info | success | error | warning
+    mensagem,
+  };
+  state.logs.push(entry);
+  if (state.logs.length > 1000) state.logs.shift(); // Mantém só últimos 1000
+  console.log(`[${tipo.toUpperCase()}] ${mensagem}`);
+}
+
+async function lerJSON(arquivo) {
+  try {
+    const conteudo = await fs.readFile(arquivo, 'utf8');
+    return JSON.parse(conteudo);
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
+async function salvarJSON(arquivo, dados) {
+  await fs.writeFile(arquivo, JSON.stringify(dados, null, 2), 'utf8');
+}
+
+async function garantirPasta(caminho) {
+  try {
+    await fs.mkdir(caminho, { recursive: true });
+  } catch {}
+}
+
+// ─── Inicialização WhatsApp ──────────────────────────────────────────────────
+
+async function iniciarWhatsApp() {
+  log('info', 'Inicializando WhatsApp Web.js...');
+  
+  state.whatsapp.client = new Client({
+    authStrategy: new LocalAuth({ dataPath: './.wwebjs_auth' }),
+    puppeteer: {
+      headless: true,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-accelerated-2d-canvas',
+        '--no-first-run',
+        '--no-zygote',
+        '--disable-gpu',
+      ],
+    },
+  });
+
+  state.whatsapp.client.on('qr', async (qr) => {
+    log('info', 'QR Code gerado');
+    state.whatsapp.status = 'qr';
+    state.whatsapp.qr = await qrcode.toDataURL(qr);
+  });
+
+  state.whatsapp.client.on('loading_screen', (percent, message) => {
+    log('info', `Carregando: ${percent}% - ${message}`);
+    state.whatsapp.status = 'connecting';
+  });
+
+  state.whatsapp.client.on('authenticated', () => {
+    log('success', 'Autenticado com sucesso!');
+    state.whatsapp.status = 'connecting';
+    state.whatsapp.qr = null;
+  });
+
+  state.whatsapp.client.on('ready', async () => {
+    log('success', 'WhatsApp conectado e pronto!');
+    state.whatsapp.status = 'connected';
+    state.whatsapp.qr = null;
+    try {
+      const info = state.whatsapp.client.info;
+      state.whatsapp.numero = info?.wid?.user || null;
+    } catch {}
+  });
+
+  state.whatsapp.client.on('disconnected', (reason) => {
+    log('warning', `Desconectado: ${reason}`);
+    state.whatsapp.status = 'disconnected';
+    state.whatsapp.qr = null;
+    state.whatsapp.numero = null;
+  });
+
+  state.whatsapp.client.on('auth_failure', (msg) => {
+    log('error', `Falha de autenticação: ${msg}`);
+    state.whatsapp.status = 'error';
+  });
+
+  await state.whatsapp.client.initialize();
+}
+
+// ─── Rotas Principais ────────────────────────────────────────────────────────
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    uptime: process.uptime(),
+    whatsapp: state.whatsapp.status,
+    campanha_ativa: state.campanha.ativa,
+  });
+});
+
+// ─── Rotas de Status ─────────────────────────────────────────────────────────
+
+app.get('/api/status', async (req, res) => {
+  const numeros = await lerJSON('./data/numeros.json') || [];
+  const disparados = await lerJSON('./data/disparados.json') || {};
+  const config = await lerJSON('./data/config.json') || {};
+  
+  const enviados = Object.values(disparados).filter(d => d.status === 'enviado').length;
+  const erros = Object.values(disparados).filter(d => d.status === 'erro').length;
+  const pendentes = numeros.length - enviados - erros;
+  
+  res.json({
+    whatsapp: {
+      status: state.whatsapp.status,
+      numero: state.whatsapp.numero,
+    },
+    campanha: {
+      ativa: state.campanha.ativa,
+      pausada: state.campanha.pausada,
+      iniciada_em: state.campanha.iniciada_em,
+    },
+    estatisticas: {
+      total: numeros.length,
+      enviados,
+      erros,
+      pendentes,
+    },
+    config,
+  });
+});
+
+// ─── Rotas WhatsApp ──────────────────────────────────────────────────────────
+
+app.get('/api/whatsapp/status', (req, res) => {
+  res.json({
+    status: state.whatsapp.status,
+    numero: state.whatsapp.numero,
+  });
+});
+
+app.get('/api/whatsapp/qr', (req, res) => {
+  if (state.whatsapp.status === 'qr' && state.whatsapp.qr) {
+    res.json({ disponivel: true, qr: state.whatsapp.qr });
+  } else {
+    res.json({ disponivel: false, qr: null, status: state.whatsapp.status });
+  }
+});
+
+app.post('/api/whatsapp/desconectar', async (req, res) => {
+  try {
+    if (state.whatsapp.client) {
+      await state.whatsapp.client.logout();
+      await state.whatsapp.client.destroy();
+      state.whatsapp.client = null;
+    }
+    state.whatsapp.status = 'disconnected';
+    state.whatsapp.qr = null;
+    state.whatsapp.numero = null;
+    log('info', 'WhatsApp desconectado manualmente');
+    res.json({ ok: true });
+  } catch (err) {
+    log('error', `Erro ao desconectar: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+// ─── Rotas de Logs ───────────────────────────────────────────────────────────
+
+app.get('/api/logs', (req, res) => {
+  const limit = parseInt(req.query.limit) || 100;
+  res.json(state.logs.slice(-limit).reverse());
+});
+
+// ─── Inicialização do Servidor ───────────────────────────────────────────────
+
+async function iniciar() {
+  // Garantir pastas necessárias
+  await garantirPasta('./data');
+  await garantirPasta('./media');
+  await garantirPasta('./uploads');
+  
+  // Criar arquivos padrão se não existirem
+  if (!(await lerJSON('./data/numeros.json'))) {
+    await salvarJSON('./data/numeros.json', []);
+  }
+  if (!(await lerJSON('./data/disparados.json'))) {
+    await salvarJSON('./data/disparados.json', {});
+  }
+  if (!(await lerJSON('./data/config.json'))) {
+    await salvarJSON('./data/config.json', {
+      mensagem: '',
+      enviar_imagens: true,
+      quantidade_total: 1000,
+      intervalo_tipo: 'aleatorio',
+      intervalo_min: 30,
+      intervalo_max: 60,
+      duracao_horas: 8,
+      horario_inicio: '09:00',
+      horario_fim: '18:00',
+      pausar_fim_semana: true,
+    });
+  }
+  
+  // Iniciar WhatsApp
+  await iniciarWhatsApp();
+  
+  // Iniciar servidor HTTP
+  app.listen(PORT, () => {
+    console.log(`\n🚀 Servidor rodando em http://localhost:${PORT}`);
+    console.log(`📱 WhatsApp status: ${state.whatsapp.status}\n`);
+    
+    // Iniciar keep-alive interno (pinga a si mesmo)
+    if (process.env.RENDER_EXTERNAL_URL) {
+      setInterval(() => {
+        require('http').get(`${process.env.RENDER_EXTERNAL_URL}/health`);
+      }, 10 * 60 * 1000);
+    }
+  });
+}
+
+// ─── Tratamento de Erros ─────────────────────────────────────────────────────
+
+process.on('unhandledRejection', (err) => {
+  log('error', `Unhandled rejection: ${err.message}`);
+});
+
+process.on('uncaughtException', (err) => {
+  log('error', `Uncaught exception: ${err.message}`);
+});
+
+// ─── Start ───────────────────────────────────────────────────────────────────
+
+iniciar().catch(err => {
+  console.error('❌ Erro fatal ao iniciar:', err);
+  process.exit(1);
+});
+
+
+// ─── Configuração de Upload (Multer) ─────────────────────────────────────────
+
+const storage = multer.diskStorage({
+  destination: './uploads/',
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + '-' + file.originalname);
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/') || file.mimetype === 'text/csv') {
+      cb(null, true);
+    } else {
+      cb(new Error('Formato não permitido'));
+    }
+  }
+});
+
+// ─── Rotas de Números ────────────────────────────────────────────────────────
+
+app.get('/api/numeros', async (req, res) => {
+  try {
+    const numeros = await lerJSON('./data/numeros.json') || [];
+    const disparados = await lerJSON('./data/disparados.json') || {};
+    res.json({ numeros, disparados });
+  } catch (err) {
+    res.status(500).json({ erro: err.message });
+  }
+});
+
+app.post('/api/numeros/upload', upload.single('csv'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ ok: false, erro: 'Nenhum arquivo enviado' });
+    }
+    
+    const csvContent = await fs.readFile(req.file.path, 'utf8');
+    const linhas = csvContent.split('\n');
+    
+    const numerosAtuais = await lerJSON('./data/numeros.json') || [];
+    const setNumeros = new Set(numerosAtuais);
+    
+    let adicionados = 0;
+    for (const linha of linhas) {
+      const limpo = linha.replace(/\D/g, '');
+      if (limpo.length >= 10 && limpo.length <= 15 && !setNumeros.has(limpo)) {
+        setNumeros.add(limpo);
+        adicionados++;
+      }
+    }
+    
+    const novosNumeros = [...setNumeros].sort();
+    await salvarJSON('./data/numeros.json', novosNumeros);
+    
+    // Limpar arquivo temporário
+    await fs.unlink(req.file.path);
+    
+    log('success', `${adicionados} números adicionados via CSV`);
+    res.json({ ok: true, adicionados, total: novosNumeros.length });
+    
+  } catch (err) {
+    log('error', `Erro ao processar CSV: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.delete('/api/numeros/limpar', async (req, res) => {
+  try {
+    await salvarJSON('./data/numeros.json', []);
+    await salvarJSON('./data/disparados.json', {});
+    log('warning', 'Todos os números foram excluídos');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+// ─── Rotas de Mídia ──────────────────────────────────────────────────────────
+
+app.get('/api/media', async (req, res) => {
+  try {
+    const arquivos = await fs.readdir('./media');
+    const imagens = arquivos.filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f));
+    res.json({ imagens });
+  } catch (err) {
+    res.status(500).json({ erro: err.message });
+  }
+});
+
+app.post('/api/media/upload', upload.array('imagens', 5), async (req, res) => {
+  try {
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ ok: false, erro: 'Nenhuma imagem enviada' });
+    }
+    
+    // Limpar pasta media (substituir imagens antigas)
+    const antigasFiles = await fs.readdir('./media');
+    for (const f of antigasFiles) {
+      await fs.unlink(`./media/${f}`).catch(() => {});
+    }
+    
+    // Mover novas imagens
+    for (let i = 0; i < req.files.length; i++) {
+      const file = req.files[i];
+      const ext = file.originalname.split('.').pop();
+      const novoNome = `${i + 1}.${ext}`;
+      await fs.rename(file.path, `./media/${novoNome}`);
+    }
+    
+    log('success', `${req.files.length} imagens enviadas`);
+    res.json({ ok: true, total: req.files.length });
+    
+  } catch (err) {
+    log('error', `Erro ao processar imagens: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.delete('/api/media/:nome', async (req, res) => {
+  try {
+    await fs.unlink(`./media/${req.params.nome}`);
+    log('info', `Imagem ${req.params.nome} excluída`);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+// Servir imagens da pasta media
+app.use('/media', express.static('media'));
+
+// ─── Rotas de Config/Disparo ─────────────────────────────────────────────────
+
+app.get('/api/disparo/config', async (req, res) => {
+  try {
+    const config = await lerJSON('./data/config.json') || {};
+    res.json({ ok: true, config });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.post('/api/disparo/config', async (req, res) => {
+  try {
+    await salvarJSON('./data/config.json', req.body);
+    log('info', 'Configuração de disparo salva');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.post('/api/disparo/iniciar', async (req, res) => {
+  try {
+    if (state.campanha.ativa) {
+      return res.json({ ok: false, erro: 'Campanha já está ativa' });
+    }
+    
+    if (state.whatsapp.status !== 'connected') {
+      return res.json({ ok: false, erro: 'WhatsApp não está conectado' });
+    }
+    
+    const numeros = await lerJSON('./data/numeros.json') || [];
+    if (numeros.length === 0) {
+      return res.json({ ok: false, erro: 'Nenhum número cadastrado' });
+    }
+    
+    const config = await lerJSON('./data/config.json') || {};
+    if (!config.mensagem) {
+      return res.json({ ok: false, erro: 'Configure a mensagem primeiro' });
+    }
+    
+    state.campanha.ativa = true;
+    state.campanha.pausada = false;
+    state.campanha.iniciada_em = new Date().toISOString();
+    state.campanha.index_atual = 0;
+    
+    log('success', 'Campanha de disparo iniciada!');
+    res.json({ ok: true });
+    
+    // Iniciar loop de envio
+    iniciarLoopDisparo();
+    
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.post('/api/disparo/pausar', async (req, res) => {
+  state.campanha.pausada = !state.campanha.pausada;
+  log('info', state.campanha.pausada ? 'Campanha pausada' : 'Campanha retomada');
+  res.json({ ok: true, pausada: state.campanha.pausada });
+});
+
+app.post('/api/disparo/parar', async (req, res) => {
+  state.campanha.ativa = false;
+  state.campanha.pausada = false;
+  if (state.campanha.timeout_id) {
+    clearTimeout(state.campanha.timeout_id);
+  }
+  log('warning', 'Campanha parada manualmente');
+  res.json({ ok: true });
+});
+
+app.post('/api/disparo/pular', async (req, res) => {
+  state.campanha.index_atual++;
+  log('info', 'Número atual pulado');
+  res.json({ ok: true });
+});
+
+// ─── Loop de Disparo ─────────────────────────────────────────────────────────
+
+async function iniciarLoopDisparo() {
+  const numeros = await lerJSON('./data/numeros.json') || [];
+  const disparados = await lerJSON('./data/disparados.json') || {};
+  const config = await lerJSON('./data/config.json') || {};
+  
+  while (state.campanha.ativa && state.campanha.index_atual < numeros.length) {
+    // Se pausado, aguarda
+    while (state.campanha.pausada) {
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    
+    // Verifica horário permitido
+    const agora = new Date();
+    const horaAtual = agora.getHours() * 60 + agora.getMinutes();
+    const [hi, mi] = config.horario_inicio.split(':').map(Number);
+    const [hf, mf] = config.horario_fim.split(':').map(Number);
+    const horaInicio = hi * 60 + mi;
+    const horaFim = hf * 60 + mf;
+    
+    if (horaAtual < horaInicio || horaAtual > horaFim) {
+      log('warning', 'Fora do horário de operação — aguardando...');
+      await new Promise(r => setTimeout(r, 60000)); // Aguarda 1 min
+      continue;
+    }
+    
+    // Verifica fim de semana
+    if (config.pausar_fim_semana && (agora.getDay() === 0 || agora.getDay() === 6)) {
+      log('warning', 'Fim de semana — aguardando segunda-feira...');
+      await new Promise(r => setTimeout(r, 3600000)); // Aguarda 1 hora
+      continue;
+    }
+    
+    const numero = numeros[state.campanha.index_atual];
+    
+    // Pula se já foi enviado
+    if (disparados[numero] && disparados[numero].status === 'enviado') {
+      state.campanha.index_atual++;
+      continue;
+    }
+    
+    // Envia mensagem
+    try {
+      const chatId = `${numero}@c.us`;
+      await state.whatsapp.client.sendMessage(chatId, config.mensagem);
+      
+      // Envia imagens se configurado
+      if (config.enviar_imagens) {
+        const imagens = await fs.readdir('./media');
+        for (const img of imagens.slice(0, 5)) {
+          const media = require('whatsapp-web.js').MessageMedia.fromFilePath(`./media/${img}`);
+          await state.whatsapp.client.sendMessage(chatId, media);
+        }
+      }
+      
+      disparados[numero] = {
+        timestamp: new Date().toISOString(),
+        status: 'enviado',
+        erro: null
+      };
+      
+      log('success', `✅ Enviado para ${numero}`);
+      
+    } catch (err) {
+      disparados[numero] = {
+        timestamp: new Date().toISOString(),
+        status: 'erro',
+        erro: err.message
+      };
+      
+      log('error', `❌ Erro ao enviar para ${numero}: ${err.message}`);
+    }
+    
+    // Salva progresso
+    await salvarJSON('./data/disparados.json', disparados);
+    
+    // Calcula intervalo
+    let intervalo;
+    if (config.intervalo_tipo === 'aleatorio') {
+      intervalo = Math.random() * (config.intervalo_max - config.intervalo_min) + config.intervalo_min;
+    } else {
+      intervalo = config.intervalo_min;
+    }
+    
+    log('info', `⏳ Aguardando ${Math.floor(intervalo)} segundos...`);
+    
+    // Aguarda intervalo
+    await new Promise(r => {
+      state.campanha.timeout_id = setTimeout(r, intervalo * 1000);
+    });
+    
+    state.campanha.index_atual++;
+  }
+  
+  // Fim da campanha
+  state.campanha.ativa = false;
+  log('success', '🎉 Campanha concluída!');
+}

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: disparo-whatsapp-v3
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    rootDir: ALFA V2/disparo-v3
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: RENDER_EXTERNAL_URL
+        sync: false
+    autoDeploy: true
+    healthCheckPath: /health
+    
+    # Disco persistente para sessão WhatsApp (opcional, $1/mês)
+    # disk:
+    #   name: whatsapp-session
+    #   mountPath: /opt/render/project/src/.wwebjs_auth
+    #   sizeGB: 1

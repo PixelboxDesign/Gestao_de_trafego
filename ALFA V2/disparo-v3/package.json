@@ -1,0 +1,28 @@
+{
+  "name": "disparo-whatsapp-v3",
+  "version": "3.0.0",
+  "description": "Sistema de disparo em massa WhatsApp - Versão 3.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "keepalive": "node keepalive.js"
+  },
+  "keywords": ["whatsapp", "disparo", "automacao"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "whatsapp-web.js": "^1.26.0",
+    "multer": "^1.4.5-lts.1",
+    "qrcode": "^1.5.3",
+    "csv-parse": "^5.5.3",
+    "node-cron": "^3.0.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

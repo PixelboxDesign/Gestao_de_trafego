@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disparo WhatsApp v3.0</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <h1>📱 Disparo WhatsApp v3.0</h1>
+    </div>
+    <div class="header-right">
+      <div class="whatsapp-status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Carregando...</span>
+      </div>
+      <button class="btn btn-secondary" id="btnDesconectar">🔌 Desconectar</button>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <span class="icon">📊</span>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-page="numeros">
+        <span class="icon">📞</span>
+        <span>Números</span>
+      </a>
+      <a href="#" class="nav-item" data-page="media">
+        <span class="icon">🖼️</span>
+        <span>Imagens</span>
+      </a>
+      <a href="#" class="nav-item" data-page="config">
+        <span class="icon">⚙️</span>
+        <span>Configurar</span>
+      </a>
+      <a href="#" class="nav-item" data-page="logs">
+        <span class="icon">📜</span>
+        <span>Logs</span>
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- Dashboard Page -->
+    <div class="page active" id="page-dashboard">
+      <h2>Dashboard</h2>
+      
+      <!-- Estatísticas -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Enviados</div>
+          <div class="stat-value stat-success" id="statEnviados">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pendentes</div>
+          <div class="stat-value stat-warning" id="statPendentes">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Erros</div>
+          <div class="stat-value stat-error" id="statErros">0</div>
+        </div>
+      </div>
+
+      <!-- Gráfico -->
+      <div class="card mt-20">
+        <h3>Status dos Disparos</h3>
+        <canvas id="chartDisparos" width="400" height="200"></canvas>
+      </div>
+
+      <!-- Controles de Campanha -->
+      <div class="card mt-20">
+        <h3>Controles</h3>
+        <div class="controls-grid">
+          <button class="btn btn-success btn-lg" id="btnIniciar">
+            ▶️ INICIAR DISPARO
+          </button>
+          <button class="btn btn-warning" id="btnPausar" disabled>
+            ⏸️ PAUSAR
+          </button>
+          <button class="btn btn-danger" id="btnParar" disabled>
+            ⏹️ PARAR
+          </button>
+          <button class="btn btn-secondary" id="btnPular" disabled>
+            ⏭️ PULAR
+          </button>
+        </div>
+        <div class="campaign-status mt-10" id="campaignStatus">
+          <em>Nenhuma campanha ativa</em>
+        </div>
+      </div>
+    </div>
+
+    <!-- Números Page -->
+    <div class="page" id="page-numeros">
+      <h2>Gestão de Números</h2>
+      
+      <div class="card">
+        <div class="card-header">
+          <h3>Upload de Números (CSV)</h3>
+          <button class="btn btn-primary" onclick="document.getElementById('uploadCSV').click()">
+            📤 Adicionar CSV
+          </button>
+          <input type="file" id="uploadCSV" accept=".csv" style="display: none;">
+        </div>
+        
+        <div class="mt-10">
+          <input type="text" id="searchNumeros" placeholder="🔍 Buscar número..." class="input-search">
+        </div>
+        
+        <div class="table-container mt-10">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Número</th>
+                <th>Status</th>
+                <th>Data Envio</th>
+              </tr>
+            </thead>
+            <tbody id="numerosTable">
+              <tr><td colspan="4">Carregando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <div class="pagination mt-10" id="numerosPagination"></div>
+        
+        <div class="mt-10">
+          <button class="btn btn-danger" id="btnLimparNumeros">
+            🗑️ Limpar Todos os Números
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Media Page -->
+    <div class="page" id="page-media">
+      <h2>Gestão de Imagens</h2>
+      
+      <div class="card">
+        <div class="card-header">
+          <h3>Imagens para Disparo (Máx: 5)</h3>
+          <button class="btn btn-primary" onclick="document.getElementById('uploadMedia').click()">
+            🖼️ Escolher Imagens
+          </button>
+          <input type="file" id="uploadMedia" accept="image/*" multiple style="display: none;">
+        </div>
+        
+        <div class="media-grid mt-20" id="mediaGrid">
+          <div class="empty-state">Nenhuma imagem carregada</div>
+        </div>
+        
+        <div class="dropzone" id="dropzone">
+          Arraste imagens aqui (máx 5 imagens, 5MB cada)
+        </div>
+      </div>
+    </div>
+
+    <!-- Config Page -->
+    <div class="page" id="page-config">
+      <h2>Configuração de Disparo</h2>
+      
+      <div class="card">
+        <h3>Mensagem</h3>
+        <textarea id="configMensagem" class="textarea" rows="6" placeholder="Digite sua mensagem..."></textarea>
+        
+        <label class="checkbox mt-10">
+          <input type="checkbox" id="configEnviarImagens">
+          <span>Enviar imagens junto com a mensagem</span>
+        </label>
+      </div>
+
+      <div class="card mt-20">
+        <h3>Controles de Envio</h3>
+        
+        <div class="form-group">
+          <label>Quantidade Total de Mensagens</label>
+          <input type="number" id="configQuantidade" class="input" value="1000" min="1">
+        </div>
+        
+        <div class="form-group mt-10">
+          <label>Intervalo entre Mensagens</label>
+          <div class="radio-group">
+            <label>
+              <input type="radio" name="intervalo" value="aleatorio" checked>
+              <span>Aleatório (30-60 seg)</span>
+            </label>
+            <label>
+              <input type="radio" name="intervalo" value="fixo">
+              <span>Fixo:</span>
+              <input type="number" id="configIntervaloFixo" class="input input-inline" value="45" min="1"> segundos
+            </label>
+          </div>
+        </div>
+        
+        <div class="form-group mt-10">
+          <label>Duração da Campanha</label>
+          <input type="number" id="configDuracao" class="input" value="8" min="1"> horas
+        </div>
+        
+        <div class="form-group mt-10">
+          <label>Horário de Operação</label>
+          <div class="input-group">
+            <span>Das</span>
+            <input type="time" id="configHoraInicio" class="input input-inline" value="09:00">
+            <span>às</span>
+            <input type="time" id="configHoraFim" class="input input-inline" value="18:00">
+          </div>
+        </div>
+        
+        <label class="checkbox mt-10">
+          <input type="checkbox" id="configPausarFimSemana">
+          <span>Pausar aos finais de semana</span>
+        </label>
+        
+        <button class="btn btn-success btn-lg mt-20" id="btnSalvarConfig">
+          💾 Salvar Configuração
+        </button>
+      </div>
+    </div>
+
+    <!-- Logs Page -->
+    <div class="page" id="page-logs">
+      <h2>Logs em Tempo Real</h2>
+      
+      <div class="card">
+        <div class="card-header">
+          <h3>Timeline de Disparos</h3>
+          <button class="btn btn-secondary" id="btnLimparLogs">🗑️ Limpar</button>
+        </div>
+        
+        <div class="logs-container" id="logsContainer">
+          <div class="empty-state">Nenhum log ainda</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal QR Code -->
+  <div class="modal" id="modalQR">
+    <div class="modal-content">
+      <h3>Escaneie o QR Code</h3>
+      <img id="qrImage" src="" alt="QR Code" style="width: 300px; height: 300px; margin: 20px auto; display: block;">
+      <p>Abra o WhatsApp → Menu → Aparelhos Conectados → Conectar um aparelho</p>
+      <button class="btn btn-secondary" onclick="closeModal()">Fechar</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

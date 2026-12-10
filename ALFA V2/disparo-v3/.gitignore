@@ -1,0 +1,25 @@
+# Node
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# WhatsApp sessão (NÃO commitear)
+.wwebjs_auth/
+.wwebjs_cache/
+
+# Uploads temporários (NÃO commitear)
+uploads/
+
+# Logs
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Env
+.env
