@@ -38,6 +38,10 @@
         <span class="icon">🎬</span>
         <span>Mídia</span>
       </a>
+      <a href="#" class="nav-item" data-page="teste">
+        <span class="icon">🧪</span>
+        <span>Teste</span>
+      </a>
       <a href="#" class="nav-item" data-page="config">
         <span class="icon">⚙️</span>
         <span>Configurar</span>
@@ -168,6 +172,93 @@
         <div class="dropzone" id="dropzone">
           Arraste imagens ou vídeos aqui (máx 10 arquivos, 16MB cada)<br>
           <small>Formatos aceitos: JPG, PNG, WEBP, GIF, MP4, MOV, AVI, WEBM</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teste Page -->
+    <div class="page" id="page-teste">
+      <h2>🧪 Teste de Envio</h2>
+      
+      <div class="card">
+        <h3>1. Número de Destino</h3>
+        
+        <div class="form-group">
+          <label>Escolha ou digite o número</label>
+          <div class="input-group">
+            <input type="text" id="testeNumero" class="input" placeholder="Ex: 11999887766" list="numerosDisponiveis">
+            <datalist id="numerosDisponiveis">
+              <!-- Preenchido via JS -->
+            </datalist>
+            <button class="btn btn-secondary" id="btnListarNumeros">📋 Ver Lista</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <h3>2. Mensagem</h3>
+        <textarea id="testeMensagem" class="textarea" rows="6" placeholder="Digite a mensagem de teste..."></textarea>
+      </div>
+
+      <div class="card mt-20">
+        <h3>3. Mídia (Opcional)</h3>
+        
+        <div id="testeMidiaContainer">
+          <div class="empty-state">Nenhuma mídia disponível. Faça upload na aba Mídia.</div>
+        </div>
+        
+        <label class="checkbox mt-10">
+          <input type="checkbox" id="testeSelecionarTodos">
+          <span>Selecionar todos os arquivos</span>
+        </label>
+      </div>
+
+      <div class="card mt-20">
+        <h3>4. Modo de Envio</h3>
+        
+        <div class="radio-group">
+          <label>
+            <input type="radio" name="modoTeste" value="rapido" checked>
+            <span>⚡ Envio Rápido (imediato)</span>
+          </label>
+          <label>
+            <input type="radio" name="modoTeste" value="programado">
+            <span>⏱️ Envio Programado</span>
+          </label>
+        </div>
+        
+        <div id="testeConfigProgramado" style="display: none; margin-top: 15px;">
+          <div class="form-group">
+            <label>Intervalo entre mensagens (segundos)</label>
+            <input type="number" id="testeIntervalo" class="input" value="30" min="1">
+          </div>
+          
+          <div class="form-group mt-10">
+            <label>Horário de Operação</label>
+            <div class="input-group">
+              <span>Das</span>
+              <input type="time" id="testeHoraInicio" class="input input-inline" value="09:00">
+              <span>às</span>
+              <input type="time" id="testeHoraFim" class="input input-inline" value="18:00">
+            </div>
+          </div>
+          
+          <label class="checkbox mt-10">
+            <input type="checkbox" id="testePausarFimSemana">
+            <span>Pausar aos finais de semana</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <h3>5. Enviar Teste</h3>
+        
+        <button class="btn btn-success btn-lg btn-block" id="btnEnviarTeste">
+          🚀 ENVIAR TESTE AGORA
+        </button>
+        
+        <div id="testeStatus" class="mt-10" style="display: none;">
+          <!-- Status do envio -->
         </div>
       </div>
     </div>

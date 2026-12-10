@@ -610,6 +610,93 @@ app.post('/api/disparo/pular', async (req, res) => {
   res.json({ ok: true });
 });
 
+// ─── Rotas de Teste ──────────────────────────────────────────────────────────
+
+app.post('/api/teste/enviar', async (req, res) => {
+  try {
+    const { numero, mensagem, midias, modo, configuracao } = req.body;
+    
+    // Validações
+    if (!numero) {
+      return res.json({ ok: false, erro: 'Número não informado' });
+    }
+    
+    if (!mensagem && (!midias || midias.length === 0)) {
+      return res.json({ ok: false, erro: 'Informe pelo menos uma mensagem ou mídia' });
+    }
+    
+    if (state.whatsapp.status !== 'connected') {
+      return res.json({ ok: false, erro: 'WhatsApp não está conectado' });
+    }
+    
+    // Limpa o número
+    const numeroLimpo = numero.replace(/\D/g, '');
+    if (numeroLimpo.length < 10 || numeroLimpo.length > 15) {
+      return res.json({ ok: false, erro: 'Número inválido' });
+    }
+    
+    const chatId = `${numeroLimpo}@c.us`;
+    
+    // Se for envio programado, agenda
+    if (modo === 'programado' && configuracao) {
+      // TODO: Implementar fila de envio programado
+      return res.json({ ok: false, erro: 'Envio programado ainda não implementado. Use envio rápido.' });
+    }
+    
+    // Envio rápido
+    try {
+      // Envia mensagem de texto
+      if (mensagem) {
+        await state.whatsapp.client.sendMessage(chatId, mensagem);
+        log('success', `[TESTE] Mensagem enviada para ${numeroLimpo}`);
+      }
+      
+      // Envia mídias selecionadas
+      if (midias && midias.length > 0) {
+        const MessageMedia = require('whatsapp-web.js').MessageMedia;
+        
+        for (const nomeArquivo of midias) {
+          const caminhoCompleto = `./media/${nomeArquivo}`;
+          
+          // Verifica se arquivo existe
+          try {
+            await fs.access(caminhoCompleto);
+          } catch {
+            log('warning', `[TESTE] Arquivo não encontrado: ${nomeArquivo}`);
+            continue;
+          }
+          
+          const media = MessageMedia.fromFilePath(caminhoCompleto);
+          await state.whatsapp.client.sendMessage(chatId, media);
+          
+          const ext = nomeArquivo.split('.').pop().toLowerCase();
+          const isVideo = ['mp4', 'mov', 'avi', 'webm', 'mkv'].includes(ext);
+          
+          log('success', `[TESTE] ${isVideo ? '🎥 Vídeo' : '🖼️ Imagem'} enviado: ${nomeArquivo}`);
+        }
+      }
+      
+      res.json({ 
+        ok: true, 
+        mensagem: 'Teste enviado com sucesso!',
+        detalhes: {
+          numero: numeroLimpo,
+          mensagem: !!mensagem,
+          midias: midias?.length || 0
+        }
+      });
+      
+    } catch (err) {
+      log('error', `[TESTE] Erro ao enviar para ${numeroLimpo}: ${err.message}`);
+      res.json({ ok: false, erro: `Erro ao enviar: ${err.message}` });
+    }
+    
+  } catch (err) {
+    log('error', `[TESTE] Erro geral: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
 // ─── Loop de Disparo ─────────────────────────────────────────────────────────
 
 async function iniciarLoopDisparo() {

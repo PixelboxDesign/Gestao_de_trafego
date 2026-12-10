@@ -57,6 +57,10 @@ function navegarPara(page) {
   if (page === 'media') carregarMedia();
   if (page === 'config') carregarConfig();
   if (page === 'logs') carregarLogs();
+  if (page === 'teste') {
+    carregarNumerosParaTeste();
+    carregarMidiaParaTeste();
+  }
 }
 
 // ─── Chart.js ────────────────────────────────────────────────────────────────
@@ -648,3 +652,224 @@ async function salvarConfig() {
     alert('❌ Erro: ' + err.message);
   }
 }
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PÁGINA DE TESTE
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Carrega números disponíveis no datalist
+async function carregarNumerosParaTeste() {
+  try {
+    const res = await fetch('/api/numeros');
+    const data = await res.json();
+    
+    const datalist = document.getElementById('numerosDisponiveis');
+    datalist.innerHTML = data.numeros.map(num => `<option value="${num}">`).join('');
+    
+  } catch (err) {
+    console.error('Erro ao carregar números:', err);
+  }
+}
+
+// Carrega mídia disponível com checkboxes
+async function carregarMidiaParaTeste() {
+  try {
+    const res = await fetch('/api/media');
+    const data = await res.json();
+    
+    const container = document.getElementById('testeMidiaContainer');
+    
+    const totalArquivos = (data.imagens?.length || 0) + (data.videos?.length || 0);
+    
+    if (totalArquivos === 0) {
+      container.innerHTML = '<div class="empty-state">Nenhuma mídia disponível. Faça upload na aba Mídia.</div>';
+      return;
+    }
+    
+    let html = '';
+    
+    // Renderiza imagens
+    if (data.imagens && data.imagens.length > 0) {
+      data.imagens.forEach(img => {
+        html += `
+          <div class="media-checkbox-item" data-arquivo="${img}">
+            <input type="checkbox" name="testeMidia" value="${img}">
+            <img src="/media/${img}" alt="${img}">
+            <div class="media-name">🖼️ ${img}</div>
+          </div>
+        `;
+      });
+    }
+    
+    // Renderiza vídeos
+    if (data.videos && data.videos.length > 0) {
+      data.videos.forEach(video => {
+        html += `
+          <div class="media-checkbox-item" data-arquivo="${video}">
+            <input type="checkbox" name="testeMidia" value="${video}">
+            <video src="/media/${video}"></video>
+            <div class="media-name">🎥 ${video}</div>
+          </div>
+        `;
+      });
+    }
+    
+    container.innerHTML = html;
+    
+    // Event listeners para os checkboxes
+    document.querySelectorAll('.media-checkbox-item').forEach(item => {
+      const checkbox = item.querySelector('input[type="checkbox"]');
+      
+      item.addEventListener('click', (e) => {
+        if (e.target.tagName !== 'INPUT') {
+          checkbox.checked = !checkbox.checked;
+        }
+        item.classList.toggle('selected', checkbox.checked);
+      });
+      
+      checkbox.addEventListener('change', () => {
+        item.classList.toggle('selected', checkbox.checked);
+      });
+    });
+    
+  } catch (err) {
+    console.error('Erro ao carregar mídia:', err);
+  }
+}
+
+// Modal para listar números
+document.getElementById('btnListarNumeros')?.addEventListener('click', async () => {
+  try {
+    const res = await fetch('/api/numeros');
+    const data = await res.json();
+    
+    if (data.numeros.length === 0) {
+      alert('Nenhum número cadastrado. Adicione números na aba Números.');
+      return;
+    }
+    
+    const numero = prompt(`${data.numeros.length} números disponíveis.\n\nDigite ou cole um número da lista:\n\n${data.numeros.slice(0, 20).join('\n')}${data.numeros.length > 20 ? '\n...' : ''}`);
+    
+    if (numero) {
+      document.getElementById('testeNumero').value = numero.replace(/\D/g, '');
+    }
+    
+  } catch (err) {
+    alert('Erro ao listar números: ' + err.message);
+  }
+});
+
+// Toggle de configuração programada
+document.querySelectorAll('input[name="modoTeste"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    const configDiv = document.getElementById('testeConfigProgramado');
+    configDiv.style.display = radio.value === 'programado' ? 'block' : 'none';
+  });
+});
+
+// Selecionar/desselecionar todos
+document.getElementById('testeSelecionarTodos')?.addEventListener('change', (e) => {
+  const checkboxes = document.querySelectorAll('input[name="testeMidia"]');
+  checkboxes.forEach(cb => {
+    cb.checked = e.target.checked;
+    cb.closest('.media-checkbox-item').classList.toggle('selected', e.target.checked);
+  });
+});
+
+// Enviar teste
+document.getElementById('btnEnviarTeste')?.addEventListener('click', async () => {
+  const btn = document.getElementById('btnEnviarTeste');
+  const statusDiv = document.getElementById('testeStatus');
+  
+  try {
+    // Validações
+    const numero = document.getElementById('testeNumero').value.trim();
+    const mensagem = document.getElementById('testeMensagem').value.trim();
+    const midiasSelecionadas = Array.from(document.querySelectorAll('input[name="testeMidia"]:checked')).map(cb => cb.value);
+    const modo = document.querySelector('input[name="modoTeste"]:checked').value;
+    
+    if (!numero) {
+      alert('❌ Digite ou selecione um número');
+      return;
+    }
+    
+    if (!mensagem && midiasSelecionadas.length === 0) {
+      alert('❌ Digite uma mensagem ou selecione pelo menos uma mídia');
+      return;
+    }
+    
+    // Confirma envio
+    const confirmacao = confirm(
+      `Enviar teste para: ${numero}\n\n` +
+      `Mensagem: ${mensagem ? 'Sim' : 'Não'}\n` +
+      `Mídias: ${midiasSelecionadas.length} arquivo(s)\n` +
+      `Modo: ${modo === 'rapido' ? 'Envio Rápido' : 'Programado'}\n\n` +
+      `Confirma?`
+    );
+    
+    if (!confirmacao) return;
+    
+    // Desabilita botão
+    btn.disabled = true;
+    btn.textContent = '⏳ Enviando...';
+    
+    // Monta configuração
+    const configuracao = modo === 'programado' ? {
+      intervalo: parseInt(document.getElementById('testeIntervalo').value),
+      horaInicio: document.getElementById('testeHoraInicio').value,
+      horaFim: document.getElementById('testeHoraFim').value,
+      pausarFimSemana: document.getElementById('testePausarFimSemana').checked
+    } : null;
+    
+    // Envia requisição
+    const res = await fetch('/api/teste/enviar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        numero,
+        mensagem,
+        midias: midiasSelecionadas,
+        modo,
+        configuracao
+      })
+    });
+    
+    const data = await res.json();
+    
+    // Mostra resultado
+    statusDiv.style.display = 'block';
+    
+    if (data.ok) {
+      statusDiv.className = 'success';
+      statusDiv.innerHTML = `
+        <strong>✅ Teste enviado com sucesso!</strong><br>
+        <small>Número: ${data.detalhes.numero}</small><br>
+        <small>Mensagem: ${data.detalhes.mensagem ? 'Sim' : 'Não'}</small><br>
+        <small>Mídias: ${data.detalhes.midias} arquivo(s)</small>
+      `;
+      
+      // Limpa formulário após 3 segundos
+      setTimeout(() => {
+        document.getElementById('testeMensagem').value = '';
+        document.querySelectorAll('input[name="testeMidia"]').forEach(cb => {
+          cb.checked = false;
+          cb.closest('.media-checkbox-item').classList.remove('selected');
+        });
+        document.getElementById('testeSelecionarTodos').checked = false;
+      }, 3000);
+      
+    } else {
+      statusDiv.className = 'error';
+      statusDiv.innerHTML = `<strong>❌ Erro:</strong> ${data.erro}`;
+    }
+    
+  } catch (err) {
+    statusDiv.style.display = 'block';
+    statusDiv.className = 'error';
+    statusDiv.innerHTML = `<strong>❌ Erro:</strong> ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 ENVIAR TESTE AGORA';
+  }
+});
