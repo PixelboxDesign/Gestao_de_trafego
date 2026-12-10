@@ -1346,13 +1346,13 @@ navegarPara = function(page) {
     addConnectionLog('info', 'Verificando status da conexão...');
     verificarStatusWhatsApp();
     
-    // Atualiza status a cada 10 segundos
+    // Atualiza status a cada 3 segundos (mais rápido)
     const intervalId = setInterval(() => {
       if (state.currentPage === 'conexao') {
         verificarStatusWhatsApp();
       } else {
         clearInterval(intervalId);
       }
-    }, 10000);
+    }, 3000); // 3 segundos em vez de 10
   }
 };
