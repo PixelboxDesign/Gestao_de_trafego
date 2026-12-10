@@ -6,6 +6,11 @@ package-lock.json
 # WhatsApp sessão (NÃO commitear)
 .wwebjs_auth/
 .wwebjs_cache/
+sessao-whatsapp/
+auth_info/
+
+# Mídia (NÃO commitear - pode ter dados sensíveis)
+media/
 
 # Uploads temporários (NÃO commitear)
 uploads/
