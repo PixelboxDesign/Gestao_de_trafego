@@ -216,33 +216,25 @@ async function iniciarWhatsApp() {
   
   const puppeteerConfig = {
     headless: true,
+    executablePath: executablePath,
     args: [
       '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
       '--disable-accelerated-2d-canvas',
+      '--disable-gpu',
       '--no-first-run',
       '--no-zygote',
-      '--disable-gpu',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+      '--disable-features=site-per-process',
+      '--disable-features=IsolateOrigins',
+      '--disable-site-isolation-trials',
+      '--disable-web-security',
+      '--disable-features=VizDisplayCompositor',
     ],
-    timeout: 60000,
-    protocolTimeout: 180000, // 3 minutos para operações de protocolo
   };
-  
-  // Adiciona --single-process apenas no Linux (Render)
-  if (isLinux) {
-    puppeteerConfig.args.push('--single-process');
-    puppeteerConfig.args.push('--disable-software-rasterizer');
-    puppeteerConfig.args.push('--disable-background-timer-throttling');
-    puppeteerConfig.args.push('--disable-backgrounding-occluded-windows');
-    puppeteerConfig.args.push('--disable-renderer-backgrounding');
-    puppeteerConfig.args.push('--disable-features=IsolateOrigins,site-per-process');
-    puppeteerConfig.args.push('--disable-site-isolation-trials');
-    
-    console.log('[WHATSAPP] ⚡ Args adicionais do Linux aplicados');
-  }
-  
-  puppeteerConfig.executablePath = executablePath;
   
   console.log('🚀 [WHATSAPP] ═══ CONFIGURAÇÃO PUPPETEER ═══');
   console.log('[WHATSAPP] headless:', puppeteerConfig.headless);
@@ -260,7 +252,6 @@ async function iniciarWhatsApp() {
       type: 'remote',
       remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
     },
-    authTimeoutMs: 180000, // 3 minutos para autenticação
   });
   console.log('[WHATSAPP] ✓ Cliente criado');
   console.log('');
@@ -340,54 +331,15 @@ async function iniciarWhatsApp() {
 
   console.log('🚀 [WHATSAPP] ═══ INICIANDO CLIENT.INITIALIZE() ═══');
   console.log('[WHATSAPP] Timestamp início:', new Date().toISOString());
-  console.log('[WHATSAPP] Timeout configurado: 90 segundos (1.5 minutos)');
   console.log('');
   
-  try {
-    // Wrapper com timeout de 90 segundos (1.5 minutos)
-    const initPromise = state.whatsapp.client.initialize();
-    const timeoutPromise = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('Timeout: WhatsApp não inicializou em 90s (1.5 minutos)')), 90000)
-    );
-    
-    // IMPORTANTE: Aguarda a inicialização COM timeout
-    console.log('[WHATSAPP] Aguardando initialize() completar...');
-    await Promise.race([initPromise, timeoutPromise]);
-    
-    console.log('\n✅ [WHATSAPP] ═══════════════════════════════════════');
-    console.log('✅ [WHATSAPP] CLIENT.INITIALIZE() COMPLETOU COM SUCESSO');
-    console.log('✅ [WHATSAPP] ═══════════════════════════════════════');
-    console.log('[WHATSAPP] Timestamp fim:', new Date().toISOString());
-    console.log('[WHATSAPP] Status final:', state.whatsapp.status);
-    console.log('');
-    
-  } catch (err) {
-    console.error('\n❌ [WHATSAPP] ═══════════════════════════════════════');
-    console.error('❌ [WHATSAPP] ERRO NO CLIENT.INITIALIZE()');
-    console.error('❌ [WHATSAPP] ═══════════════════════════════════════');
-    console.error('[WHATSAPP] Tipo:', err.name);
+  // NÃO usa timeout - deixa o WhatsApp Web.js tentar até conseguir
+  state.whatsapp.client.initialize().catch(err => {
+    console.error('\n❌ [WHATSAPP] ERRO NO CLIENT.INITIALIZE()');
     console.error('[WHATSAPP] Mensagem:', err.message);
-    console.error('[WHATSAPP] Stack completo:');
-    console.error(err.stack);
-    console.error('');
-    
-    log('error', `Erro ao conectar com WhatsApp: ${err.message}`);
+    log('error', `Erro ao conectar: ${err.message}`);
     state.whatsapp.status = 'error';
-    
-    // IMPORTANTE: Se deu timeout, destrói o cliente e deixa em estado de erro
-    if (err.message.includes('Timeout')) {
-      console.error('[WHATSAPP] ⚠️  Timeout detectado - destruindo cliente...');
-      try {
-        await state.whatsapp.client.destroy();
-        state.whatsapp.client = null;
-      } catch (destroyErr) {
-        console.error('[WHATSAPP] Erro ao destruir cliente:', destroyErr.message);
-      }
-    }
-    
-    // NÃO lança o erro - deixa o servidor continuar rodando
-    // O usuário pode tentar reconectar depois
-  }
+  });
   
   console.log('\n╔═══════════════════════════════════════════════════════════════════╗');
   console.log('║   FIM DA INICIALIZAÇÃO DO WHATSAPP WEB.JS                        ║');
@@ -730,24 +682,8 @@ async function iniciar() {
   
   // ⚡ Iniciar WhatsApp em BACKGROUND (não bloqueia o servidor)
   setTimeout(() => {
-    log('info', 'Iniciando WhatsApp Web.js em 3 segundos...');
-    
-    // Timeout de segurança: se após 60s ainda estiver 'disconnected', marca como erro
-    const initTimeout = setTimeout(() => {
-      if (state.whatsapp.status === 'disconnected') {
-        console.error('❌ [TIMEOUT] WhatsApp ficou em disconnected por 60s - marcando como erro');
-        log('error', 'Timeout: WhatsApp não inicializou em 60s - Clique em TENTAR NOVAMENTE ou LIMPAR SESSÃO');
-        state.whatsapp.status = 'error';
-      }
-    }, 60000); // 60 segundos = 1 minuto
-    
-    iniciarWhatsApp().catch(err => {
-      log('error', `❌ Erro CRÍTICO ao iniciar WhatsApp: ${err.message}`);
-      console.error('Stack trace:', err.stack);
-      state.whatsapp.status = 'error';
-    }).finally(() => {
-      clearTimeout(initTimeout);
-    });
+    log('info', 'Iniciando WhatsApp Web.js...');
+    iniciarWhatsApp();
   }, 3000);
 }
 
