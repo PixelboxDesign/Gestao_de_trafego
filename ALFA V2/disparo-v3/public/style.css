@@ -679,3 +679,304 @@ h3 {
   font-size: 14px;
   color: #666;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PÁGINA DE CONEXÃO
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Card de Status */
+.connection-status-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+}
+
+.status-icon {
+  font-size: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-icon .status-dot {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: block;
+  animation: pulse 2s infinite;
+}
+
+.status-info h3 {
+  margin: 0 0 8px 0;
+  font-size: 24px;
+  color: #333;
+}
+
+.status-info p {
+  margin: 0;
+  color: #666;
+  font-size: 14px;
+}
+
+/* QR Code Container */
+.qrcode-container {
+  text-align: center;
+  padding: 20px;
+}
+
+.qrcode-header h3 {
+  margin: 0 0 10px 0;
+  font-size: 24px;
+  color: #333;
+}
+
+.qrcode-header p {
+  margin: 0 0 30px 0;
+  color: #666;
+  font-size: 16px;
+}
+
+.qrcode-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 350px;
+  margin: 20px 0;
+}
+
+#qrcodeDisplay {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  display: inline-block;
+}
+
+#qrcodeDisplay img {
+  display: block;
+  max-width: 300px;
+  height: auto;
+  border-radius: 8px;
+}
+
+.qrcode-loading {
+  width: 300px;
+  height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid #e0e0e0;
+  border-top: 4px solid #25d366;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.qrcode-instructions {
+  text-align: left;
+  max-width: 500px;
+  margin: 30px auto 0;
+  padding: 20px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 4px solid #25d366;
+}
+
+.qrcode-instructions h4 {
+  margin: 0 0 15px 0;
+  color: #333;
+  font-size: 16px;
+}
+
+.qrcode-instructions ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.qrcode-instructions li {
+  margin: 8px 0;
+  color: #555;
+  line-height: 1.6;
+}
+
+/* WhatsApp Conectado */
+.whatsapp-connected {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.connected-icon {
+  font-size: 80px;
+  margin-bottom: 20px;
+  animation: scaleIn 0.5s ease;
+}
+
+@keyframes scaleIn {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+.whatsapp-connected h3 {
+  margin: 0 0 10px 0;
+  font-size: 28px;
+  color: #25d366;
+}
+
+.connected-number {
+  font-size: 20px;
+  color: #666;
+  font-weight: 500;
+  margin: 10px 0;
+}
+
+.connected-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.connected-info {
+  text-align: left;
+  max-width: 500px;
+  margin: 20px auto 0;
+  padding: 20px;
+  background: #fff3cd;
+  border-radius: 8px;
+  border-left: 4px solid #ffc107;
+}
+
+.connected-info p {
+  margin: 0 0 10px 0;
+  font-weight: 600;
+  color: #856404;
+}
+
+.connected-info ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.connected-info li {
+  margin: 6px 0;
+  color: #856404;
+  font-size: 14px;
+}
+
+/* Erro de Conexão */
+.error-connection {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.error-icon {
+  font-size: 80px;
+  margin-bottom: 20px;
+}
+
+.error-connection h3 {
+  margin: 0 0 10px 0;
+  font-size: 24px;
+  color: #dc3545;
+}
+
+.error-connection p {
+  color: #666;
+  margin: 10px 0;
+}
+
+/* Logs de Conexão */
+.connection-logs {
+  max-height: 300px;
+  overflow-y: auto;
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 15px;
+}
+
+.log-item {
+  display: flex;
+  gap: 15px;
+  padding: 10px;
+  margin: 5px 0;
+  border-radius: 6px;
+  font-size: 13px;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.log-item.info {
+  background: #d1ecf1;
+  border-left: 3px solid #17a2b8;
+}
+
+.log-item.success {
+  background: #d4edda;
+  border-left: 3px solid #28a745;
+}
+
+.log-item.warning {
+  background: #fff3cd;
+  border-left: 3px solid #ffc107;
+}
+
+.log-item.error {
+  background: #f8d7da;
+  border-left: 3px solid #dc3545;
+}
+
+.log-time {
+  font-weight: 600;
+  color: #666;
+  min-width: 70px;
+}
+
+.log-message {
+  flex: 1;
+  color: #333;
+}
+
+/* Estados de Status Dot */
+.status-dot.disconnected {
+  background: #dc3545;
+}
+
+.status-dot.qr {
+  background: #ffc107;
+}
+
+.status-dot.connecting {
+  background: #17a2b8;
+}
+
+.status-dot.connected {
+  background: #25d366;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}

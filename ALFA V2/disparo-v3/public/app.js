@@ -873,3 +873,199 @@ document.getElementById('btnEnviarTeste')?.addEventListener('click', async () =>
     btn.textContent = '🚀 ENVIAR TESTE AGORA';
   }
 });
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PÁGINA DE CONEXÃO
+// ═══════════════════════════════════════════════════════════════════════════
+
+let connectionLogsArray = [];
+
+function addConnectionLog(tipo, mensagem) {
+  const agora = new Date();
+  const hora = agora.toLocaleTimeString('pt-BR');
+  
+  connectionLogsArray.push({ tipo, mensagem, hora });
+  
+  // Mantém apenas últimos 50 logs
+  if (connectionLogsArray.length > 50) {
+    connectionLogsArray.shift();
+  }
+  
+  renderizarConnectionLogs();
+}
+
+function renderizarConnectionLogs() {
+  const container = document.getElementById('connectionLogs');
+  if (!container) return;
+  
+  container.innerHTML = connectionLogsArray.map(log => `
+    <div class="log-item ${log.tipo}">
+      <span class="log-time">${log.hora}</span>
+      <span class="log-message">${log.mensagem}</span>
+    </div>
+  `).reverse().join('');
+}
+
+async function verificarStatusWhatsApp() {
+  try {
+    const res = await fetch('/api/whatsapp/status');
+    const data = await res.json();
+    
+    atualizarUIStatus(data.status, data.numero);
+    
+  } catch (err) {
+    console.error('Erro ao verificar status:', err);
+    atualizarUIStatus('error', null);
+  }
+}
+
+function atualizarUIStatus(status, numero) {
+  const statusIcon = document.getElementById('conexaoStatusIcon');
+  const statusTitle = document.getElementById('conexaoStatusTitle');
+  const statusDesc = document.getElementById('conexaoStatusDesc');
+  const qrcodeCard = document.getElementById('qrcodeCard');
+  const conectadoCard = document.getElementById('whatsappConectadoCard');
+  const erroCard = document.getElementById('erroConexaoCard');
+  const statusDot = statusIcon.querySelector('.status-dot');
+  
+  // Reseta todos os cards
+  qrcodeCard.style.display = 'none';
+  conectadoCard.style.display = 'none';
+  erroCard.style.display = 'none';
+  
+  // Remove classes antigas
+  statusDot.className = 'status-dot';
+  
+  switch (status) {
+    case 'disconnected':
+      statusDot.classList.add('disconnected');
+      statusTitle.textContent = '❌ WhatsApp Desconectado';
+      statusDesc.textContent = 'Aguardando QR Code para conectar...';
+      addConnectionLog('warning', 'WhatsApp desconectado');
+      
+      // Tenta buscar QR Code
+      setTimeout(verificarQRCode, 2000);
+      break;
+      
+    case 'qr':
+      statusDot.classList.add('qr');
+      statusTitle.textContent = '📱 QR Code Disponível';
+      statusDesc.textContent = 'Escaneie o QR Code com seu WhatsApp';
+      qrcodeCard.style.display = 'block';
+      addConnectionLog('info', 'QR Code gerado - aguardando leitura');
+      break;
+      
+    case 'connecting':
+      statusDot.classList.add('connecting');
+      statusTitle.textContent = '🔄 Conectando...';
+      statusDesc.textContent = 'Autenticando com WhatsApp Web';
+      addConnectionLog('info', 'Conectando ao WhatsApp...');
+      break;
+      
+    case 'connected':
+      statusDot.classList.add('connected');
+      statusTitle.textContent = '✅ WhatsApp Conectado';
+      statusDesc.textContent = numero ? `Número: ${numero}` : 'Pronto para disparar';
+      conectadoCard.style.display = 'block';
+      
+      if (numero) {
+        document.getElementById('whatsappNumeroConectado').textContent = `📱 ${numero}`;
+      }
+      
+      addConnectionLog('success', `✅ WhatsApp conectado${numero ? ` - ${numero}` : ''}`);
+      break;
+      
+    case 'error':
+      statusDot.classList.add('disconnected');
+      statusTitle.textContent = '❌ Erro de Conexão';
+      statusDesc.textContent = 'Ocorreu um erro ao conectar';
+      erroCard.style.display = 'block';
+      addConnectionLog('error', 'Erro ao conectar com WhatsApp');
+      break;
+      
+    default:
+      statusTitle.textContent = '⏳ Verificando...';
+      statusDesc.textContent = 'Aguarde';
+  }
+}
+
+async function verificarQRCode() {
+  try {
+    const res = await fetch('/api/whatsapp/qr');
+    const data = await res.json();
+    
+    if (data.disponivel && data.qr) {
+      mostrarQRCode(data.qr);
+    } else if (data.status === 'connected') {
+      verificarStatusWhatsApp();
+    } else {
+      // Tenta novamente em 3 segundos
+      setTimeout(verificarQRCode, 3000);
+    }
+    
+  } catch (err) {
+    console.error('Erro ao verificar QR:', err);
+  }
+}
+
+function mostrarQRCode(qrDataUrl) {
+  const qrcodeDisplay = document.getElementById('qrcodeDisplay');
+  qrcodeDisplay.innerHTML = `<img src="${qrDataUrl}" alt="QR Code WhatsApp">`;
+  
+  addConnectionLog('info', 'QR Code atualizado');
+  
+  // Continua verificando status para detectar quando conectar
+  setTimeout(verificarStatusWhatsApp, 5000);
+}
+
+async function desconectarWhatsAppPagina() {
+  if (!confirm('Deseja realmente desconectar o WhatsApp?')) return;
+  
+  try {
+    addConnectionLog('info', 'Desconectando WhatsApp...');
+    
+    const res = await fetch('/api/whatsapp/desconectar', { method: 'POST' });
+    const data = await res.json();
+    
+    if (data.ok) {
+      addConnectionLog('success', 'WhatsApp desconectado com sucesso');
+      setTimeout(() => verificarStatusWhatsApp(), 1000);
+    } else {
+      addConnectionLog('error', 'Erro ao desconectar');
+    }
+    
+  } catch (err) {
+    addConnectionLog('error', `Erro: ${err.message}`);
+  }
+}
+
+function reconectarWhatsApp() {
+  addConnectionLog('info', 'Reconectando...');
+  window.location.reload();
+}
+
+// Event Listeners
+document.getElementById('btnDesconectarPagina')?.addEventListener('click', desconectarWhatsAppPagina);
+document.getElementById('btnReconectar')?.addEventListener('click', reconectarWhatsApp);
+document.getElementById('btnTentarNovamente')?.addEventListener('click', reconectarWhatsApp);
+
+// Atualiza navegação para incluir conexão
+const originalNavegarParaConexao = navegarPara;
+navegarPara = function(page) {
+  originalNavegarParaConexao(page);
+  
+  if (page === 'conexao') {
+    addConnectionLog('info', 'Verificando status da conexão...');
+    verificarStatusWhatsApp();
+    
+    // Atualiza status a cada 10 segundos
+    const intervalId = setInterval(() => {
+      if (state.currentPage === 'conexao') {
+        verificarStatusWhatsApp();
+      } else {
+        clearInterval(intervalId);
+      }
+    }, 10000);
+  }
+};

@@ -26,7 +26,11 @@
   <!-- Sidebar -->
   <aside class="sidebar">
     <nav class="sidebar-nav">
-      <a href="#" class="nav-item active" data-page="dashboard">
+      <a href="#" class="nav-item active" data-page="conexao">
+        <span class="icon">📱</span>
+        <span>Conexão</span>
+      </a>
+      <a href="#" class="nav-item" data-page="dashboard">
         <span class="icon">📊</span>
         <span>Dashboard</span>
       </a>
@@ -56,8 +60,108 @@
   <!-- Main Content -->
   <main class="main-content">
     
+    <!-- Conexão Page -->
+    <div class="page active" id="page-conexao">
+      <h2>📱 Conexão WhatsApp</h2>
+      
+      <!-- Status de Conexão -->
+      <div class="card">
+        <div class="connection-status-card">
+          <div class="status-icon" id="conexaoStatusIcon">
+            <span class="status-dot"></span>
+          </div>
+          <div class="status-info">
+            <h3 id="conexaoStatusTitle">Verificando conexão...</h3>
+            <p id="conexaoStatusDesc">Aguarde enquanto verificamos o status do WhatsApp</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR Code -->
+      <div class="card mt-20" id="qrcodeCard" style="display: none;">
+        <div class="qrcode-container">
+          <div class="qrcode-header">
+            <h3>🔗 Escaneie o QR Code</h3>
+            <p>Abra o WhatsApp no seu celular e escaneie este código</p>
+          </div>
+          
+          <div class="qrcode-wrapper">
+            <div id="qrcodeDisplay">
+              <div class="qrcode-loading">
+                <div class="spinner"></div>
+                <p>Gerando QR Code...</p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="qrcode-instructions">
+            <h4>📋 Como escanear:</h4>
+            <ol>
+              <li>Abra o <strong>WhatsApp</strong> no seu celular</li>
+              <li>Toque em <strong>Mais opções</strong> (⋮) ou <strong>Configurações</strong></li>
+              <li>Toque em <strong>Aparelhos conectados</strong></li>
+              <li>Toque em <strong>Conectar um aparelho</strong></li>
+              <li>Aponte a câmera do celular para este <strong>QR Code</strong></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- WhatsApp Conectado -->
+      <div class="card mt-20" id="whatsappConectadoCard" style="display: none;">
+        <div class="whatsapp-connected">
+          <div class="connected-icon">✅</div>
+          <h3>WhatsApp Conectado!</h3>
+          <p class="connected-number" id="whatsappNumeroConectado">Carregando...</p>
+          
+          <div class="connected-actions mt-20">
+            <button class="btn btn-secondary" id="btnReconectar">
+              🔄 Reconectar
+            </button>
+            <button class="btn btn-danger" id="btnDesconectarPagina">
+              🔌 Desconectar
+            </button>
+          </div>
+          
+          <div class="connected-info mt-20">
+            <p><strong>ℹ️ Importante:</strong></p>
+            <ul>
+              <li>Mantenha o WhatsApp aberto no celular</li>
+              <li>Certifique-se de ter internet estável</li>
+              <li>Não desconecte de outros aparelhos ativos</li>
+              <li>O disparo usará este número conectado</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Erro de Conexão -->
+      <div class="card mt-20" id="erroConexaoCard" style="display: none;">
+        <div class="error-connection">
+          <div class="error-icon">❌</div>
+          <h3>Erro de Conexão</h3>
+          <p id="erroConexaoMensagem">Ocorreu um erro ao tentar conectar</p>
+          
+          <button class="btn btn-primary mt-20" id="btnTentarNovamente">
+            🔄 Tentar Novamente
+          </button>
+        </div>
+      </div>
+
+      <!-- Logs de Conexão -->
+      <div class="card mt-20">
+        <h3>📜 Logs de Conexão</h3>
+        <div class="connection-logs" id="connectionLogs">
+          <div class="log-item info">
+            <span class="log-time">--:--:--</span>
+            <span class="log-message">Aguardando inicialização...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
     <!-- Dashboard Page -->
-    <div class="page active" id="page-dashboard">
+    <div class="page" id="page-dashboard">
       <h2>Dashboard</h2>
       
       <!-- Estatísticas -->
