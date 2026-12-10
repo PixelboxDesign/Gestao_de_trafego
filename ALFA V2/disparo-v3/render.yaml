@@ -6,13 +6,17 @@ services:
     region: oregon
     branch: main
     rootDir: ALFA V2/disparo-v3
-    buildCommand: npm install
+    buildCommand: chmod +x install-chrome-deps.sh && ./install-chrome-deps.sh && npm install
     startCommand: npm start
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 3000
+      - key: PUPPETEER_SKIP_CHROMIUM_DOWNLOAD
+        value: "true"
+      - key: PUPPETEER_EXECUTABLE_PATH
+        value: "/usr/bin/google-chrome-stable"
       - key: RENDER_EXTERNAL_URL
         sync: false
     autoDeploy: true
