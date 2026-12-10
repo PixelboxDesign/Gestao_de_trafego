@@ -90,7 +90,6 @@ async function iniciarWhatsApp() {
   log('info', 'Inicializando WhatsApp Web.js...');
   
   // Detecta o caminho correto do Chrome instalado
-  const fs = require('fs');
   const path = require('path');
   const os = require('os');
   const cacheDir = path.join(__dirname, '.cache', 'puppeteer');
@@ -247,9 +246,8 @@ async function iniciarWhatsApp() {
   console.log('📱 [WHATSAPP] ═══ CRIANDO CLIENTE WHATSAPP ═══');
   
   // IMPORTANTE: Verifica se tem sessão salva
-  const fs = require('fs');
   const sessionPath = './.wwebjs_auth';
-  const hasSession = fs.existsSync(sessionPath);
+  const hasSession = require('fs').existsSync(sessionPath);
   
   console.log('[WHATSAPP] Sessão anterior existe?', hasSession);
   
@@ -389,7 +387,6 @@ app.get('/health', (req, res) => {
 
 app.get('/api/debug/whatsapp', (req, res) => {
   const os = require('os');
-  const fs = require('fs');
   const path = require('path');
   
   // Verifica Chrome
@@ -522,10 +519,9 @@ app.post('/api/whatsapp/limpar-sessao', async (req, res) => {
     
     // Remove pasta de sessão
     const sessionPath = './.wwebjs_auth';
-    const fs = require('fs');
     const fsp = require('fs').promises;
     
-    if (fs.existsSync(sessionPath)) {
+    if (require('fs').existsSync(sessionPath)) {
       console.log('[API-LIMPAR-SESSAO] Removendo pasta de sessão:', sessionPath);
       await fsp.rm(sessionPath, { recursive: true, force: true });
       console.log('[API-LIMPAR-SESSAO] ✓ Sessão removida com sucesso');
@@ -606,10 +602,9 @@ app.post('/api/whatsapp/reconectar', async (req, res) => {
       console.log('\n[API-RECONECTAR] Passo 1.5: Status anterior era ERROR - limpando sessão');
       try {
         const sessionPath = './.wwebjs_auth';
-        const fs = require('fs');
         const fsp = require('fs').promises;
         
-        if (fs.existsSync(sessionPath)) {
+        if (require('fs').existsSync(sessionPath)) {
           console.log('[API-RECONECTAR] Pasta de sessão encontrada, removendo...');
           await fsp.rm(sessionPath, { recursive: true, force: true });
           console.log('[API-RECONECTAR] ✓ Sessão removida com sucesso');
