@@ -15,6 +15,11 @@ const cron = require('node-cron');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// ─── Configuração Puppeteer para WhatsApp Web.js ─────────────────────────────
+
+// Força WhatsApp Web.js a usar nosso Puppeteer instalado
+const puppeteer = require('puppeteer');
+
 // ─── Middlewares ─────────────────────────────────────────────────────────────
 
 app.use(express.json());
@@ -81,6 +86,8 @@ async function iniciarWhatsApp() {
   state.whatsapp.client = new Client({
     authStrategy: new LocalAuth({ dataPath: './.wwebjs_auth' }),
     puppeteer: {
+      browserWSEndpoint: undefined,
+      executablePath: puppeteer.executablePath(),
       headless: true,
       args: [
         '--no-sandbox',
@@ -91,6 +98,10 @@ async function iniciarWhatsApp() {
         '--no-zygote',
         '--disable-gpu',
       ],
+    },
+    webVersionCache: {
+      type: 'remote',
+      remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
     },
   });
 
