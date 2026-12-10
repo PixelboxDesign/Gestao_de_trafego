@@ -340,14 +340,14 @@ async function iniciarWhatsApp() {
 
   console.log('🚀 [WHATSAPP] ═══ INICIANDO CLIENT.INITIALIZE() ═══');
   console.log('[WHATSAPP] Timestamp início:', new Date().toISOString());
-  console.log('[WHATSAPP] Timeout configurado: 180 segundos (3 minutos)');
+  console.log('[WHATSAPP] Timeout configurado: 90 segundos (1.5 minutos)');
   console.log('');
   
   try {
-    // Wrapper com timeout de 180 segundos (3 minutos)
+    // Wrapper com timeout de 90 segundos (1.5 minutos)
     const initPromise = state.whatsapp.client.initialize();
     const timeoutPromise = new Promise((_, reject) => 
-      setTimeout(() => reject(new Error('Timeout: WhatsApp não inicializou em 180s (3 minutos)')), 180000)
+      setTimeout(() => reject(new Error('Timeout: WhatsApp não inicializou em 90s (1.5 minutos)')), 90000)
     );
     
     // IMPORTANTE: Aguarda a inicialização COM timeout
@@ -412,11 +412,52 @@ app.get('/health', (req, res) => {
 });
 
 app.get('/api/debug/whatsapp', (req, res) => {
+  const os = require('os');
+  const fs = require('fs');
+  const path = require('path');
+  
+  // Verifica Chrome
+  const cacheDir = path.join(__dirname, '.cache', 'puppeteer');
+  const chromeHeadlessDir = path.join(cacheDir, 'chrome-headless-shell');
+  
+  let chromeStatus = 'not_found';
+  let chromePath = null;
+  
+  if (fs.existsSync(chromeHeadlessDir)) {
+    try {
+      const versions = fs.readdirSync(chromeHeadlessDir).filter(d => d.startsWith('linux-'));
+      if (versions.length > 0) {
+        chromePath = path.join(chromeHeadlessDir, versions[0], 'chrome-headless-shell-linux64', 'chrome-headless-shell');
+        chromeStatus = fs.existsSync(chromePath) ? 'found' : 'path_not_found';
+      }
+    } catch (e) {
+      chromeStatus = 'error: ' + e.message;
+    }
+  }
+  
   res.json({
-    status: state.whatsapp.status,
-    client: state.whatsapp.client ? 'initialized' : 'null',
-    qr: state.whatsapp.qr ? state.whatsapp.qr.substring(0, 50) + '...' : null,
-    numero: state.whatsapp.numero,
+    whatsapp: {
+      status: state.whatsapp.status,
+      client: state.whatsapp.client ? 'initialized' : 'null',
+      qr: state.whatsapp.qr ? 'exists' : 'null',
+      numero: state.whatsapp.numero,
+    },
+    system: {
+      platform: os.platform(),
+      arch: os.arch(),
+      uptime: process.uptime(),
+      memory: {
+        total: Math.round(os.totalmem() / 1024 / 1024) + 'MB',
+        free: Math.round(os.freemem() / 1024 / 1024) + 'MB',
+        used: Math.round((os.totalmem() - os.freemem()) / 1024 / 1024) + 'MB',
+      },
+    },
+    chrome: {
+      status: chromeStatus,
+      path: chromePath,
+      cacheDir: cacheDir,
+      exists: fs.existsSync(cacheDir),
+    },
     logs: state.logs.slice(-10)
   });
 });
@@ -691,14 +732,14 @@ async function iniciar() {
   setTimeout(() => {
     log('info', 'Iniciando WhatsApp Web.js em 3 segundos...');
     
-    // Timeout de segurança: se após 150s ainda estiver 'disconnected', marca como erro
+    // Timeout de segurança: se após 60s ainda estiver 'disconnected', marca como erro
     const initTimeout = setTimeout(() => {
       if (state.whatsapp.status === 'disconnected') {
-        console.error('❌ [TIMEOUT] WhatsApp ficou em disconnected por 150s - marcando como erro');
-        log('error', 'Timeout: WhatsApp não inicializou em 150s');
+        console.error('❌ [TIMEOUT] WhatsApp ficou em disconnected por 60s - marcando como erro');
+        log('error', 'Timeout: WhatsApp não inicializou em 60s - Clique em TENTAR NOVAMENTE ou LIMPAR SESSÃO');
         state.whatsapp.status = 'error';
       }
-    }, 150000); // 150 segundos = 2.5 minutos
+    }, 60000); // 60 segundos = 1 minuto
     
     iniciarWhatsApp().catch(err => {
       log('error', `❌ Erro CRÍTICO ao iniciar WhatsApp: ${err.message}`);
