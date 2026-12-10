@@ -151,33 +151,40 @@ async function iniciarWhatsApp() {
   });
 
   state.whatsapp.client.on('qr', async (qr) => {
+    console.log('📱 [WHATSAPP] Evento QR disparado!');
     log('info', 'QR Code gerado');
     state.whatsapp.status = 'qr';
     state.whatsapp.qr = await qrcode.toDataURL(qr);
+    console.log('✅ [WHATSAPP] QR Code convertido para data URL');
   });
 
   state.whatsapp.client.on('loading_screen', (percent, message) => {
+    console.log(`🔄 [WHATSAPP] Loading: ${percent}% - ${message}`);
     log('info', `Carregando: ${percent}% - ${message}`);
     state.whatsapp.status = 'connecting';
   });
 
   state.whatsapp.client.on('authenticated', () => {
+    console.log('✅ [WHATSAPP] Autenticado!');
     log('success', 'Autenticado com sucesso!');
     state.whatsapp.status = 'connecting';
     state.whatsapp.qr = null;
   });
 
   state.whatsapp.client.on('ready', async () => {
+    console.log('🎉 [WHATSAPP] Ready!');
     log('success', 'WhatsApp conectado e pronto!');
     state.whatsapp.status = 'connected';
     state.whatsapp.qr = null;
     try {
       const info = state.whatsapp.client.info;
       state.whatsapp.numero = info?.wid?.user || null;
+      console.log('📱 [WHATSAPP] Número:', state.whatsapp.numero);
     } catch {}
   });
 
   state.whatsapp.client.on('disconnected', (reason) => {
+    console.log('⚠️ [WHATSAPP] Desconectado:', reason);
     log('warning', `Desconectado: ${reason}`);
     state.whatsapp.status = 'disconnected';
     state.whatsapp.qr = null;
@@ -185,11 +192,14 @@ async function iniciarWhatsApp() {
   });
 
   state.whatsapp.client.on('auth_failure', (msg) => {
+    console.log('❌ [WHATSAPP] Auth failure:', msg);
     log('error', `Falha de autenticação: ${msg}`);
     state.whatsapp.status = 'error';
   });
 
+  console.log('🚀 [WHATSAPP] Chamando client.initialize()...');
   await state.whatsapp.client.initialize();
+  console.log('✅ [WHATSAPP] client.initialize() completou');
 }
 
 // ─── Rotas Principais ────────────────────────────────────────────────────────
@@ -203,7 +213,19 @@ app.get('/health', (req, res) => {
     status: 'ok',
     uptime: process.uptime(),
     whatsapp: state.whatsapp.status,
+    whatsappClient: state.whatsapp.client ? 'exists' : 'null',
+    whatsappQR: state.whatsapp.qr ? 'exists' : 'null',
     campanha_ativa: state.campanha.ativa,
+  });
+});
+
+app.get('/api/debug/whatsapp', (req, res) => {
+  res.json({
+    status: state.whatsapp.status,
+    client: state.whatsapp.client ? 'initialized' : 'null',
+    qr: state.whatsapp.qr ? state.whatsapp.qr.substring(0, 50) + '...' : null,
+    numero: state.whatsapp.numero,
+    logs: state.logs.slice(-10)
   });
 });
 
@@ -325,10 +347,14 @@ async function iniciar() {
   });
   
   // ⚡ Iniciar WhatsApp em BACKGROUND (não bloqueia o servidor)
-  iniciarWhatsApp().catch(err => {
-    log('error', `Erro ao iniciar WhatsApp: ${err.message}`);
-    console.error('⚠️  WhatsApp não conectado, mas servidor continua rodando');
-  });
+  setTimeout(() => {
+    log('info', 'Iniciando WhatsApp Web.js em 3 segundos...');
+    iniciarWhatsApp().catch(err => {
+      log('error', `❌ Erro CRÍTICO ao iniciar WhatsApp: ${err.message}`);
+      console.error('Stack trace:', err.stack);
+      state.whatsapp.status = 'error';
+    });
+  }, 3000);
 }
 
 // ─── Tratamento de Erros ─────────────────────────────────────────────────────
