@@ -751,8 +751,20 @@ iniciar().catch(err => {
 
 // ─── Configuração de Upload (Multer) ─────────────────────────────────────────
 
+// Garantir que as pastas existem
+const uploadsDir = path.join(__dirname, 'uploads');
+const mediaDir = path.join(__dirname, 'media');
+
+fs.mkdir(uploadsDir, { recursive: true }).catch(console.error);
+fs.mkdir(mediaDir, { recursive: true }).catch(console.error);
+
 const storage = multer.diskStorage({
-  destination: './uploads/',
+  destination: (req, file, cb) => {
+    // Garantir que a pasta uploads existe antes de salvar
+    fs.mkdir(uploadsDir, { recursive: true })
+      .then(() => cb(null, uploadsDir))
+      .catch(err => cb(err));
+  },
   filename: (req, file, cb) => {
     cb(null, Date.now() + '-' + file.originalname);
   }
@@ -824,7 +836,7 @@ app.post('/api/numeros/upload', upload.single('csv'), async (req, res) => {
         }
         
       } catch (err) {
-        await fs.unlink(req.file.path);
+        await fs.unlink(req.file.path).catch(() => {});
         return res.status(400).json({ ok: false, erro: `Erro ao processar JSON: ${err.message}` });
       }
       
@@ -845,13 +857,14 @@ app.post('/api/numeros/upload', upload.single('csv'), async (req, res) => {
     await salvarJSON('./data/numeros.json', novosNumeros);
     
     // Limpar arquivo temporário
-    await fs.unlink(req.file.path);
+    await fs.unlink(req.file.path).catch(() => {});
     
     log('success', `${adicionados} números adicionados via ${isJSON ? 'JSON' : 'CSV'}`);
     res.json({ ok: true, adicionados, total: novosNumeros.length });
     
   } catch (err) {
     log('error', `Erro ao processar arquivo: ${err.message}`);
+    console.error('Erro detalhado no upload de números:', err);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
@@ -886,10 +899,13 @@ app.post('/api/media/upload', upload.array('imagens', 10), async (req, res) => {
       return res.status(400).json({ ok: false, erro: 'Nenhuma mídia enviada' });
     }
     
+    // Garantir que a pasta media existe
+    await fs.mkdir(mediaDir, { recursive: true });
+    
     // Limpar pasta media (substituir arquivos antigos)
-    const antigasFiles = await fs.readdir('./media');
+    const antigasFiles = await fs.readdir(mediaDir).catch(() => []);
     for (const f of antigasFiles) {
-      await fs.unlink(`./media/${f}`).catch(() => {});
+      await fs.unlink(path.join(mediaDir, f)).catch(() => {});
     }
     
     // Mover novos arquivos
@@ -906,7 +922,9 @@ app.post('/api/media/upload', upload.array('imagens', 10), async (req, res) => {
       const counter = isVideo ? ++videosCount : ++imagensCount;
       
       const novoNome = `${prefix}-${counter}.${ext}`;
-      await fs.rename(file.path, `./media/${novoNome}`);
+      const destino = path.join(mediaDir, novoNome);
+      
+      await fs.rename(file.path, destino);
     }
     
     log('success', `${imagensCount} imagens e ${videosCount} vídeos enviados`);
@@ -914,6 +932,7 @@ app.post('/api/media/upload', upload.array('imagens', 10), async (req, res) => {
     
   } catch (err) {
     log('error', `Erro ao processar mídia: ${err.message}`);
+    console.error('Erro detalhado no upload de mídia:', err);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
