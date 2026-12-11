@@ -1598,6 +1598,16 @@ async function verificarPairingCode() {
       console.log('[PAIRING] ✅ Pairing code disponível:', data.code);
       mostrarPairingCode(data.code);
     } else if (data.status === 'disconnected') {
+      // IMPORTANTE: Só mostra formulário se NÃO tiver código visível
+      const pairingCodeCard = document.getElementById('pairingCodeCard');
+      const hasCodeVisible = pairingCodeCard && pairingCodeCard.getAttribute('data-code');
+      
+      if (hasCodeVisible) {
+        console.log('[PAIRING] 🔑 Código ainda visível - NÃO esconde!');
+        // Mantém código visível mesmo se status mudou para disconnected
+        return;
+      }
+      
       console.log('[PAIRING] ⏳ Ainda desconectado - mostrando formulário');
       mostrarFormularioPairing();
     }
