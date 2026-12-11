@@ -1,1318 +1,1075 @@
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
+ [INIT] ═══════════════════════════════════════════
+ [INIT] 🚀 Inicializando aplicação...
+ [INIT] ═══════════════════════════════════════════
+ [INIT] 📍 Página ativa no carregamento: conexao
+ [INIT] 🔄 Inicializando página de Conexão...
+ [INIT] ✅ Inicialização completa
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "error",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 88,
+  "diagnostico": {
+    "mensagem": "Erro na inicialização. Clique em \"Limpar Sessão\" e \"Reconectar\".",
+    "acoes": [
+      "Limpar Sessão",
+      "Reconectar",
+      "Verificar logs do servidor"
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
+ [CONEXAO] Status: error
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: error Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: ERROR
+ [CONEXAO] ✅ erroCard.style.display = block
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "error",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 90,
+  "diagnostico": {
+    "mensagem": "Erro na inicialização. Clique em \"Limpar Sessão\" e \"Reconectar\".",
+    "acoes": [
+      "Limpar Sessão",
+      "Reconectar",
+      "Verificar logs do servidor"
+    ]
+  }
 }
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
+ [CONEXAO] Status: error
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: error Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: ERROR
+ [CONEXAO] ✅ erroCard.style.display = block
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ ═══════════════════════════════════════════════════════════
+ 🔄 [RECONECTAR] INICIANDO RECONEXÃO
+ ═══════════════════════════════════════════════════════════
+ [RECONECTAR] Passo 1: Atualizando UI para "reconectando"
+ [RECONECTAR] ✓ UI atualizada
+ [RECONECTAR] Passo 2: Enviando POST para /api/whatsapp/reconectar
+ [RECONECTAR] URL: https://disparo-whatsapp-luna.onrender.com/api/whatsapp/reconectar
+ [RECONECTAR] Method: POST
+ [RECONECTAR] Timestamp: 2026-12-11T13:06:34.462Z
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "error",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 91,
+  "diagnostico": {
+    "mensagem": "Erro na inicialização. Clique em \"Limpar Sessão\" e \"Reconectar\".",
+    "acoes": [
+      "Limpar Sessão",
+      "Reconectar",
+      "Verificar logs do servidor"
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
+ [CONEXAO] Status: error
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: error Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: ERROR
+ [CONEXAO] ✅ erroCard.style.display = block
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [RECONECTAR] Passo 3: Resposta recebida
+ [RECONECTAR] Status HTTP: 200 
+ [RECONECTAR] Duração da requisição: 862ms
+ [RECONECTAR] Headers: 
+ [RECONECTAR] Passo 4: Parseando JSON da resposta
+ [RECONECTAR] Resposta (JSON completo):
+ {
+  "ok": true,
+  "status": "disconnected",
+  "qr_disponivel": false,
+  "timestamp": "2026-12-11T13:06:34.989Z"
 }
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw1lqX2B98oDJVnKi8UXGiMlWcqJxUTCpTxRcqU8WkMlW8oTJVnKh8UfGGylTxhsoXFZPKVPFfUpkqTlSmihOVk4ovHtZa65KHtda65GGttS754T9WcaIyVZyonFRMKpPKVPGbVN5Q+ULlN6lMFVPFpPJGxYnKVDGpTBUnKr+p4g2VqeJEZaqYVG56WGutSx7WWuuSh7XWuuSHy1SmihOVqWKqmFSmijdUpooTlaniDZWpYlKZKr6omFSmikllqjhROak4UZkq3lCZKk5UvqiYVN6oeKPiC5Wp4qTipoe11rrkYa21LnlYa61L7A9+kcp/qeINlZOKSWWq+C+pfFHxhspJxYnKFxVvqNxU8YbKVDGpnFRMKicVk8pUcdPDWmtd8rDWWpc8rLXWJfYHH6icVEwqb1RMKl9UTCo3VfwmlZOKSeWk4g2VqWJSmSpuUpkqvlCZKt5QmSreUDmpOFGZKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaliUjmpOFE5qXhD5YuKSeWkYlKZKiaVk4pJ5Y2KSeVfVvGFyknFpHJTxaQyVZyo3FQxqUwVXzystdYlD2utdcnDWmtdYn/wi1SmihOVqeI3qbxRMalMFScqN1V8oTJVnKhMFW+onFR8oXJTxaTyRsVNKlPFpDJV/E0Pa611ycNaa13ysNZal/xwmcpUcaIyVUwqU8WJylQxqZxUnKhMFZPKVPFFxRsqU8WkMlVMKlPFVPGGylRxonJS8UXFpHKiMlW8oTJVnKi8ofKGyknFFw9rrXXJw1prXfKw1lqX2B/8RSpvVEwqU8WJyhcVk8pJxRcqb1RMKlPFicoXFScqU8WkMlV8oTJVvKEyVUwqU8WJyn+p4m96WGutSx7WWuuSh7XWuuSHj1ROKqaKSWWqmFTeUDmpmFSmijcqJpWp4kTlpOJE5Q2VqeJE5Q2VE5U3VKaKL1SmiqniDZWpYqqYVE4qTlROKiaVk4qbHtZa65KHtda65GGttS6xP/hA5YuKN1TeqJhUpoovVE4qvlB5o2JSeaPiJpWp4kRlqphUpopJ5Y2Km1SmikllqjhROak4UXmj4ouHtda65GGttS55WGutS374ZRUnKn9TxRsqU8VJxaTymypOKr5Q+aJiUpkqpoovKk5UJpWTijcqJpW/SWWqmFR+08Naa13ysNZalzystdYl9gcfqEwVJyonFScqU8WkclLxhspJxaTyRsUXKlPFGypfVEwqJxUnKm9UTCpTxRsqb1RMKlPFpPJGxU0qJxVfPKy11iUPa611ycNaa13yw0cVX1ScqLxR8YbKVHFS8UbFFypTxVQxqUwVb1RMKlPFpHJSMal8UfGFylRxUnGiclPFpHJSMamcVPymh7XWuuRhrbUueVhrrUvsD/4hKlPFpPJGxaRyUnGTyknFGyonFZPKTRUnKlPFpPJGxYnKGxWTylTxm1RuqnhD5aTii4e11rrkYa21LnlYa61L7A9+kcrfVDGp/EsqblL5ouINlaniROWNiknlpGJSeaNiUjmpOFH5omJSOamYVL6o+OJhrbUueVhrrUse1lrrEvuDD1TeqJhUporfpDJVTCpTxaQyVUwqU8WJyknFpDJVTCpTxaRyUjGpTBVfqEwVb6icVEwqb1RMKm9UvKFyUjGpTBVvqJxUfPGw1lqXPKy11iUPa611if3BBypfVJyovFHxhcpUMamcVEwqb1RMKicVX6j8popJ5Y2KL1SmihOVqWJS+V9W8cXDWmtd8rDWWpc8rLXWJT98VPGbKk5U3lB5Q2WqmFQmlZOKSWVSmSomlUllqphUpoqTijdUpoqTiknlJpU3VKaKmypOVKaKN1SmihOV3/Sw1lqXPKy11iUPa611yQ8fqfxNFVPFGxVvqEwqU8WJyqRyU8WkMlVMKm+oTBVfqJxUTCpTxRsVk8qJylQxVUwqv0llqviXPay11iUPa611ycNaa13yw2UVN6mcqJxUvKEyVUwqN1VMKpPKFypTxaRyUvGGyknFGxUnKm9UnKi8UXGiMlW8UXFTxaRy08Naa13ysNZalzystdYlP/wylTcqfpPKVDFVvKEyVUwVJypTxRcVJyonKjdVTConFZPKVDFVnKicVEwVk8obFScqJypfqPyXHtZa65KHtda65GGttS75YV2lMlVMKlPFGyr/koo3Kk5UpopJZap4o2JSmSqmiknlRGWqOFGZKiaVqeINlaliUrnpYa21LnlYa61LHtZa65If/sdUnFRMKlPFpHJSMam8oXJTxRsqb1S8oXJSMVVMKlPFicpUMamcqEwVU8WkcqJyUjGpTBWTylQxqfyXHtZa65KHtda65GGttS754ZdV/KaKE5Wp4kTlDZWpYlKZKiaVLyomlanipOJEZVKZKk4qJpU3KiaVqWKqmFSmikllqphUpoqTihOVN1TeqPgvPay11iUPa611ycNaa13yw2Uqf5PKScVJxaTyRsWkMlVMKlPFpPKGylTxhcpUMamcqEwVJypvVNxU8YbKicpNFZPKGyp/08Naa13ysNZalzystdYl9gdrrXXBw1prXfKw1lqXPKy11iUPa611ycNaa13ysNZalzystdYlD2utdcnDWmtd8rDWWpc8rLXWJQ9rrXXJw1prXfKw1lqXPKy11iX/B8ddhE7NkJcLAAAAAElFTkSuQmCC",
-  "status": "qr"
+ [RECONECTAR] data.ok: true
+ [RECONECTAR] data.status: disconnected
+ [RECONECTAR] data.erro: undefined
+ [RECONECTAR] ✅ SUCESSO! Reconexão iniciada
+ [RECONECTAR] Passo 5: Iniciando loop de verificação (a cada 2s por 90s)
+ ═══════════════════════════════════════════════════════════
+ 🔄 [RECONECTAR] FIM DA FUNÇÃO
+ ═══════════════════════════════════════════════════════════
+ ═══════════════════════════════════════════════════════════
+ 🔄 [RECONECTAR] INICIANDO RECONEXÃO
+ ═══════════════════════════════════════════════════════════
+ [RECONECTAR] Passo 1: Atualizando UI para "reconectando"
+ [RECONECTAR] ✓ UI atualizada
+ [RECONECTAR] Passo 2: Enviando POST para /api/whatsapp/reconectar
+ [RECONECTAR] URL: https://disparo-whatsapp-luna.onrender.com/api/whatsapp/reconectar
+ [RECONECTAR] Method: POST
+ [RECONECTAR] Timestamp: 2026-12-11T13:06:35.524Z
+ [CONEXAO] Verificando status WhatsApp...
+ [RECONECTAR] Passo 3: Resposta recebida
+ [RECONECTAR] Status HTTP: 200 
+ [RECONECTAR] Duração da requisição: 594ms
+ [RECONECTAR] Headers: 
+ [RECONECTAR] Passo 4: Parseando JSON da resposta
+ [RECONECTAR] Resposta (JSON completo):
+ {
+  "ok": true,
+  "status": "disconnected",
+  "qr_disponivel": false,
+  "timestamp": "2026-12-11T13:06:35.784Z"
 }
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
+ [RECONECTAR] data.ok: true
+ [RECONECTAR] data.status: disconnected
+ [RECONECTAR] data.erro: undefined
+ [RECONECTAR] ✅ SUCESSO! Reconexão iniciada
+ [RECONECTAR] Passo 5: Iniciando loop de verificação (a cada 2s por 90s)
+ ═══════════════════════════════════════════════════════════
+ 🔄 [RECONECTAR] FIM DA FUNÇÃO
+ ═══════════════════════════════════════════════════════════
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 92,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw1lqX2B98oDJVnKi8UXGiMlWcqJxUTCpTxRcqU8WkMlW8oTJVnKh8UfGGylTxhsoXFZPKVPFfUpkqTlSmihOVk4ovHtZa65KHtda65GGttS754T9WcaIyVZyonFRMKpPKVPGbVN5Q+ULlN6lMFVPFpPJGxYnKVDGpTBUnKr+p4g2VqeJEZaqYVG56WGutSx7WWuuSh7XWuuSHy1SmihOVqWKqmFSmijdUpooTlaniDZWpYlKZKr6omFSmikllqjhROak4UZkq3lCZKk5UvqiYVN6oeKPiC5Wp4qTipoe11rrkYa21LnlYa61L7A9+kcp/qeINlZOKSWWq+C+pfFHxhspJxYnKFxVvqNxU8YbKVDGpnFRMKicVk8pUcdPDWmtd8rDWWpc8rLXWJfYHH6icVEwqb1RMKl9UTCo3VfwmlZOKSeWk4g2VqWJSmSpuUpkqvlCZKt5QmSreUDmpOFGZKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaliUjmpOFE5qXhD5YuKSeWkYlKZKiaVk4pJ5Y2KSeVfVvGFyknFpHJTxaQyVZyo3FQxqUwVXzystdYlD2utdcnDWmtdYn/wi1SmihOVqeI3qbxRMalMFScqN1V8oTJVnKhMFW+onFR8oXJTxaTyRsVNKlPFpDJV/E0Pa611ycNaa13ysNZal/xwmcpUcaIyVUwqU8WJylQxqZxUnKhMFZPKVPFFxRsqU8WkMlVMKlPFVPGGylRxonJS8UXFpHKiMlW8oTJVnKi8ofKGyknFFw9rrXXJw1prXfKw1lqX2B/8RSpvVEwqU8WJyhcVk8pJxRcqb1RMKlPFicoXFScqU8WkMlV8oTJVvKEyVUwqU8WJyn+p4m96WGutSx7WWuuSh7XWuuSHj1ROKqaKSWWqmFTeUDmpmFSmijcqJpWp4kTlpOJE5Q2VqeJE5Q2VE5U3VKaKL1SmiqniDZWpYqqYVE4qTlROKiaVk4qbHtZa65KHtda65GGttS6xP/hA5YuKN1TeqJhUpoovVE4qvlB5o2JSeaPiJpWp4kRlqphUpopJ5Y2Km1SmikllqjhROak4UXmj4ouHtda65GGttS55WGutS374ZRUnKn9TxRsqU8VJxaTymypOKr5Q+aJiUpkqpoovKk5UJpWTijcqJpW/SWWqmFR+08Naa13ysNZalzystdYl9gcfqEwVJyonFScqU8WkclLxhspJxaTyRsUXKlPFGypfVEwqJxUnKm9UTCpTxRsqb1RMKlPFpPJGxU0qJxVfPKy11iUPa611ycNaa13yw0cVX1ScqLxR8YbKVHFS8UbFFypTxVQxqUwVb1RMKlPFpHJSMal8UfGFylRxUnGiclPFpHJSMamcVPymh7XWuuRhrbUueVhrrUvsD/4hKlPFpPJGxaRyUnGTyknFGyonFZPKTRUnKlPFpPJGxYnKGxWTylTxm1RuqnhD5aTii4e11rrkYa21LnlYa61L7A9+kcrfVDGp/EsqblL5ouINlaniROWNiknlpGJSeaNiUjmpOFH5omJSOamYVL6o+OJhrbUueVhrrUse1lrrEvuDD1TeqJhUporfpDJVTCpTxaQyVUwqU8WJyknFpDJVTCpTxaRyUjGpTBVfqEwVb6icVEwqb1RMKm9UvKFyUjGpTBVvqJxUfPGw1lqXPKy11iUPa611if3BBypfVJyovFHxhcpUMamcVEwqb1RMKicVX6j8popJ5Y2KL1SmihOVqWJS+V9W8cXDWmtd8rDWWpc8rLXWJT98VPGbKk5U3lB5Q2WqmFQmlZOKSWVSmSomlUllqphUpoqTijdUpoqTiknlJpU3VKaKmypOVKaKN1SmihOV3/Sw1lqXPKy11iUPa611yQ8fqfxNFVPFGxVvqEwqU8WJyqRyU8WkMlVMKm+oTBVfqJxUTCpTxRsVk8qJylQxVUwqv0llqviXPay11iUPa611ycNaa13yw2UVN6mcqJxUvKEyVUwqN1VMKpPKFypTxaRyUvGGyknFGxUnKm9UnKi8UXGiMlW8UXFTxaRy08Naa13ysNZalzystdYlP/wylTcqfpPKVDFVvKEyVUwVJypTxRcVJyonKjdVTConFZPKVDFVnKicVEwVk8obFScqJypfqPyXHtZa65KHtda65GGttS75YV2lMlVMKlPFGyr/koo3Kk5UpopJZap4o2JSmSqmiknlRGWqOFGZKiaVqeINlaliUrnpYa21LnlYa61LHtZa65If/sdUnFRMKlPFpHJSMam8oXJTxRsqb1S8oXJSMVVMKlPFicpUMamcqEwVU8WkcqJyUjGpTBWTylQxqfyXHtZa65KHtda65GGttS754ZdV/KaKE5Wp4kTlDZWpYlKZKiaVLyomlanipOJEZVKZKk4qJpU3KiaVqWKqmFSmikllqphUpoqTihOVN1TeqPgvPay11iUPa611ycNaa13yw2Uqf5PKScVJxaTyRsWkMlVMKlPFpPKGylTxhcpUMamcqEwVJypvVNxU8YbKicpNFZPKGyp/08Naa13ysNZalzystdYl9gdrrXXBw1prXfKw1lqXPKy11iUPa611ycNaa13ysNZalzystdYlD2utdcnDWmtd8rDWWpc8rLXWJQ9rrXXJw1prXfKw1lqXPKy11iX/B8ddhE7NkJcLAAAAAElFTkSuQmCC",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARQAAAEUCAYAAADqcMl5AAAAAklEQVR4AewaftIAABIZSURBVO3BQY7YypLAQFLo+1+Z42WuChBU7ef5yAj7g7XWuuBhrbUueVhrrUse1lrrkoe11rrkYa21LnlYa61LHtZa65KHtda65GGttS55WGutSx7WWuuSh7XWuuRhrbUueVhrrUse1lrrkh8+UvmbKt5QmSomlZOKSWWquEnli4o3VL6o+ELlpGJSmSomlZOKL1TeqJhUTiomlb+p4ouHtda65GGttS55WGutS364rOImlTdUpoovVKaKSeWk4ouKE5VJ5aaKN1ROKqaKmyomlTdUpop/ScVNKjc9rLXWJQ9rrXXJw1prXfLDL1N5o+INlROVqeKNiknlpGJSeaNiUpkqpopJZao4UZkqJpWTipOKE5WpYlJ5Q+VEZap4o+INld+k8kbFb3pYa61LHtZa65KHtda65If/MRWTyhcqU8UXFZPKpDJVnKi8oXKiMlW8UXGi8kbFFxWTyknFpHJTxaTyv+RhrbUueVhrrUse1lrrkh/+x6icqJxUTCpvqEwVJxUnKlPFVPFGxaRyovJFxRsqU8WkMlWcqEwVk8pUMVVMKicVk8qkMlX8L3lYa61LHtZa65KHtda65IdfVvE3VUwqU8UbFZPKVDFVTCpTxRcqU8UbKicVb6hMFZPKVDGpTBWTylRxUvFGxd9UcVPFv+RhrbUueVhrrUse1lrrkh8uU/n/RGWqmFSmikllqnhDZao4qZhUpopJZaqYVE5Upop/icpUMalMFZPKVDGpTBWTyhcqU8WJyr/sYa21LnlYa61LHtZa65IfPqr4l6hMFW+oTBWTylRxUjGpnKi8UTGpTBVfVLyhMlXcpPKFyonKVHFScVLxRcX/Jw9rrXXJw1prXfKw1lqX/PCRylQxqdxUMVV8UTGpvKEyVUwqU8WJylQxqUwVb6icqNyk8kXFGypvVJyovFFxovKGyk0Vv+lhrbUueVhrrUse1lrrkh/+MRVvqEwVb6icqJxUnFRMKlPFGxUnFW9UTCpTxaRyUnGicqIyVZyo/KaKE5VJZaqYKk5UTiomlaniRGWquOlhrbUueVhrrUse1lrrEvuDi1TeqDhReaPiRGWqeEPljYqbVKaKL1Smiv+SylQxqUwVX6icVEwqb1RMKl9UnKhMFScqU8UXD2utdcnDWmtd8rDWWpf88JHKVHGiMqmcVJyonKicqNxUcaLyX1KZKiaVk4oTlZOKk4pJ5Q2VLyomlZOKSeWLikllUpkqpooTld/0sNZalzystdYlD2utdckPH1W8UTGpTBWTym+qOFE5qbipYlI5UZkqTipuUpkqTlROKk4qTiq+UDmpmFROVE4qblKZKqaKSeWmh7XWuuRhrbUueVhrrUvsDy5SmSpOVKaKE5U3KiaVLyomlaliUpkqJpWp4kTli4ovVKaKN1SmikllqphUpopJ5aTiC5U3Kt5QOamYVKaKE5WTii8e1lrrkoe11rrkYa21LvnhsoovVE4qbqqYVKaKLypOKiaVNypOVE5UblI5qXhD5UTlDZWpYlI5qbhJZaq4SeVvelhrrUse1lrrkoe11rrkh79MZaq4SWWqmCq+UHlD5aRiqripYlKZKiaVN1ROKiaVk4pJZar4QuWkYlJ5Q+WNiknljYqTikllqrjpYa21LnlYa61LHtZa65IfPlI5qZgq3lCZKt5QOamYKiaVqeI3qUwVb6hMFScqJxWTyknFFyo3qdykclIxqbxRMam8oXJSMalMFV88rLXWJQ9rrXXJw1prXfLDRxU3qUwVJypTxYnKicpvqphUpoovKt6oOFGZKiaV31RxovJGxaQyVUwVJyqTylRxU8UbFZPKVHHTw1prXfKw1lqXPKy11iU/fKRyUjGpTBVTxaQyVZyo/CaVqWJSOVGZKiaVqeJEZar4TSpTxaRyUjGpTBWTylRxUjGpTCpTxYnKGxVvqJxUfKEyVUwqU8UXD2utdcnDWmtd8rDWWpfYH3ygMlW8oXJS8YXKScVvUvlNFZPKVPGFyknFpPJGxaQyVZyonFRMKm9UvKHyRsWkclLxhcpJxRcPa611ycNaa13ysNZal9gffKByUvGFyknFpDJVTCpvVJyoTBWTylQxqUwVk8pJxU0qU8WJylRxonJScaIyVZyonFRMKjdVnKh8UTGpTBWTylRx08Naa13ysNZalzystdYl9gcXqZxUfKFyUjGpvFHxhcpJxYnKScWJylQxqbxRMamcVJyovFFxonJTxYnKGxWTylQxqbxR8YbKVHHTw1prXfKw1lqXPKy11iU//LKKSeWkYlL5ouJE5UTljYpJ5SaVqWKqOKm4qeKNikllqvii4m+qmFQmlaliUpkqJpWp4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARQAAAEUCAYAAADqcMl5AAAAAklEQVR4AewaftIAABIZSURBVO3BQY7YypLAQFLo+1+Z42WuChBU7ef5yAj7g7XWuuBhrbUueVhrrUse1lrrkoe11rrkYa21LnlYa61LHtZa65KHtda65GGttS55WGutSx7WWuuSh7XWuuRhrbUueVhrrUse1lrrkh8+UvmbKt5QmSomlZOKSWWquEnli4o3VL6o+ELlpGJSmSomlZOKL1TeqJhUTiomlb+p4ouHtda65GGttS55WGutS364rOImlTdUpoovVKaKSeWk4ouKE5VJ5aaKN1ROKqaKmyomlTdUpop/ScVNKjc9rLXWJQ9rrXXJw1prXfLDL1N5o+INlROVqeKNiknlpGJSeaNiUpkqpopJZao4UZkqJpWTipOKE5WpYlJ5Q+VEZap4o+INld+k8kbFb3pYa61LHtZa65KHtda65If/MRWTyhcqU8UXFZPKpDJVnKi8oXKiMlW8UXGi8kbFFxWTyknFpHJTxaTyv+RhrbUueVhrrUse1lrrkh/+x6icqJxUTCpvqEwVJxUnKlPFVPFGxaRyovJFxRsqU8WkMlWcqEwVk8pUMVVMKicVk8qkMlX8L3lYa61LHtZa65KHtda65IdfVvE3VUwqU8UbFZPKVDFVTCpTxRcqU8UbKicVb6hMFZPKVDGpTBWTylRxUvFGxd9UcVPFv+RhrbUueVhrrUse1lrrkh8uU/n/RGWqmFSmikllqnhDZao4qZhUpopJZaqYVE5Upop/icpUMalMFZPKVDGpTBWTyhcqU8WJyr/sYa21LnlYa61LHtZa65IfPqr4l6hMFW+oTBWTylRxUjGpnKi8UTGpTBVfVLyhMlXcpPKFyonKVHFScVLxRcX/Jw9rrXXJw1prXfKw1lqX/PCRylQxqdxUMVV8UTGpvKEyVUwqU8WJylQxqUwVb6icqNyk8kXFGypvVJyovFFxovKGyk0Vv+lhrbUueVhrrUse1lrrkh/+MRVvqEwVb6icqJxUnFRMKlPFGxUnFW9UTCpTxaRyUnGicqIyVZyo/KaKE5VJZaqYKk5UTiomlaniRGWquOlhrbUueVhrrUse1lrrEvuDi1TeqDhReaPiRGWqeEPljYqbVKaKL1Smiv+SylQxqUwVX6icVEwqb1RMKl9UnKhMFScqU8UXD2utdcnDWmtd8rDWWpf88JHKVHGiMqmcVJyonKicqNxUcaLyX1KZKiaVk4oTlZOKk4pJ5Q2VLyomlZOKSeWLikllUpkqpooTld/0sNZalzystdYlD2utdckPH1W8UTGpTBWTym+qOFE5qbipYlI5UZkqTipuUpkqTlROKk4qTiq+UDmpmFROVE4qblKZKqaKSeWmh7XWuuRhrbUueVhrrUvsDy5SmSpOVKaKE5U3KiaVLyomlaliUpkqJpWp4kTli4ovVKaKN1SmikllqphUpopJ5aTiC5U3Kt5QOamYVKaKE5WTii8e1lrrkoe11rrkYa21LvnhsoovVE4qbqqYVKaKLypOKiaVNypOVE5UblI5qXhD5UTlDZWpYlI5qbhJZaq4SeVvelhrrUse1lrrkoe11rrkh79MZaq4SWWqmCq+UHlD5aRiqripYlKZKiaVN1ROKiaVk4pJZar4QuWkYlJ5Q+WNiknljYqTikllqrjpYa21LnlYa61LHtZa65IfPlI5qZgq3lCZKt5QOamYKiaVqeI3qUwVb6hMFScqJxWTyknFFyo3qdykclIxqbxRMam8oXJSMalMFV88rLXWJQ9rrXXJw1prXfLDRxU3qUwVJypTxYnKicpvqphUpoovKt6oOFGZKiaV31RxovJGxaQyVUwVJyqTylRxU8UbFZPKVHHTw1prXfKw1lqXPKy11iU/fKRyUjGpTBVTxaQyVZyo/CaVqWJSOVGZKiaVqeJEZar4TSpTxaRyUjGpTBWTylRxUjGpTCpTxYnKGxVvqJxUfKEyVUwqU8UXD2utdcnDWmtd8rDWWpfYH3ygMlW8oXJS8YXKScVvUvlNFZPKVPGFyknFpPJGxaQyVZyonFRMKm9UvKHyRsWkclLxhcpJxRcPa611ycNaa13ysNZal9gffKByUvGFyknFpDJVTCpvVJyoTBWTylQxqUwVk8pJxU0qU8WJylRxonJScaIyVZyonFRMKjdVnKh8UTGpTBWTylRx08Naa13ysNZalzystdYl9gcXqZxUfKFyUjGpvFHxhcpJxYnKScWJylQxqbxRMamcVJyovFFxonJTxYnKGxWTylQxqbxR8YbKVHHTw1prXfKw1lqXPKy11iU//LKKSeWkYlL5ouJE5UTljYpJ5SaVqWKqOKm4qeKNikllqvii4m+qmFQmlaliUpkqJpWp4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAARQAAAEUCAYAAADqcMl5AAAAAklEQVR4AewaftIAABIZSURBVO3BQY7YypLAQFLo+1+Z42WuChBU7ef5yAj7g7XWuuBhrbUueVhrrUse1lrrkoe11rrkYa21LnlYa61LHtZa65KHtda65GGttS55WGutSx7WWuuSh7XWuuRhrbUueVhrrUse1lrrkh8+UvmbKt5QmSomlZOKSWWquEnli4o3VL6o+ELlpGJSmSomlZOKL1TeqJhUTiomlb+p4ouHtda65GGttS55WGutS364rOImlTdUpoovVKaKSeWk4ouKE5VJ5aaKN1ROKqaKmyomlTdUpop/ScVNKjc9rLXWJQ9rrXXJw1prXfLDL1N5o+INlROVqeKNiknlpGJSeaNiUpkqpopJZao4UZkqJpWTipOKE5WpYlJ5Q+VEZap4o+INld+k8kbFb3pYa61LHtZa65KHtda65If/MRWTyhcqU8UXFZPKpDJVnKi8oXKiMlW8UXGi8kbFFxWTyknFpHJTxaTyv+RhrbUueVhrrUse1lrrkh/+x6icqJxUTCpvqEwVJxUnKlPFVPFGxaRyovJFxRsqU8WkMlWcqEwVk8pUMVVMKicVk8qkMlX8L3lYa61LHtZa65KHtda65IdfVvE3VUwqU8UbFZPKVDFVTCpTxRcqU8UbKicVb6hMFZPKVDGpTBWTylRxUvFGxd9UcVPFv+RhrbUueVhrrUse1lrrkh8uU/n/RGWqmFSmikllqnhDZao4qZhUpopJZaqYVE5Upop/icpUMalMFZPKVDGpTBWTyhcqU8WJyr/sYa21LnlYa61LHtZa65IfPqr4l6hMFW+oTBWTylRxUjGpnKi8UTGpTBVfVLyhMlXcpPKFyonKVHFScVLxRcX/Jw9rrXXJw1prXfKw1lqX/PCRylQxqdxUMVV8UTGpvKEyVUwqU8WJylQxqUwVb6icqNyk8kXFGypvVJyovFFxovKGyk0Vv+lhrbUueVhrrUse1lrrkh/+MRVvqEwVb6icqJxUnFRMKlPFGxUnFW9UTCpTxaRyUnGicqIyVZyo/KaKE5VJZaqYKk5UTiomlaniRGWquOlhrbUueVhrrUse1lrrEvuDi1TeqDhReaPiRGWqeEPljYqbVKaKL1Smiv+SylQxqUwVX6icVEwqb1RMKl9UnKhMFScqU8UXD2utdcnDWmtd8rDWWpf88JHKVHGiMqmcVJyonKicqNxUcaLyX1KZKiaVk4oTlZOKk4pJ5Q2VLyomlZOKSeWLikllUpkqpooTld/0sNZalzystdYlD2utdckPH1W8UTGpTBWTym+qOFE5qbipYlI5UZkqTipuUpkqTlROKk4qTiq+UDmpmFROVE4qblKZKqaKSeWmh7XWuuRhrbUueVhrrUvsDy5SmSpOVKaKE5U3KiaVLyomlaliUpkqJpWp4kTli4ovVKaKN1SmikllqphUpopJ5aTiC5U3Kt5QOamYVKaKE5WTii8e1lrrkoe11rrkYa21LvnhsoovVE4qbqqYVKaKLypOKiaVNypOVE5UblI5qXhD5UTlDZWpYlI5qbhJZaq4SeVvelhrrUse1lrrkoe11rrkh79MZaq4SWWqmCq+UHlD5aRiqripYlKZKiaVN1ROKiaVk4pJZar4QuWkYlJ5Q+WNiknljYqTikllqrjpYa21LnlYa61LHtZa65IfPlI5qZgq3lCZKt5QOamYKiaVqeI3qUwVb6hMFScqJxWTyknFFyo3qdykclIxqbxRMam8oXJSMalMFV88rLXWJQ9rrXXJw1prXfLDRxU3qUwVJypTxYnKicpvqphUpoovKt6oOFGZKiaV31RxovJGxaQyVUwVJyqTylRxU8UbFZPKVHHTw1prXfKw1lqXPKy11iU/fKRyUjGpTBVTxaQyVZyo/CaVqWJSOVGZKiaVqeJEZar4TSpTxaRyUjGpTBWTylRxUjGpTCpTxYnKGxVvqJxUfKEyVUwqU8UXD2utdcnDWmtd8rDWWpfYH3ygMlW8oXJS8YXKScVvUvlNFZPKVPGFyknFpPJGxaQyVZyonFRMKm9UvKHyRsWkclLxhcpJxRcPa611ycNaa13ysNZal9gffKByUvGFyknFpDJVTCpvVJyoTBWTylQxqUwVk8pJxU0qU8WJylRxonJScaIyVZyonFRMKjdVnKh8UTGpTBWTylRx08Naa13ysNZalzystdYl9gcXqZxUfKFyUjGpvFHxhcpJxYnKScWJylQxqbxRMamcVJyovFFxonJTxYnKGxWTylQxqbxR8YbKVHHTw1prXfKw1lqXPKy11iU//LKKSeWkYlL5ouJE5UTljYpJ5SaVqWKqOKm4qeKNikllqvii4m+qmFQmlaliUpkqJpWp4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "qr",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: qr
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: qr Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1054 [CONEXAO] 📍 Caso: QR - MOSTRANDO CARD DO QR
-app.js:1059 [CONEXAO] ✅ qrcodeCard.style.display = block
-app.js:1063 [CONEXAO] 🔄 Buscando QR Code para exibir...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": true,
-  "qr": "data:image/png;base64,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4kTlDZWp4ouHtda65GGttS55WGutS374j1WcVEwqb6hMFVPFScUbKicqX1S8oXJSMalMFV+onFS8ofKGyt9UMalMKl+oTBVTxYnKb3pYa61LHtZa65KHtda6xP7gP6TyRcWJyknFicpUMal8UTGpTBWTyhsVX6hMFZPKVHGi8kXFicobFW+onFScqLxRMalMFScqU8VvelhrrUse1lrrkoe11rrkh49U3qh4o+JfovJGxYnKVHFSMalMFZPKScUXFZPKVHFSMalMFb9JZao4qThRmSpOKiaVSeVEZao4UTmp+OJhrbUueVhrrUse1lrrEvuDD1SmiknljYpJ5aTiJpWpYlKZKiaVk4o3VN6oOFH5myomlZOKE5WTihOVk4ovVE4qJpU3Kr5QOan44mGttS55WGutSx7WWusS+4OLVKaKSeWNikllqphUTiomlZOKL1ROKiaVk4pJ5aTiDZWTiknli4pJZao4UZkqJpWTihOVqWJSmSpOVKaKSeWmir/pYa21LnlYa61LHtZa6xL7gw9UpooTlX9JxYnKGxWTyhcVb6hMFZPKb6o4UTmpmFROKt5QmSomlaliUvmiYlL5l1R88bDWWpc8rLXWJQ9rrXXJD79MZaqYVKaKN1R+U8WJyknFicpUMancVDGpTBVvqLxRMamcVEwqb6icqEwVN1VMKicVb6i8UTGp3PSw1lqXPKy11iUPa611yQ+XqUwVX6hMFScVJyqTylRxonKiclPFicpUMal8oTJVnKhMFZPKVHGicqIyVUwVN1W8oTJVTConKlPFScWkMqn8poe11rrkYa21LnlYa61LfvioYlKZVL6o+JtUTiomlZOKSeWmipOKSeWNii9UpoovKiaVE5WpYlK5qeJE5Y2KLyomld/0sNZalzystdYlD2utdYn9wUUqU8WJyk0Vk8obFScqJxWTylRxojJVTCpTxRsq/7KK36QyVbyhclJxovKbKt5QmSq+eFhrrUse1lrrkoe11rrE/uADlaniC5WpYlJ5o2JSmSomlaniDZU3KiaVqeJE5V9S8YbKScWkMlWcqEwV/yWVqWJSeaPiX/Kw1lqXPKy11iUPa611if3BL1I5qThRmSpOVKaKSWWqOFE5qfhNKicVk8pUMamcVEwqJxWTyhcVk8pUMamcVJyovFExqbxRMam8UXGi8kXFFw9rrXXJw1prXfKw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",
-  "status": "qr"
-}
-app.js:1152 [CONEXAO] - disponivel: true
-app.js:1153 [CONEXAO] - status: qr
-app.js:1154 [CONEXAO] - qr length: 6294
-app.js:1157 [CONEXAO] ✅ QR Code disponível! Mostrando na aba...
-app.js:1181 [CONEXAO] 🖼️ MOSTRANDO QR CODE NA ABA
-app.js:1182 [CONEXAO] QR Data URL length: 6294
-app.js:1192 [CONEXAO] ✅ QR Code inserido no qrcodeDisplay
-app.js:1198 [CONEXAO] ✅ qrcodeCard forçado para display: block
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
   "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: disconnected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1166 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [RECONECTAR] Verificação 1/45
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] Verificando status WhatsApp...
+ [RECONECTAR] Status atual: disconnected
+ [CONEXAO] Verificando status WhatsApp...
+ [RECONECTAR] Verificação 1/45
+ [CONEXAO] Status recebido (RAW): {
   "status": "disconnected",
-  "numero": null
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 94,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: disconnected
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1040 [CONEXAO] 📍 Caso: DISCONNECTED
-app.js:1047 [CONEXAO] ⏱️ Agendando verificações de QR Code...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:967 [CONEXAO] Status recebido (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Status recebido (RAW): {
   "status": "disconnected",
-  "numero": null
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 95,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: disconnected
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1040 [CONEXAO] 📍 Caso: DISCONNECTED
-app.js:1047 [CONEXAO] ⏱️ Agendando verificações de QR Code...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "disconnected",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: disconnected
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1040 [CONEXAO] 📍 Caso: DISCONNECTED
-app.js:1047 [CONEXAO] ⏱️ Agendando verificações de QR Code...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "disconnected",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: disconnected
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1040 [CONEXAO] 📍 Caso: DISCONNECTED
-app.js:1047 [CONEXAO] ⏱️ Agendando verificações de QR Code...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "disconnected",
-  "numero": null
-}
-app.js:968 [CONEXAO] Status: disconnected
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1040 [CONEXAO] 📍 Caso: DISCONNECTED
-app.js:1047 [CONEXAO] ⏱️ Agendando verificações de QR Code...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
   "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: disconnected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1166 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
   "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: disconnected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1166 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": false,
-  "qr": null,
-  "status": "disconnected"
-}
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: disconnected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1166 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
-  "disponivel": false,
-  "qr": null,
-  "status": "disconnected"
-}
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: disconnected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1166 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
-app.js:967 [CONEXAO] Status recebido (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] Status recebido (RAW): {
   "status": "disconnected",
-  "numero": null
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 95,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: disconnected
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1040 [CONEXAO] 📍 Caso: DISCONNECTED
-app.js:1047 [CONEXAO] ⏱️ Agendando verificações de QR Code...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
   "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: disconnected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1166 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [RECONECTAR] Verificação 2/45
+ [RECONECTAR] Status atual: disconnected
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] 📦 QR Code response (RAW): {
+  "disponivel": false,
+  "qr": null,
+  "status": "disconnected"
+}
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] Verificando status WhatsApp...
+ [RECONECTAR] Status atual: disconnected
+ [CONEXAO] Verificando status WhatsApp...
+ [RECONECTAR] Verificação 2/45
+ [CONEXAO] Status recebido (RAW): {
   "status": "disconnected",
-  "numero": null
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 96,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: disconnected
-app.js:969 [CONEXAO] Numero: null
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1040 [CONEXAO] 📍 Caso: DISCONNECTED
-app.js:1047 [CONEXAO] ⏱️ Agendando verificações de QR Code...
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1094 [CONEXAO] 🔒 Fechando modal do QR Code
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 97,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 97,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [RECONECTAR] Status atual: disconnected
+ [CONEXAO] Verificando status WhatsApp...
+ [RECONECTAR] Verificação 3/45
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 98,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [RECONECTAR] Verificação 3/45
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 98,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [RECONECTAR] Status atual: disconnected
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 99,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [RECONECTAR] Verificação 4/45
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [RECONECTAR] Verificação 4/45
+ [RECONECTAR] Status atual: disconnected
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 101,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [RECONECTAR] Status atual: disconnected
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 101,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [RECONECTAR] Verificação 5/45
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1463 [NAV] ═══════════════════════════════════════════
-app.js:1464 [NAV] 🧭 Navegando para página: numeros
-app.js:1465 [NAV] ═══════════════════════════════════════════
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 102,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [RECONECTAR] Status atual: disconnected
+ [CONEXAO] Verificando status WhatsApp...
+ [RECONECTAR] Verificação 5/45
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 102,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+ [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+ [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 103,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] Status: disconnected
+ [CONEXAO] Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Elementos encontrados: 
+ [CONEXAO] 📍 Caso: DISCONNECTED
+ [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+ [CONEXAO] ═══════════════════════════════════════════
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [RECONECTAR] Verificação 6/45
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] Verificando status WhatsApp...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+ [RECONECTAR] Verificação 6/45
+ [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+ [CONEXAO] - disponivel: false
+ [CONEXAO] - status: disconnected
+ [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:1352 [RECONECTAR] Status atual: disconnected
+app.js:962 [CONEXAO] Verificando status WhatsApp...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:974 [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 105,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+app.js:975 [CONEXAO] Status: disconnected
+app.js:976 [CONEXAO] Numero: null
+app.js:996 [CONEXAO] ═══════════════════════════════════════════
+app.js:997 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+app.js:998 [CONEXAO] ═══════════════════════════════════════════
+app.js:1008 [CONEXAO] 🔍 Elementos encontrados: Object
+app.js:1047 [CONEXAO] 📍 Caso: DISCONNECTED
+app.js:1055 [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1176 [CONEXAO] ═══════════════════════════════════════════
+app.js:1177 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+app.js:1178 [CONEXAO] ═══════════════════════════════════════════
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:974 [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 105,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
+}
+app.js:975 [CONEXAO] Status: disconnected
+app.js:976 [CONEXAO] Numero: null
+app.js:996 [CONEXAO] ═══════════════════════════════════════════
+app.js:997 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+app.js:998 [CONEXAO] ═══════════════════════════════════════════
+app.js:1008 [CONEXAO] 🔍 Elementos encontrados: Object
+app.js:1047 [CONEXAO] 📍 Caso: DISCONNECTED
+app.js:1055 [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1176 [CONEXAO] ═══════════════════════════════════════════
+app.js:1177 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+app.js:1178 [CONEXAO] ═══════════════════════════════════════════
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1346 [RECONECTAR] Verificação 7/45
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
-}
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1139 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:1352 [RECONECTAR] Status atual: disconnected
+app.js:962 [CONEXAO] Verificando status WhatsApp...
+app.js:962 [CONEXAO] Verificando status WhatsApp...
+app.js:962 [CONEXAO] Verificando status WhatsApp...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:1151 [CONEXAO] 📦 QR Code response (RAW): {
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:974 [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 106,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
+}
+app.js:975 [CONEXAO] Status: disconnected
+app.js:976 [CONEXAO] Numero: null
+app.js:996 [CONEXAO] ═══════════════════════════════════════════
+app.js:997 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+app.js:998 [CONEXAO] ═══════════════════════════════════════════
+app.js:1008 [CONEXAO] 🔍 Elementos encontrados: Object
+app.js:1047 [CONEXAO] 📍 Caso: DISCONNECTED
+app.js:1055 [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1176 [CONEXAO] ═══════════════════════════════════════════
+app.js:1177 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+app.js:1178 [CONEXAO] ═══════════════════════════════════════════
+app.js:1346 [RECONECTAR] Verificação 7/45
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
   "disponivel": false,
   "qr": null,
-  "status": "connected"
+  "status": "disconnected"
 }
-app.js:1152 [CONEXAO] - disponivel: false
-app.js:1153 [CONEXAO] - status: connected
-app.js:1154 [CONEXAO] - qr length: 0
-app.js:1160 [CONEXAO] ✅ Já conectado! Atualizando status...
-app.js:955 [CONEXAO] Verificando status WhatsApp...
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:1352 [RECONECTAR] Status atual: disconnected
+app.js:962 [CONEXAO] Verificando status WhatsApp...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
+  "disponivel": false,
+  "qr": null,
+  "status": "disconnected"
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-app.js:967 [CONEXAO] Status recebido (RAW): {
-  "status": "connected",
-  "numero": "557599878260"
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:974 [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 107,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
 }
-app.js:968 [CONEXAO] Status: connected
-app.js:969 [CONEXAO] Numero: 557599878260
-app.js:989 [CONEXAO] ═══════════════════════════════════════════
-app.js:990 [CONEXAO] 🎨 ATUALIZANDO UI - Status: connected Numero: 557599878260
-app.js:991 [CONEXAO] ═══════════════════════════════════════════
-app.js:1001 [CONEXAO] 🔍 Elementos encontrados: Object
-app.js:1076 [CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO
-app.js:1081 [CONEXAO] ✅ conectadoCard.style.display = block
-app.js:1086 [CONEXAO] ✅ Número inserido: 557599878260
-app.js:1132 [CONEXAO] ═══════════════════════════════════════════
-app.js:1133 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
-app.js:1134 [CONEXAO] ═══════════════════════════════════════════
-/api/numeros/upload:1  Failed to load resource: the server responded with a status of 500 ()
-app.js:1463 [NAV] ═══════════════════════════════════════════
-app.js:1464 [NAV] 🧭 Navegando para página: media
-app.js:1465 [NAV] ═══════════════════════════════════════════
-app.js:1463 [NAV] ═══════════════════════════════════════════
-app.js:1464 [NAV] 🧭 Navegando para página: numeros
-app.js:1465 [NAV] ═══════════════════════════════════════════
-/api/numeros/upload:1  Failed to load resource: the server responded with a status of 500 ()
-/api/numeros/limpar:1  Failed to load resource: the server responded with a status of 404 ()
+app.js:975 [CONEXAO] Status: disconnected
+app.js:976 [CONEXAO] Numero: null
+app.js:996 [CONEXAO] ═══════════════════════════════════════════
+app.js:997 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+app.js:998 [CONEXAO] ═══════════════════════════════════════════
+app.js:1008 [CONEXAO] 🔍 Elementos encontrados: Object
+app.js:1047 [CONEXAO] 📍 Caso: DISCONNECTED
+app.js:1055 [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1176 [CONEXAO] ═══════════════════════════════════════════
+app.js:1177 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+app.js:1178 [CONEXAO] ═══════════════════════════════════════════
+app.js:1346 [RECONECTAR] Verificação 8/45
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
+  "disponivel": false,
+  "qr": null,
+  "status": "disconnected"
+}
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:1352 [RECONECTAR] Status atual: disconnected
+app.js:962 [CONEXAO] Verificando status WhatsApp...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:962 [CONEXAO] Verificando status WhatsApp...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
+  "disponivel": false,
+  "qr": null,
+  "status": "disconnected"
+}
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:974 [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 108,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
+}
+app.js:975 [CONEXAO] Status: disconnected
+app.js:976 [CONEXAO] Numero: null
+app.js:996 [CONEXAO] ═══════════════════════════════════════════
+app.js:997 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+app.js:998 [CONEXAO] ═══════════════════════════════════════════
+app.js:1008 [CONEXAO] 🔍 Elementos encontrados: {statusIcon: true, statusTitle: true, statusDesc: true, qrcodeCard: true, conectadoCard: true, …}
+app.js:1047 [CONEXAO] 📍 Caso: DISCONNECTED
+app.js:1055 [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1176 [CONEXAO] ═══════════════════════════════════════════
+app.js:1177 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+app.js:1178 [CONEXAO] ═══════════════════════════════════════════
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1346 [RECONECTAR] Verificação 8/45
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
+  "disponivel": false,
+  "qr": null,
+  "status": "disconnected"
+}
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:1352 [RECONECTAR] Status atual: disconnected
+app.js:962 [CONEXAO] Verificando status WhatsApp...
+app.js:1195 [CONEXAO] 📦 QR Code response (RAW): {
+  "disponivel": false,
+  "qr": null,
+  "status": "disconnected"
+}
+app.js:1196 [CONEXAO] - disponivel: false
+app.js:1197 [CONEXAO] - status: disconnected
+app.js:1198 [CONEXAO] - qr length: 0
+app.js:1210 [CONEXAO] ⏳ QR Code não disponível ainda (status: disconnected), tentando novamente em 5s...
+app.js:962 [CONEXAO] Verificando status WhatsApp...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:974 [CONEXAO] Status recebido (RAW): {
+  "status": "disconnected",
+  "numero": null,
+  "clienteExiste": true,
+  "uptime": 109,
+  "diagnostico": {
+    "mensagem": "Aguardando inicialização do WhatsApp...",
+    "acoes": [
+      "Aguardar até 120 segundos",
+      "Se não mudar, clicar em \"Reconectar\""
+    ]
+  }
+}
+app.js:975 [CONEXAO] Status: disconnected
+app.js:976 [CONEXAO] Numero: null
+app.js:996 [CONEXAO] ═══════════════════════════════════════════
+app.js:997 [CONEXAO] 🎨 ATUALIZANDO UI - Status: disconnected Numero: null
+app.js:998 [CONEXAO] ═══════════════════════════════════════════
+app.js:1008 [CONEXAO] 🔍 Elementos encontrados: {statusIcon: true, statusTitle: true, statusDesc: true, qrcodeCard: true, conectadoCard: true, …}
+app.js:1047 [CONEXAO] 📍 Caso: DISCONNECTED
+app.js:1055 [CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...
+app.js:1183 [CONEXAO] 🔍 Buscando QR Code via /api/whatsapp/qr...
+app.js:1176 [CONEXAO] ═══════════════════════════════════════════
+app.js:1177 [CONEXAO] ✅ FIM DA ATUALIZAÇÃO DA UI
+app.js:1178 [CONEXAO] ═══════════════════════════════════════════

@@ -1041,11 +1041,26 @@ function atualizarUIStatus(status, numero) {
       console.log('[CONEXAO] 📍 Caso: DISCONNECTED');
       if (statusDot) statusDot.classList.add('disconnected');
       statusTitle.textContent = '🔄 Inicializando WhatsApp...';
-      statusDesc.textContent = 'Aguarde, gerando QR Code para conectar...';
-      addConnectionLog('info', 'WhatsApp inicializando - gerando QR Code...');
+      statusDesc.textContent = 'Preparando conexão...';
+      addConnectionLog('info', 'WhatsApp inicializando...');
       
-      // Verifica QR Code apenas UMA VEZ ao entrar em disconnected
-      setTimeout(verificarQRCode, 2000);
+      // Mostra formulário para solicitar pairing code
+      setTimeout(() => {
+        if (state.currentPage === 'conexao') {
+          mostrarFormularioPairing();
+        }
+      }, 2000);
+      break;
+      
+    case 'pairing':
+      console.log('[CONEXAO] 📍 Caso: PAIRING - MOSTRANDO CÓDIGO');
+      if (statusDot) statusDot.classList.add('qr');
+      statusTitle.textContent = '🔑 Código Disponível';
+      statusDesc.textContent = 'Digite o código no seu WhatsApp';
+      addConnectionLog('info', '🔑 Código gerado - aguardando entrada no WhatsApp');
+      
+      // Verifica pairing code
+      verificarPairingCode();
       break;
       
     case 'qr':
@@ -1544,3 +1559,170 @@ navegarPara = function(page) {
     }
   }
 };
+
+
+// ═══════════════════════════════════════════════════════════
+// ⚡ PAIRING CODE (Baileys) - NOVO MÉTODO DE CONEXÃO
+// ═══════════════════════════════════════════════════════════
+
+async function verificarPairingCode() {
+  try {
+    console.log('[PAIRING] 🔍 Buscando pairing code...');
+    const res = await fetch('/api/whatsapp/pairing-code');
+    
+    if (!res.ok) {
+      console.error('[PAIRING] ❌ Erro HTTP:', res.status);
+      return;
+    }
+    
+    const data = await res.json();
+    console.log('[PAIRING] 📦 Response:', data);
+    
+    if (data.disponivel && data.code) {
+      console.log('[PAIRING] ✅ Pairing code disponível:', data.code);
+      mostrarPairingCode(data.code);
+    } else if (data.status === 'disconnected') {
+      console.log('[PAIRING] ⏳ Ainda desconectado - mostrando formulário');
+      mostrarFormularioPairing();
+    }
+    
+  } catch (err) {
+    console.error('[PAIRING] ❌ Erro:', err);
+  }
+}
+
+function mostrarPairingCode(code) {
+  console.log('[PAIRING] 🖼️ MOSTRANDO PAIRING CODE:', code);
+  
+  const pairingCodeDisplay = document.getElementById('pairingCodeDisplay');
+  const pairingCodeCard = document.getElementById('pairingCodeCard');
+  const pairingRequestCard = document.getElementById('pairingRequestCard');
+  
+  if (!pairingCodeDisplay || !pairingCodeCard) {
+    console.error('[PAIRING] ❌ Elementos não encontrados!');
+    return;
+  }
+  
+  // Formata o código (adiciona hífen no meio: 1234-5678)
+  const formatted = code.length === 8 
+    ? `${code.substring(0, 4)}-${code.substring(4)}` 
+    : code;
+  
+  pairingCodeDisplay.innerHTML = `<div class="pairing-code">${formatted}</div>`;
+  
+  // Mostra card de pairing code e esconde os outros
+  pairingCodeCard.style.display = 'block';
+  if (pairingRequestCard) pairingRequestCard.style.display = 'none';
+  
+  const qrcodeCard = document.getElementById('qrcodeCard');
+  if (qrcodeCard) qrcodeCard.style.display = 'none';
+  
+  addConnectionLog('success', `✅ Código gerado: ${formatted}`);
+  console.log('[PAIRING] ✅ Pairing code exibido');
+}
+
+function mostrarFormularioPairing() {
+  console.log('[PAIRING] 📝 Mostrando formulário de requisição');
+  
+  const pairingRequestCard = document.getElementById('pairingRequestCard');
+  const pairingCodeCard = document.getElementById('pairingCodeCard');
+  const qrcodeCard = document.getElementById('qrcodeCard');
+  
+  if (pairingRequestCard) {
+    pairingRequestCard.style.display = 'block';
+  }
+  
+  if (pairingCodeCard) {
+    pairingCodeCard.style.display = 'none';
+  }
+  
+  if (qrcodeCard) {
+    qrcodeCard.style.display = 'none';
+  }
+  
+  addConnectionLog('info', '📱 Digite seu número para gerar código de conexão');
+}
+
+async function solicitarPairingCode() {
+  try {
+    const phoneInput = document.getElementById('pairingPhoneNumber');
+    const phoneNumber = phoneInput.value.trim();
+    
+    if (!phoneNumber) {
+      alert('⚠️ Digite seu número de telefone');
+      return;
+    }
+    
+    // Validação básica
+    if (phoneNumber.length < 10) {
+      alert('⚠️ Número inválido. Use o formato: 5511999887766');
+      return;
+    }
+    
+    console.log('[PAIRING] 📞 Solicitando pairing code para:', phoneNumber);
+    addConnectionLog('info', `📞 Gerando código para ${phoneNumber}...`);
+    
+    const res = await fetch('/api/whatsapp/request-pairing', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phoneNumber })
+    });
+    
+    const data = await res.json();
+    console.log('[PAIRING] Response:', data);
+    
+    if (data.ok) {
+      addConnectionLog('success', data.mensagem);
+      
+      // Aguarda 3 segundos e verifica o código
+      setTimeout(() => {
+        verificarPairingCode();
+        
+        // Continua verificando a cada 2 segundos
+        const intervalId = setInterval(() => {
+          if (state.currentPage === 'conexao') {
+            verificarPairingCode();
+          } else {
+            clearInterval(intervalId);
+          }
+        }, 2000);
+        
+      }, 3000);
+      
+    } else {
+      addConnectionLog('error', `❌ ${data.erro}`);
+      alert(`❌ Erro: ${data.erro}`);
+    }
+    
+  } catch (err) {
+    console.error('[PAIRING] ❌ Erro:', err);
+    addConnectionLog('error', `❌ Erro: ${err.message}`);
+    alert(`❌ Erro ao solicitar código: ${err.message}`);
+  }
+}
+
+// Event Listeners para Pairing Code
+document.addEventListener('DOMContentLoaded', () => {
+  const btnSolicitarPairing = document.getElementById('btnSolicitarPairing');
+  const btnGerarNovoPairing = document.getElementById('btnGerarNovoCodeing');
+  
+  if (btnSolicitarPairing) {
+    btnSolicitarPairing.addEventListener('click', solicitarPairingCode);
+  }
+  
+  if (btnGerarNovoPairing) {
+    btnGerarNovoPairing.addEventListener('click', () => {
+      reconectarWhatsApp();
+    });
+  }
+  
+  // Enter no input de telefone
+  const phoneInput = document.getElementById('pairingPhoneNumber');
+  if (phoneInput) {
+    phoneInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        solicitarPairingCode();
+      }
+    });
+  }
+});

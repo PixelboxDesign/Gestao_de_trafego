@@ -1,0 +1,8 @@
+[phases.setup]
+nixPkgs = ["...", "chromium"]
+
+[phases.install]
+cmds = ["npm install", "node install-chrome.js"]
+
+[start]
+cmd = "npm start"

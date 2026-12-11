@@ -980,3 +980,104 @@ h3 {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
+
+
+/* ═══ Pairing Code Styles ═══ */
+.pairing-container {
+  text-align: center;
+  padding: 20px;
+}
+
+.pairing-header h3 {
+  color: #2c3e50;
+  margin-bottom: 10px;
+}
+
+.pairing-header p {
+  color: #7f8c8d;
+  margin-bottom: 30px;
+}
+
+.pairing-code-display {
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 15px;
+  padding: 40px;
+  margin: 20px 0;
+  box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+}
+
+.pairing-code {
+  font-size: 48px;
+  font-weight: 800;
+  color: white;
+  letter-spacing: 8px;
+  font-family: 'Courier New', monospace;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.pairing-loading {
+  text-align: center;
+  color: white;
+}
+
+.pairing-loading .spinner {
+  border-color: rgba(255,255,255,0.3);
+  border-top-color: white;
+  margin: 0 auto 15px;
+}
+
+.pairing-loading p {
+  color: white;
+  font-weight: 500;
+}
+
+.pairing-instructions {
+  text-align: left;
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+
+.pairing-instructions h4 {
+  color: #2c3e50;
+  margin-bottom: 15px;
+}
+
+.pairing-instructions ol {
+  padding-left: 25px;
+  line-height: 1.8;
+}
+
+.pairing-instructions ol li {
+  margin-bottom: 8px;
+  color: #555;
+}
+
+.pairing-request {
+  padding: 20px;
+}
+
+.pairing-request h3 {
+  color: #2c3e50;
+  margin-bottom: 10px;
+}
+
+.pairing-request p {
+  color: #7f8c8d;
+  margin-bottom: 20px;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}

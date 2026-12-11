@@ -107,6 +107,68 @@
         </div>
       </div>
 
+      <!-- NOVO: Pairing Code (Código de 8 dígitos) -->
+      <div class="card mt-20" id="pairingCodeCard" style="display: none;">
+        <div class="pairing-container">
+          <div class="pairing-header">
+            <h3>🔑 Código de Conexão</h3>
+            <p>Digite este código no seu WhatsApp</p>
+          </div>
+          
+          <div class="pairing-code-display" id="pairingCodeDisplay">
+            <div class="pairing-loading">
+              <div class="spinner"></div>
+              <p>Gerando código...</p>
+            </div>
+          </div>
+          
+          <div class="pairing-instructions">
+            <h4>📋 Como conectar:</h4>
+            <ol>
+              <li>Abra o <strong>WhatsApp</strong> no seu celular</li>
+              <li>Toque em <strong>Mais opções</strong> (⋮) ou <strong>Configurações</strong></li>
+              <li>Toque em <strong>Aparelhos conectados</strong></li>
+              <li>Toque em <strong>Conectar com número de telefone</strong></li>
+              <li>Digite o código de <strong>8 dígitos</strong> acima</li>
+            </ol>
+          </div>
+          
+          <div class="mt-20">
+            <button class="btn btn-secondary" id="btnGerarNovoCodeing">
+              🔄 Gerar Novo Código
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formulário para Solicitar Pairing Code -->
+      <div class="card mt-20" id="pairingRequestCard" style="display: none;">
+        <div class="pairing-request">
+          <h3>📱 Conectar com Código</h3>
+          <p>Digite seu número de telefone para gerar um código de conexão</p>
+          
+          <div class="form-group mt-20">
+            <label>Número do WhatsApp (com código do país)</label>
+            <input 
+              type="tel" 
+              id="pairingPhoneNumber" 
+              class="input" 
+              placeholder="Ex: 5511999887766"
+              maxlength="15"
+            >
+            <small style="color: #666; display: block; margin-top: 5px;">
+              Formato: código país + DDD + número (sem espaços ou símbolos)
+            </small>
+          </div>
+          
+          <div class="mt-20">
+            <button class="btn btn-primary btn-lg" id="btnSolicitarPairing">
+              🔑 Gerar Código de Conexão
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- WhatsApp Conectado -->
       <div class="card mt-20" id="whatsappConectadoCard" style="display: none;">
         <div class="whatsapp-connected">

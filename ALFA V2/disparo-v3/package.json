@@ -5,8 +5,9 @@
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js"
+    "start": "node server-baileys.js",
+    "start:webjs": "node server.js",
+    "dev": "nodemon server-baileys.js"
   },
   "keywords": [
     "whatsapp",
