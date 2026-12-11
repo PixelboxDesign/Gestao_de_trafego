@@ -11,9 +11,19 @@ const qrcode = require('qrcode');
 const multer = require('multer');
 const { parse } = require('csv-parse/sync');
 const cron = require('node-cron');
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// ─── Configuração Cloudinary ─────────────────────────────────────────────────
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'seu-cloud-name',
+  api_key: process.env.CLOUDINARY_API_KEY || 'sua-api-key',
+  api_secret: process.env.CLOUDINARY_API_SECRET || 'sua-api-secret'
+});
 
 // ─── Configuração Puppeteer para WhatsApp Web.js ─────────────────────────────
 
@@ -749,18 +759,12 @@ iniciar().catch(err => {
 });
 
 
-// ─── Configuração de Upload (Multer) ─────────────────────────────────────────
+// ─── Configuração de Upload (Multer + Cloudinary) ───────────────────────────
 
-// Garantir que as pastas existem
-const uploadsDir = path.join(__dirname, 'uploads');
-const mediaDir = path.join(__dirname, 'media');
-
-fs.mkdir(uploadsDir, { recursive: true }).catch(console.error);
-fs.mkdir(mediaDir, { recursive: true }).catch(console.error);
-
-const storage = multer.diskStorage({
+// Storage para CSV/JSON (local temporário)
+const localStorage = multer.diskStorage({
   destination: (req, file, cb) => {
-    // Garantir que a pasta uploads existe antes de salvar
+    const uploadsDir = path.join(__dirname, 'uploads');
     fs.mkdir(uploadsDir, { recursive: true })
       .then(() => cb(null, uploadsDir))
       .catch(err => cb(err));
@@ -770,23 +774,43 @@ const storage = multer.diskStorage({
   }
 });
 
-const upload = multer({
-  storage,
-  limits: { fileSize: 16 * 1024 * 1024 }, // 16MB (para vídeos)
+// Storage para Mídia (Cloudinary)
+const cloudinaryStorage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: 'whatsapp-disparo',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'mov', 'avi', 'webm'],
+    resource_type: 'auto', // Detecta automaticamente se é imagem ou vídeo
+    public_id: (req, file) => `media-${Date.now()}-${file.originalname.split('.')[0]}`
+  }
+});
+
+// Upload para CSV/JSON
+const uploadLocal = multer({
+  storage: localStorage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB para CSV/JSON
   fileFilter: (req, file, cb) => {
-    const allowedTypes = [
-      'image/',           // Imagens (jpg, png, webp, etc)
-      'video/',           // Vídeos (mp4, mov, avi, etc)
-      'text/csv',         // CSV
-      'application/json'  // JSON
-    ];
-    
-    const isAllowed = allowedTypes.some(type => file.mimetype.startsWith(type) || file.mimetype === type);
+    const allowedTypes = ['text/csv', 'application/json'];
+    if (allowedTypes.includes(file.mimetype) || file.mimetype === 'text/plain') {
+      cb(null, true);
+    } else {
+      cb(new Error('Formato não permitido. Use CSV ou JSON.'));
+    }
+  }
+});
+
+// Upload para Mídia (Cloudinary)
+const uploadMedia = multer({
+  storage: cloudinaryStorage,
+  limits: { fileSize: 16 * 1024 * 1024 }, // 16MB
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['image/', 'video/'];
+    const isAllowed = allowedTypes.some(type => file.mimetype.startsWith(type));
     
     if (isAllowed) {
       cb(null, true);
     } else {
-      cb(new Error('Formato não permitido. Use imagens, vídeos, CSV ou JSON.'));
+      cb(new Error('Formato não permitido. Use imagens ou vídeos.'));
     }
   }
 });
@@ -803,7 +827,7 @@ app.get('/api/numeros', async (req, res) => {
   }
 });
 
-app.post('/api/numeros/upload', upload.single('csv'), async (req, res) => {
+app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ ok: false, erro: 'Nenhum arquivo enviado' });
@@ -884,51 +908,53 @@ app.delete('/api/numeros/limpar', async (req, res) => {
 
 app.get('/api/media', async (req, res) => {
   try {
-    const arquivos = await fs.readdir('./media');
-    const imagens = arquivos.filter(f => /\.(jpg|jpeg|png|webp|gif)$/i.test(f));
-    const videos = arquivos.filter(f => /\.(mp4|mov|avi|webm|mkv)$/i.test(f));
-    res.json({ imagens, videos, total: imagens.length + videos.length });
+    // Ler mídia do Cloudinary (armazenada em data/media.json)
+    const mediaData = await lerJSON('./data/media.json') || [];
+    
+    const imagens = mediaData.filter(m => m.resource_type === 'image');
+    const videos = mediaData.filter(m => m.resource_type === 'video');
+    
+    res.json({ 
+      imagens: imagens.map(m => ({ nome: m.public_id, url: m.url })),
+      videos: videos.map(m => ({ nome: m.public_id, url: m.url })),
+      total: mediaData.length 
+    });
   } catch (err) {
     res.status(500).json({ erro: err.message });
   }
 });
 
-app.post('/api/media/upload', upload.array('imagens', 10), async (req, res) => {
+app.post('/api/media/upload', uploadMedia.array('imagens', 10), async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ ok: false, erro: 'Nenhuma mídia enviada' });
     }
     
-    // Garantir que a pasta media existe
-    await fs.mkdir(mediaDir, { recursive: true });
+    // Arquivos já foram enviados para Cloudinary pelo multer
+    // Vamos salvar as URLs em um arquivo JSON
+    const mediaData = req.files.map(file => ({
+      url: file.path, // URL do Cloudinary
+      public_id: file.filename, // ID do Cloudinary
+      format: file.format,
+      resource_type: file.resource_type, // 'image' ou 'video'
+      size: file.bytes,
+      uploaded_at: new Date().toISOString()
+    }));
     
-    // Limpar pasta media (substituir arquivos antigos)
-    const antigasFiles = await fs.readdir(mediaDir).catch(() => []);
-    for (const f of antigasFiles) {
-      await fs.unlink(path.join(mediaDir, f)).catch(() => {});
-    }
+    // Salvar URLs no arquivo data/media.json
+    await salvarJSON('./data/media.json', mediaData);
     
-    // Mover novos arquivos
-    let imagensCount = 0;
-    let videosCount = 0;
+    const imagensCount = mediaData.filter(m => m.resource_type === 'image').length;
+    const videosCount = mediaData.filter(m => m.resource_type === 'video').length;
     
-    for (let i = 0; i < req.files.length; i++) {
-      const file = req.files[i];
-      const ext = file.originalname.split('.').pop().toLowerCase();
-      
-      // Determina se é imagem ou vídeo
-      const isVideo = ['mp4', 'mov', 'avi', 'webm', 'mkv'].includes(ext);
-      const prefix = isVideo ? 'video' : 'img';
-      const counter = isVideo ? ++videosCount : ++imagensCount;
-      
-      const novoNome = `${prefix}-${counter}.${ext}`;
-      const destino = path.join(mediaDir, novoNome);
-      
-      await fs.rename(file.path, destino);
-    }
-    
-    log('success', `${imagensCount} imagens e ${videosCount} vídeos enviados`);
-    res.json({ ok: true, imagens: imagensCount, videos: videosCount, total: req.files.length });
+    log('success', `${imagensCount} imagens e ${videosCount} vídeos enviados para Cloudinary`);
+    res.json({ 
+      ok: true, 
+      imagens: imagensCount, 
+      videos: videosCount, 
+      total: req.files.length,
+      urls: mediaData.map(m => m.url)
+    });
     
   } catch (err) {
     log('error', `Erro ao processar mídia: ${err.message}`);
@@ -937,18 +963,24 @@ app.post('/api/media/upload', upload.array('imagens', 10), async (req, res) => {
   }
 });
 
-app.delete('/api/media/:nome', async (req, res) => {
+app.delete('/api/media/:public_id', async (req, res) => {
   try {
-    await fs.unlink(`./media/${req.params.nome}`);
-    log('info', `Imagem ${req.params.nome} excluída`);
+    const public_id = req.params.public_id;
+    
+    // Deletar do Cloudinary
+    await cloudinary.uploader.destroy(public_id);
+    
+    // Atualizar data/media.json
+    const mediaData = await lerJSON('./data/media.json') || [];
+    const novaMedia = mediaData.filter(m => m.public_id !== public_id);
+    await salvarJSON('./data/media.json', novaMedia);
+    
+    log('info', `Mídia ${public_id} excluída do Cloudinary`);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
-
-// Servir imagens da pasta media
-app.use('/media', express.static('media'));
 
 // ─── Rotas de Config/Disparo ─────────────────────────────────────────────────
 
