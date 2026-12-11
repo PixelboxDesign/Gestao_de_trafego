@@ -213,5 +213,9 @@ app.get('/api/logs', (req, res) => {
 // Inicia servidor
 app.listen(PORT, () => {
   console.log(`🚀 Servidor rodando na porta ${PORT}`);
-  setTimeout(() => iniciarWhatsApp(), 2000);
+  console.log('📱 WhatsApp será inicializado quando você solicitar pairing code');
+  console.log('👉 Acesse a aba Conexão e digite seu número');
+  
+  // NÃO inicia automaticamente - aguarda usuário solicitar pairing code
+  // setTimeout(() => iniciarWhatsApp(), 2000);
 });
