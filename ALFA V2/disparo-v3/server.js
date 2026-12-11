@@ -370,15 +370,62 @@ async function iniciarWhatsApp() {
   console.log('');
   
   // NÃO usa timeout - deixa o WhatsApp Web.js tentar até conseguir
-  state.whatsapp.client.initialize().catch(err => {
-    console.error('\n❌ [WHATSAPP] ERRO NO CLIENT.INITIALIZE()');
-    console.error('[WHATSAPP] Mensagem:', err.message);
-    log('error', `Erro ao conectar: ${err.message}`);
-    state.whatsapp.status = 'error';
-  });
+  state.whatsapp.client.initialize()
+    .then(() => {
+      console.log('\n╔═══════════════════════════════════════════════════════════════════╗');
+      console.log('║   ✅ CLIENT.INITIALIZE() RESOLVEU COM SUCESSO                    ║');
+      console.log('╚═══════════════════════════════════════════════════════════════════╝');
+      console.log('[WHATSAPP] ⏰ Timestamp conclusão:', new Date().toISOString());
+      console.log('[WHATSAPP] 📊 Status atual:', state.whatsapp.status);
+      console.log('[WHATSAPP] 📱 Número:', state.whatsapp.numero || 'Aguardando evento ready');
+      console.log('[WHATSAPP] 🔑 QR disponível?', !!state.whatsapp.qr);
+      
+      if (state.whatsapp.status === 'connected') {
+        log('success', '✅ WhatsApp conectado e operacional!');
+      } else if (state.whatsapp.status === 'qr') {
+        log('info', '📱 Aguardando escaneamento do QR Code');
+      }
+    })
+    .catch(err => {
+      console.error('\n❌ [WHATSAPP] ERRO NO CLIENT.INITIALIZE()');
+      console.error('[WHATSAPP] Mensagem:', err.message);
+      console.error('[WHATSAPP] Stack:', err.stack);
+      log('error', `Erro ao conectar: ${err.message}`);
+      state.whatsapp.status = 'error';
+    });
+  
+  // ═══ TIMEOUT DE SEGURANÇA ═══
+  // Se após 120 segundos ainda estiver em "disconnected", marca como error
+  setTimeout(() => {
+    if (state.whatsapp.status === 'disconnected') {
+      console.log('\n╔═══════════════════════════════════════════════════════════════════╗');
+      console.log('║   ⚠️  TIMEOUT: 120s EM DISCONNECTED                              ║');
+      console.log('╚═══════════════════════════════════════════════════════════════════╝');
+      console.log('[WHATSAPP] ⏱️ O WhatsApp travou na inicialização após 120 segundos');
+      console.log('[WHATSAPP] Status atual:', state.whatsapp.status);
+      console.log('[WHATSAPP] Cliente existe?', !!state.whatsapp.client);
+      console.log('[WHATSAPP] QR disponível?', !!state.whatsapp.qr);
+      console.log('[WHATSAPP] ');
+      console.log('[WHATSAPP] 🔍 POSSÍVEIS CAUSAS:');
+      console.log('[WHATSAPP]   1. Sessão corrompida (tente "Limpar Sessão")');
+      console.log('[WHATSAPP]   2. Chrome não conseguiu inicializar (verifique logs do Puppeteer acima)');
+      console.log('[WHATSAPP]   3. Memória insuficiente no Render (considere upgrade)');
+      console.log('[WHATSAPP]   4. WhatsApp Web.js não emitiu evento "qr" ou "loading_screen"');
+      console.log('[WHATSAPP] ');
+      console.log('[WHATSAPP] 💡 AÇÕES RECOMENDADAS:');
+      console.log('[WHATSAPP]   - Na interface, clique em "Limpar Sessão"');
+      console.log('[WHATSAPP]   - Reinicie o serviço no Render (Manual Deploy > Clear build cache)');
+      console.log('[WHATSAPP]   - Verifique se há erros do Puppeteer nos logs acima');
+      log('error', '⏱️ Timeout: WhatsApp travou em "disconnected" após 120s. Clique em "Limpar Sessão" e reinicie.');
+      state.whatsapp.status = 'error';
+    } else {
+      console.log('\n[WHATSAPP] ✅ Timeout check: Status mudou para "' + state.whatsapp.status + '" - inicialização em progresso');
+    }
+  }, 120000); // 120 segundos
   
   console.log('\n╔═══════════════════════════════════════════════════════════════════╗');
   console.log('║   FIM DA INICIALIZAÇÃO DO WHATSAPP WEB.JS                        ║');
+  console.log('║   ⏱️ Timeout de segurança ativado (120 segundos)                 ║');
   console.log('╚═══════════════════════════════════════════════════════════════════╝\n');
 }
 
@@ -483,11 +530,29 @@ app.get('/api/status', async (req, res) => {
 // ─── Rotas WhatsApp ──────────────────────────────────────────────────────────
 
 app.get('/api/whatsapp/status', (req, res) => {
-  console.log(`📡 [API] GET /api/whatsapp/status - Status atual: ${state.whatsapp.status}, Numero: ${state.whatsapp.numero}`);
-  res.json({
+  console.log(`📡 [API] GET /api/whatsapp/status - Status atual: ${state.whatsapp.status}, Numero: ${state.whatsapp.numero}, Cliente: ${state.whatsapp.client ? 'existe' : 'null'}`);
+  
+  // Se estiver em 'disconnected' por muito tempo, adiciona informação de diagnóstico
+  const response = {
     status: state.whatsapp.status,
     numero: state.whatsapp.numero,
-  });
+  };
+  
+  // Adiciona informações extras se estiver em estado problemático
+  if (state.whatsapp.status === 'disconnected' || state.whatsapp.status === 'error') {
+    response.clienteExiste = !!state.whatsapp.client;
+    response.uptime = Math.floor(process.uptime());
+    response.diagnostico = {
+      mensagem: state.whatsapp.status === 'error' 
+        ? 'Erro na inicialização. Clique em "Limpar Sessão" e "Reconectar".'
+        : 'Aguardando inicialização do WhatsApp...',
+      acoes: state.whatsapp.status === 'error'
+        ? ['Limpar Sessão', 'Reconectar', 'Verificar logs do servidor']
+        : ['Aguardar até 120 segundos', 'Se não mudar, clicar em "Reconectar"']
+    };
+  }
+  
+  res.json(response);
 });
 
 app.get('/api/whatsapp/qr', (req, res) => {
