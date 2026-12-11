@@ -1050,9 +1050,11 @@ function atualizarUIStatus(status, numero) {
       statusDesc.textContent = 'Aguarde, gerando QR Code para conectar...';
       addConnectionLog('info', 'WhatsApp inicializando - gerando QR Code...');
       
-      // Tenta buscar QR Code imediatamente e continua tentando
-      console.log('[CONEXAO] ⏱️ Agendando verificações de QR Code...');
-      setTimeout(verificarQRCode, 1000);
+      // NOVA LÓGICA: Tenta buscar QR Code mesmo em disconnected
+      // Isso resolve o problema quando WhatsApp desiste após 5 retries mas o QR ainda existe
+      console.log('[CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...');
+      verificarQRCode();
+      setTimeout(verificarQRCode, 2000);
       setTimeout(verificarQRCode, 5000);
       setTimeout(verificarQRCode, 10000);
       break;
@@ -1075,8 +1077,22 @@ function atualizarUIStatus(status, numero) {
       console.log('[CONEXAO] 📍 Caso: CONNECTING');
       if (statusDot) statusDot.classList.add('connecting');
       statusTitle.textContent = '🔄 Conectando...';
-      statusDesc.textContent = 'Autenticando com WhatsApp Web';
-      addConnectionLog('info', 'Conectando ao WhatsApp...');
+      statusDesc.textContent = 'Autenticando com WhatsApp Web - Isso pode levar até 30 segundos';
+      
+      // ESCONDE o QR Code quando está conectando
+      console.log('[CONEXAO] 🚫 CONNECTING: Escondendo QR Code...');
+      qrcodeCard.style.display = 'none';
+      console.log('[CONEXAO] ✅ qrcodeCard.style.display =', qrcodeCard.style.display);
+      
+      addConnectionLog('info', '🔄 Conectando ao WhatsApp... (aguarde até 30s)');
+      
+      // TIMEOUT: Se ficar mais de 30 segundos em "connecting", força verificação
+      setTimeout(() => {
+        if (state.currentPage === 'conexao') {
+          console.log('[CONEXAO] ⏱️ Timeout de connecting - forçando verificação de status...');
+          verificarStatusWhatsApp();
+        }
+      }, 30000);
       break;
       
     case 'connected':

@@ -532,7 +532,22 @@ app.get('/api/status', async (req, res) => {
 app.get('/api/whatsapp/status', (req, res) => {
   console.log(`📡 [API] GET /api/whatsapp/status - Status atual: ${state.whatsapp.status}, Numero: ${state.whatsapp.numero}, Cliente: ${state.whatsapp.client ? 'existe' : 'null'}`);
   
-  // Se estiver em 'disconnected' por muito tempo, adiciona informação de diagnóstico
+  // CORREÇÃO: Se status é 'connecting' por mais de 20s, verifica se já conectou de verdade
+  if (state.whatsapp.status === 'connecting' && state.whatsapp.client) {
+    try {
+      // Tenta pegar info do cliente para verificar se realmente conectou
+      if (state.whatsapp.client.info && state.whatsapp.client.info.wid) {
+        console.log('📱 [API] Cliente em connecting MAS tem info! Atualizando para connected...');
+        state.whatsapp.status = 'connected';
+        state.whatsapp.numero = state.whatsapp.client.info.wid.user;
+        state.whatsapp.qr = null;
+        log('success', `✅ WhatsApp conectado! Número: ${state.whatsapp.numero}`);
+      }
+    } catch (err) {
+      console.log('⚠️ [API] Cliente ainda não tem info disponível:', err.message);
+    }
+  }
+  
   const response = {
     status: state.whatsapp.status,
     numero: state.whatsapp.numero,
