@@ -556,10 +556,22 @@ app.get('/api/whatsapp/status', (req, res) => {
 });
 
 app.get('/api/whatsapp/qr', (req, res) => {
-  if (state.whatsapp.status === 'qr' && state.whatsapp.qr) {
-    res.json({ disponivel: true, qr: state.whatsapp.qr });
+  // CORREÇÃO: Retorna QR se ele existir, independente do status
+  // Isso resolve o bug onde status vira 'disconnected' após 5 retries mas o QR ainda é válido
+  if (state.whatsapp.qr) {
+    console.log(`📱 [API] GET /api/whatsapp/qr - QR disponível! Status: ${state.whatsapp.status}`);
+    res.json({ 
+      disponivel: true, 
+      qr: state.whatsapp.qr,
+      status: state.whatsapp.status 
+    });
   } else {
-    res.json({ disponivel: false, qr: null, status: state.whatsapp.status });
+    console.log(`📱 [API] GET /api/whatsapp/qr - QR NÃO disponível. Status: ${state.whatsapp.status}`);
+    res.json({ 
+      disponivel: false, 
+      qr: null, 
+      status: state.whatsapp.status 
+    });
   }
 });
 
