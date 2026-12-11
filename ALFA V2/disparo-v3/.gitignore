@@ -9,11 +9,12 @@ package-lock.json
 sessao-whatsapp/
 auth_info/
 
-# Mídia (NÃO commitear - pode ter dados sensíveis)
-media/
+# Mídia - commitar arquivos padrão, mas ignorar uploads grandes
+# media/ - REMOVIDO para permitir commit de imagens de uso interno
 
-# Uploads temporários (NÃO commitear)
-uploads/
+# Uploads temporários (NÃO commitear - limpar após processar)
+uploads/*
+!uploads/.gitkeep
 
 # Puppeteer cache
 .cache/
