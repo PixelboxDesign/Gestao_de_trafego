@@ -1116,12 +1116,12 @@ function atualizarUIStatus(status, numero) {
       console.log('[CONEXAO] ✅ qrcodeCard.style.visibility =', qrcodeCard.style.visibility);
       
       // NOVO: Esconde o card do Pairing Code também
-      const pairingCodeCard = document.getElementById('pairingCodeCard');
-      if (pairingCodeCard) {
+      let pairingCardConnected = document.getElementById('pairingCodeCard');
+      if (pairingCardConnected) {
         console.log('[CONEXAO] 🚫 Escondendo pairingCodeCard...');
-        pairingCodeCard.style.display = 'none';
-        pairingCodeCard.style.visibility = 'hidden';
-        pairingCodeCard.removeAttribute('data-code'); // Remove código salvo
+        pairingCardConnected.style.display = 'none';
+        pairingCardConnected.style.visibility = 'hidden';
+        pairingCardConnected.removeAttribute('data-code'); // Remove código salvo
         console.log('[CONEXAO] ✅ pairingCodeCard escondido');
       }
       
