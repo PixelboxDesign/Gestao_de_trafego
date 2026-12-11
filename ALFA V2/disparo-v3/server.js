@@ -284,9 +284,12 @@ async function iniciarWhatsApp() {
     puppeteer: puppeteerConfig,
     webVersionCache: {
       type: 'remote',
-      remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
+      remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2410.1.html',
     },
     qrMaxRetries: 5, // Tenta gerar QR até 5 vezes
+    // Configurações adicionais para estabilidade
+    authTimeoutMs: 60000, // 60 segundos para autenticação
+    restartOnAuthFail: true, // Reinicia se falhar autenticação
   });
   console.log('[WHATSAPP] ✓ Cliente criado');
   console.log('');
@@ -318,7 +321,9 @@ async function iniciarWhatsApp() {
 
   state.whatsapp.client.on('authenticated', () => {
     console.log('\n✅ [WHATSAPP] ►►► EVENTO: AUTHENTICATED ◄◄◄');
-    log('success', 'Autenticado com sucesso!');
+    console.log('[WHATSAPP] Timestamp:', new Date().toISOString());
+    console.log('[WHATSAPP] QR foi escaneado com sucesso!');
+    log('success', 'Autenticado com sucesso! Carregando WhatsApp...');
     state.whatsapp.status = 'connecting';
     state.whatsapp.qr = null;
   });
@@ -354,6 +359,20 @@ async function iniciarWhatsApp() {
   state.whatsapp.client.on('remote_session_saved', () => {
     console.log('\n💾 [WHATSAPP] ►►► EVENTO: REMOTE_SESSION_SAVED ◄◄◄');
     log('info', 'Sessão salva');
+  });
+  
+  // Monitora mudanças de estado do WhatsApp
+  state.whatsapp.client.on('change_state', (state_code) => {
+    console.log('\n🔄 [WHATSAPP] ►►► EVENTO: CHANGE_STATE ◄◄◄');
+    console.log('[WHATSAPP] State code:', state_code);
+    // Estados: CONFLICT, CONNECTED, DEPRECATED_VERSION, OPENING, PAIRING, PROXYBLOCK, SMB_TOS_BLOCK, TIMEOUT, TOS_BLOCK, UNLAUNCHED, UNPAIRED, UNPAIRED_IDLE
+    if (state_code === 'CONFLICT') {
+      log('error', 'Sessão aberta em outro lugar!');
+    } else if (state_code === 'TIMEOUT') {
+      log('error', 'Timeout ao conectar - tente reconectar');
+    } else if (state_code === 'UNPAIRED') {
+      log('warning', 'WhatsApp desconectado - escaneie QR novamente');
+    }
   });
 
   // Captura erros não tratados do Puppeteer
