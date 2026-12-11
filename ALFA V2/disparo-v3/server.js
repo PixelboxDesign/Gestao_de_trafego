@@ -3,6 +3,9 @@
  * Node.js + Express + WhatsApp Web.js
  */
 
+// Carregar variáveis de ambiente
+require('dotenv').config();
+
 const express = require('express');
 const path = require('path');
 const fs = require('fs').promises;
