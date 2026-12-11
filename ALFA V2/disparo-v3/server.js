@@ -9,6 +9,7 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const fs = require('fs').promises;
+const fsSync = require('fs'); // Para operações síncronas como existsSync
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode');
 const multer = require('multer');
@@ -136,7 +137,7 @@ async function iniciarWhatsApp() {
     
     for (let i = 0; i < possiblePaths.length; i++) {
       const chromePath = possiblePaths[i];
-      const exists = fs.existsSync(chromePath);
+      const exists = fsSync.existsSync(chromePath);
       console.log(`[WHATSAPP] [${i + 1}/${possiblePaths.length}] ${chromePath}`);
       console.log(`[WHATSAPP]       Existe: ${exists ? '✅ SIM' : '❌ NÃO'}`);
       
@@ -155,7 +156,7 @@ async function iniciarWhatsApp() {
       try {
         executablePath = puppeteer.executablePath();
         console.log(`[WHATSAPP] ✅ Chrome do Puppeteer: ${executablePath}`);
-        console.log(`[WHATSAPP]    Existe: ${fs.existsSync(executablePath) ? 'SIM' : 'NÃO'}`);
+        console.log(`[WHATSAPP]    Existe: ${fsSync.existsSync(executablePath) ? 'SIM' : 'NÃO'}`);
       } catch (e) {
         console.error('[WHATSAPP] ❌ ERRO ao obter executablePath do Puppeteer:', e.message);
         log('error', 'Chrome não encontrado. Instale o Google Chrome no Windows.');
@@ -172,18 +173,18 @@ async function iniciarWhatsApp() {
     try {
       const chromeHeadlessDir = path.join(cacheDir, 'chrome-headless-shell');
       console.log('[WHATSAPP] chromeHeadlessDir:', chromeHeadlessDir);
-      console.log('[WHATSAPP] Existe?', fs.existsSync(chromeHeadlessDir) ? 'SIM' : 'NÃO');
+      console.log('[WHATSAPP] Existe?', fsSync.existsSync(chromeHeadlessDir) ? 'SIM' : 'NÃO');
       
-      if (fs.existsSync(chromeHeadlessDir)) {
-        const versions = fs.readdirSync(chromeHeadlessDir).filter(d => d.startsWith('linux-'));
+      if (fsSync.existsSync(chromeHeadlessDir)) {
+        const versions = fsSync.readdirSync(chromeHeadlessDir).filter(d => d.startsWith('linux-'));
         console.log('[WHATSAPP] Versões encontradas:', versions);
         
         if (versions.length > 0) {
           const chromeExec = path.join(chromeHeadlessDir, versions[0], 'chrome-headless-shell-linux64', 'chrome-headless-shell');
           console.log('[WHATSAPP] Caminho completo:', chromeExec);
-          console.log('[WHATSAPP] Arquivo existe?', fs.existsSync(chromeExec) ? 'SIM' : 'NÃO');
+          console.log('[WHATSAPP] Arquivo existe?', fsSync.existsSync(chromeExec) ? 'SIM' : 'NÃO');
           
-          if (fs.existsSync(chromeExec)) {
+          if (fsSync.existsSync(chromeExec)) {
             executablePath = chromeExec;
             log('info', `Usando Chrome Headless Shell: ${executablePath}`);
           } else {
@@ -260,7 +261,7 @@ async function iniciarWhatsApp() {
   
   // IMPORTANTE: Verifica se tem sessão salva
   const sessionPath = './.wwebjs_auth';
-  const hasSession = require('fs').existsSync(sessionPath);
+  const hasSession = fsSync.existsSync(sessionPath);
   
   console.log('[WHATSAPP] Sessão anterior existe?', hasSession);
   
@@ -409,12 +410,12 @@ app.get('/api/debug/whatsapp', (req, res) => {
   let chromeStatus = 'not_found';
   let chromePath = null;
   
-  if (fs.existsSync(chromeHeadlessDir)) {
+  if (fsSync.existsSync(chromeHeadlessDir)) {
     try {
-      const versions = fs.readdirSync(chromeHeadlessDir).filter(d => d.startsWith('linux-'));
+      const versions = fsSync.readdirSync(chromeHeadlessDir).filter(d => d.startsWith('linux-'));
       if (versions.length > 0) {
         chromePath = path.join(chromeHeadlessDir, versions[0], 'chrome-headless-shell-linux64', 'chrome-headless-shell');
-        chromeStatus = fs.existsSync(chromePath) ? 'found' : 'path_not_found';
+        chromeStatus = fsSync.existsSync(chromePath) ? 'found' : 'path_not_found';
       }
     } catch (e) {
       chromeStatus = 'error: ' + e.message;
@@ -442,7 +443,7 @@ app.get('/api/debug/whatsapp', (req, res) => {
       status: chromeStatus,
       path: chromePath,
       cacheDir: cacheDir,
-      exists: fs.existsSync(cacheDir),
+      exists: fsSync.existsSync(cacheDir),
     },
     logs: state.logs.slice(-10)
   });
@@ -534,7 +535,7 @@ app.post('/api/whatsapp/limpar-sessao', async (req, res) => {
     const sessionPath = './.wwebjs_auth';
     const fsp = require('fs').promises;
     
-    if (require('fs').existsSync(sessionPath)) {
+    if (fsSync.existsSync(sessionPath)) {
       console.log('[API-LIMPAR-SESSAO] Removendo pasta de sessão:', sessionPath);
       await fsp.rm(sessionPath, { recursive: true, force: true });
       console.log('[API-LIMPAR-SESSAO] ✓ Sessão removida com sucesso');
@@ -617,7 +618,7 @@ app.post('/api/whatsapp/reconectar', async (req, res) => {
         const sessionPath = './.wwebjs_auth';
         const fsp = require('fs').promises;
         
-        if (require('fs').existsSync(sessionPath)) {
+        if (fsSync.existsSync(sessionPath)) {
           console.log('[API-RECONECTAR] Pasta de sessão encontrada, removendo...');
           await fsp.rm(sessionPath, { recursive: true, force: true });
           console.log('[API-RECONECTAR] ✓ Sessão removida com sucesso');
