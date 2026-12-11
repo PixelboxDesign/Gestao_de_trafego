@@ -1050,13 +1050,8 @@ function atualizarUIStatus(status, numero) {
       statusDesc.textContent = 'Aguarde, gerando QR Code para conectar...';
       addConnectionLog('info', 'WhatsApp inicializando - gerando QR Code...');
       
-      // NOVA LÓGICA: Tenta buscar QR Code mesmo em disconnected
-      // Isso resolve o problema quando WhatsApp desiste após 5 retries mas o QR ainda existe
-      console.log('[CONEXAO] ⏱️ Verificando se QR Code existe (pode estar em disconnected mas com QR disponível)...');
-      verificarQRCode();
+      // Verifica QR Code apenas UMA VEZ ao entrar em disconnected
       setTimeout(verificarQRCode, 2000);
-      setTimeout(verificarQRCode, 5000);
-      setTimeout(verificarQRCode, 10000);
       break;
       
     case 'qr':
@@ -1068,9 +1063,8 @@ function atualizarUIStatus(status, numero) {
       console.log('[CONEXAO] ✅ qrcodeCard.style.display =', qrcodeCard.style.display);
       addConnectionLog('info', '📱 QR Code gerado - aguardando leitura');
       
-      // Busca o QR Code imediatamente para mostrar na aba
-      console.log('[CONEXAO] 🔄 Buscando QR Code para exibir...');
-      verificarQRCode();
+      // NÃO chama verificarQRCode aqui - deixa o caso disconnected chamar
+      // Polling normal de status vai detectar mudanças
       break;
       
     case 'connecting':
@@ -1247,8 +1241,8 @@ function mostrarQRCode(qrDataUrl) {
   
   addConnectionLog('info', '✅ QR Code exibido na aba');
   
-  // Continua verificando status para detectar quando conectar (mas não recarrega QR)
-  setTimeout(verificarStatusWhatsApp, 5000);
+  // NÃO chama verificarStatusWhatsApp aqui - deixa o polling normal fazer isso
+  // Isso evita loop infinito de verificação
 }
 
 async function desconectarWhatsAppPagina() {
