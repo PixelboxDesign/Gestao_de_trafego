@@ -1083,7 +1083,13 @@ function atualizarUIStatus(status, numero) {
       statusDesc.textContent = 'Autenticando com WhatsApp Web';
       addConnectionLog('info', '🔄 Conectando ao WhatsApp... Aguarde...');
       
-      // NÃO esconde o QR aqui - deixa o caso 'connected' fazer isso
+      // IMPORTANTE: NÃO esconde o pairing code!
+      // Mantém visível para usuário conseguir digitar
+      const pairingCodeCard = document.getElementById('pairingCodeCard');
+      if (pairingCodeCard && pairingCodeCard.getAttribute('data-code')) {
+        console.log('[CONEXAO] 🔑 Mantendo pairing code visível durante conexão');
+        pairingCodeCard.style.display = 'block';
+      }
       
       // TIMEOUT: Se ficar mais de 30 segundos em "connecting", força verificação
       setTimeout(() => {
@@ -1096,7 +1102,7 @@ function atualizarUIStatus(status, numero) {
       
     case 'connected':
       console.log('[CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO');
-      console.log('[CONEXAO] 🎯 ATENÇÃO: WhatsApp CONECTADO! Escondendo QR e mostrando card de conectado');
+      console.log('[CONEXAO] 🎯 ATENÇÃO: WhatsApp CONECTADO! Escondendo QR e Pairing Code');
       
       if (statusDot) statusDot.classList.add('connected');
       statusTitle.textContent = '✅ WhatsApp Conectado';
@@ -1108,6 +1114,16 @@ function atualizarUIStatus(status, numero) {
       qrcodeCard.style.visibility = 'hidden'; // Extra: força invisibilidade
       console.log('[CONEXAO] ✅ qrcodeCard.style.display =', qrcodeCard.style.display);
       console.log('[CONEXAO] ✅ qrcodeCard.style.visibility =', qrcodeCard.style.visibility);
+      
+      // NOVO: Esconde o card do Pairing Code também
+      const pairingCodeCard = document.getElementById('pairingCodeCard');
+      if (pairingCodeCard) {
+        console.log('[CONEXAO] 🚫 Escondendo pairingCodeCard...');
+        pairingCodeCard.style.display = 'none';
+        pairingCodeCard.style.visibility = 'hidden';
+        pairingCodeCard.removeAttribute('data-code'); // Remove código salvo
+        console.log('[CONEXAO] ✅ pairingCodeCard escondido');
+      }
       
       // Mostra o card de conectado FORÇADAMENTE
       console.log('[CONEXAO] ✅ Mostrando conectadoCard...');
@@ -1122,7 +1138,7 @@ function atualizarUIStatus(status, numero) {
         console.log('[CONEXAO] ✅ Número inserido:', numero);
       }
       
-      addConnectionLog('success', `✅ WhatsApp conectado${numero ? ` - ${numero}` : ''} - QR escondido!`);
+      addConnectionLog('success', `✅ WhatsApp conectado${numero ? ` - ${numero}` : ''} - Pairing code usado com sucesso!`);
       
       // Fecha o modal do QR se estiver aberto
       const modalQR = document.getElementById('modalQR');
@@ -1136,7 +1152,7 @@ function atualizarUIStatus(status, numero) {
         }
       }
       
-      console.log('[CONEXAO] 🎉 UI ATUALIZADA PARA CONECTADO - QR ESCONDIDO, CARD CONECTADO VISÍVEL');
+      console.log('[CONEXAO] 🎉 UI ATUALIZADA PARA CONECTADO - PAIRING CODE ESCONDIDO, CARD CONECTADO VISÍVEL');
       break;
       
     case 'error':
@@ -1597,6 +1613,7 @@ function mostrarPairingCode(code) {
   const pairingCodeDisplay = document.getElementById('pairingCodeDisplay');
   const pairingCodeCard = document.getElementById('pairingCodeCard');
   const pairingRequestCard = document.getElementById('pairingRequestCard');
+  const btnCopiarCodigo = document.getElementById('btnCopiarCodigo');
   
   if (!pairingCodeDisplay || !pairingCodeCard) {
     console.error('[PAIRING] ❌ Elementos não encontrados!');
@@ -1608,17 +1625,83 @@ function mostrarPairingCode(code) {
     ? `${code.substring(0, 4)}-${code.substring(4)}` 
     : code;
   
-  pairingCodeDisplay.innerHTML = `<div class="pairing-code">${formatted}</div>`;
+  pairingCodeDisplay.innerHTML = `<div class="pairing-code" id="codeText">${formatted}</div>`;
   
-  // Mostra card de pairing code e esconde os outros
+  // IMPORTANTE: Mantém card visível até conectar
   pairingCodeCard.style.display = 'block';
+  pairingCodeCard.setAttribute('data-code', formatted); // Salva código no DOM
+  
+  // Mostra botão de copiar
+  if (btnCopiarCodigo) {
+    btnCopiarCodigo.style.display = 'inline-block';
+    btnCopiarCodigo.onclick = () => copiarPairingCode(formatted);
+  }
+  
   if (pairingRequestCard) pairingRequestCard.style.display = 'none';
   
   const qrcodeCard = document.getElementById('qrcodeCard');
   if (qrcodeCard) qrcodeCard.style.display = 'none';
   
-  addConnectionLog('success', `✅ Código gerado: ${formatted}`);
-  console.log('[PAIRING] ✅ Pairing code exibido');
+  addConnectionLog('success', `✅ Código gerado: ${formatted} - Digite no WhatsApp`);
+  console.log('[PAIRING] ✅ Pairing code exibido e FIXADO na tela');
+}
+
+function copiarPairingCode(code) {
+  // Remove o hífen para copiar só os números
+  const cleanCode = code.replace('-', '');
+  
+  // Tenta copiar usando Clipboard API
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cleanCode)
+      .then(() => {
+        console.log('[PAIRING] ✅ Código copiado:', cleanCode);
+        addConnectionLog('success', `📋 Código copiado: ${cleanCode}`);
+        
+        // Feedback visual
+        const btn = document.getElementById('btnCopiarCodigo');
+        if (btn) {
+          const originalText = btn.textContent;
+          btn.textContent = '✅ Copiado!';
+          btn.style.background = '#00C851';
+          
+          setTimeout(() => {
+            btn.textContent = originalText;
+            btn.style.background = '';
+          }, 2000);
+        }
+      })
+      .catch(err => {
+        console.error('[PAIRING] ❌ Erro ao copiar:', err);
+        fallbackCopy(cleanCode);
+      });
+  } else {
+    // Fallback para navegadores antigos
+    fallbackCopy(cleanCode);
+  }
+}
+
+function fallbackCopy(text) {
+  // Cria input temporário
+  const input = document.createElement('input');
+  input.value = text;
+  input.style.position = 'fixed';
+  input.style.opacity = '0';
+  document.body.appendChild(input);
+  
+  input.select();
+  input.setSelectionRange(0, 99999); // Mobile
+  
+  try {
+    document.execCommand('copy');
+    console.log('[PAIRING] ✅ Código copiado (fallback):', text);
+    addConnectionLog('success', `📋 Código copiado: ${text}`);
+    alert('✅ Código copiado: ' + text);
+  } catch (err) {
+    console.error('[PAIRING] ❌ Erro no fallback:', err);
+    alert('❌ Não foi possível copiar. Código: ' + text);
+  }
+  
+  document.body.removeChild(input);
 }
 
 function mostrarFormularioPairing() {
