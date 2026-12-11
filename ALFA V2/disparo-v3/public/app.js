@@ -1077,6 +1077,12 @@ function atualizarUIStatus(status, numero) {
       if (statusDot) statusDot.classList.add('connected');
       statusTitle.textContent = '✅ WhatsApp Conectado';
       statusDesc.textContent = numero ? `Número: ${numero}` : 'Pronto para disparar';
+      
+      // Esconde o card do QR Code
+      qrcodeCard.style.display = 'none';
+      console.log('[CONEXAO] ✅ qrcodeCard.style.display = none (escondido)');
+      
+      // Mostra o card de conectado
       conectadoCard.style.display = 'block';
       console.log('[CONEXAO] ✅ conectadoCard.style.display =', conectadoCard.style.display);
       
@@ -1090,9 +1096,14 @@ function atualizarUIStatus(status, numero) {
       
       // Fecha o modal do QR se estiver aberto
       const modalQR = document.getElementById('modalQR');
-      if (modalQR && modalQR.classList.contains('active')) {
-        console.log('[CONEXAO] 🔒 Fechando modal do QR Code');
-        modalQR.classList.remove('active');
+      console.log('[CONEXAO] 🔍 Verificando modalQR:', modalQR ? 'encontrado' : 'não encontrado');
+      if (modalQR) {
+        console.log('[CONEXAO] 🔍 Modal tem classe active?', modalQR.classList.contains('active'));
+        if (modalQR.classList.contains('active')) {
+          console.log('[CONEXAO] 🔒 Fechando modal do QR Code');
+          modalQR.classList.remove('active');
+          addConnectionLog('info', '🔒 Modal do QR Code fechado automaticamente');
+        }
       }
       break;
       
