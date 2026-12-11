@@ -1228,6 +1228,13 @@ function mostrarQRCode(qrDataUrl) {
     return;
   }
   
+  // ⚡ OTIMIZAÇÃO: Só atualiza o QR se mudou ou se está vazio
+  const imgAtual = qrcodeDisplay.querySelector('img');
+  if (imgAtual && imgAtual.src === qrDataUrl) {
+    console.log('[CONEXAO] ⏭️ QR Code já está exibido (mesmo src) - pulando atualização para evitar piscar');
+    return;
+  }
+  
   qrcodeDisplay.innerHTML = `<img src="${qrDataUrl}" alt="QR Code WhatsApp" style="max-width: 100%; height: auto;">`;
   console.log('[CONEXAO] ✅ QR Code inserido no qrcodeDisplay');
   
@@ -1240,7 +1247,7 @@ function mostrarQRCode(qrDataUrl) {
   
   addConnectionLog('info', '✅ QR Code exibido na aba');
   
-  // Continua verificando status para detectar quando conectar
+  // Continua verificando status para detectar quando conectar (mas não recarrega QR)
   setTimeout(verificarStatusWhatsApp, 5000);
 }
 
