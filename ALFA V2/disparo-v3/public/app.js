@@ -38,32 +38,22 @@ document.addEventListener('DOMContentLoaded', () => {
       console.log('[INIT] 🔄 Inicializando página de Conexão...');
       addConnectionLog('info', '🔍 Sistema iniciado - Verificando status...');
       setTimeout(() => verificarStatusWhatsApp(), 500);
-      
-      // Inicia intervalo de atualização
-      const intervalId = setInterval(() => {
-        if (state.currentPage === 'conexao') {
-          verificarStatusWhatsApp();
-        } else {
-          clearInterval(intervalId);
-        }
-      }, 3000);
     }
   }
   
-  // Atualizar status do header a cada 2 segundos
-  setInterval(carregarStatus, 2000);
+  // ═════════════════════════════════════════════════════════════
+  // ⚡ POLLING GLOBAL - Configurado para evitar múltiplos loops
+  // ═════════════════════════════════════════════════════════════
   
-  // Atualizar logs a cada 3 segundos
-  setInterval(carregarLogs, 3000);
+  // Atualizar status do header a cada 5 segundos (reduzido de 2s)
+  setInterval(carregarStatus, 5000);
   
-  // Se estiver na aba de conexão, verifica status mais rapidamente
-  setInterval(() => {
-    if (state.currentPage === 'conexao') {
-      verificarStatusWhatsApp();
-    }
-  }, 2000); // Verifica a cada 2 segundos quando está na aba Conexão
+  // Atualizar logs a cada 5 segundos (reduzido de 3s)
+  setInterval(carregarLogs, 5000);
   
   console.log('[INIT] ✅ Inicialização completa');
+  console.log('[INIT] ⚡ Polling configurado: carregarStatus (5s), carregarLogs (5s)');
+  console.log('[INIT] ⚡ Polling da aba Conexão é gerenciado pela função navegarPara()');
 });
 
 // ─── Navegação Entre Páginas ────────────────────────────────────────────────
@@ -145,7 +135,8 @@ async function carregarStatus() {
       text.textContent = `Conectado: ${data.whatsapp.numero || 'N/A'}`;
     } else if (data.whatsapp.status === 'qr') {
       text.textContent = 'Escaneie QR Code';
-      mostrarQR();
+      // NÃO chama mostrarQR() - isso abre o modal!
+      // O QR deve aparecer na aba Conexão através do verificarStatusWhatsApp()
     } else {
       text.textContent = 'Desconectado';
     }
@@ -196,21 +187,24 @@ async function carregarStatus() {
   }
 }
 
-// ─── Modal QR Code ───────────────────────────────────────────────────────────
+// ─── Modal QR Code (DESABILITADO - QR deve aparecer na aba Conexão) ────────
 
-async function mostrarQR() {
-  try {
-    const res = await fetch('/api/whatsapp/qr');
-    const data = await res.json();
-    
-    if (data.disponivel && data.qr) {
-      document.getElementById('qrImage').src = data.qr;
-      document.getElementById('modalQR').classList.add('active');
-    }
-  } catch (err) {
-    console.error('Erro ao carregar QR:', err);
-  }
-}
+// FUNÇÃO REMOVIDA: mostrarQR() abria modal, agora QR aparece direto na aba Conexão
+// Se precisar voltar o modal, descomente o código abaixo
+
+// async function mostrarQR() {
+//   try {
+//     const res = await fetch('/api/whatsapp/qr');
+//     const data = await res.json();
+//     
+//     if (data.disponivel && data.qr) {
+//       document.getElementById('qrImage').src = data.qr;
+//       document.getElementById('modalQR').classList.add('active');
+//     }
+//   } catch (err) {
+//     console.error('Erro ao carregar QR:', err);
+//   }
+// }
 
 function closeModal() {
   document.getElementById('modalQR').classList.remove('active');
@@ -1176,7 +1170,7 @@ async function verificarQRCode() {
     if (!res.ok) {
       console.error('[CONEXAO] ❌ Erro HTTP ao buscar QR:', res.status, res.statusText);
       addConnectionLog('error', `Erro HTTP ${res.status} ao buscar QR Code`);
-      setTimeout(verificarQRCode, 5000);
+      // NÃO tenta novamente - deixa o polling normal fazer isso
       return;
     }
     
@@ -1197,17 +1191,17 @@ async function verificarQRCode() {
       console.error('[CONEXAO] ❌ Status de erro detectado ao buscar QR');
       atualizarUIStatus('error', null);
     } else {
-      console.log('[CONEXAO] ⏳ QR Code não disponível ainda (status: ' + data.status + '), tentando novamente em 5s...');
+      console.log('[CONEXAO] ⏳ QR Code não disponível ainda (status: ' + data.status + ')');
       addConnectionLog('info', 'Aguardando QR Code ser gerado...');
-      // Tenta novamente em 5 segundos
-      setTimeout(verificarQRCode, 5000);
+      // NÃO chama setTimeout - deixa o polling normal de verificarStatusWhatsApp() fazer isso
+      // Isso evita criar múltiplos loops infinitos
     }
     
   } catch (err) {
     console.error('[CONEXAO] ❌ Exceção ao verificar QR:', err);
     console.error('[CONEXAO] Stack:', err.stack);
-    addConnectionLog('warning', 'Erro ao buscar QR Code, tentando novamente...');
-    setTimeout(verificarQRCode, 5000);
+    addConnectionLog('warning', 'Erro ao buscar QR Code');
+    // NÃO tenta novamente - deixa o polling normal fazer isso
   }
 }
 
@@ -1498,6 +1492,12 @@ async function limparSessaoWhatsApp() {
   }
 }
 
+// ═════════════════════════════════════════════════════════════
+// ⚡ GERENCIAMENTO DO INTERVALO DA ABA CONEXÃO
+// ═════════════════════════════════════════════════════════════
+// Variável global para armazenar o intervalo e evitar múltiplos loops
+let conexaoIntervalId = null;
+
 // Atualiza navegação para incluir conexão
 const originalNavegarParaConexao = navegarPara;
 navegarPara = function(page) {
@@ -1514,18 +1514,33 @@ navegarPara = function(page) {
     addConnectionLog('info', '🔍 Verificando status da conexão...');
     verificarStatusWhatsApp();
     
-    // Atualiza status a cada 3 segundos (mais rápido)
+    // ⚡ IMPORTANTE: Limpa intervalo anterior antes de criar novo
+    if (conexaoIntervalId) {
+      console.log('[NAV] 🧹 Limpando intervalo anterior para evitar múltiplos loops');
+      clearInterval(conexaoIntervalId);
+      conexaoIntervalId = null;
+    }
+    
+    // Atualiza status a cada 3 segundos APENAS quando estiver na aba
     console.log('[NAV] ⏱️ Iniciando intervalo de atualização (3s)');
-    const intervalId = setInterval(() => {
+    conexaoIntervalId = setInterval(() => {
       if (state.currentPage === 'conexao') {
         console.log('[NAV] 🔄 [Intervalo] Verificando status WhatsApp...');
         verificarStatusWhatsApp();
       } else {
         console.log('[NAV] 🛑 Página mudou, parando intervalo de verificação');
-        clearInterval(intervalId);
+        clearInterval(conexaoIntervalId);
+        conexaoIntervalId = null;
       }
-    }, 3000); // 3 segundos em vez de 10
+    }, 3000);
     
     console.log('[NAV] ✅ Configuração da aba Conexão completa');
+  } else {
+    // Se saiu da aba conexão, limpa o intervalo
+    if (conexaoIntervalId) {
+      console.log('[NAV] 🧹 Saiu da aba Conexão - limpando intervalo');
+      clearInterval(conexaoIntervalId);
+      conexaoIntervalId = null;
+    }
   }
 };
