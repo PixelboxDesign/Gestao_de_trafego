@@ -1077,14 +1077,10 @@ function atualizarUIStatus(status, numero) {
       console.log('[CONEXAO] 📍 Caso: CONNECTING');
       if (statusDot) statusDot.classList.add('connecting');
       statusTitle.textContent = '🔄 Conectando...';
-      statusDesc.textContent = 'Autenticando com WhatsApp Web - Isso pode levar até 30 segundos';
+      statusDesc.textContent = 'Autenticando com WhatsApp Web';
+      addConnectionLog('info', '🔄 Conectando ao WhatsApp... Aguarde...');
       
-      // ESCONDE o QR Code quando está conectando
-      console.log('[CONEXAO] 🚫 CONNECTING: Escondendo QR Code...');
-      qrcodeCard.style.display = 'none';
-      console.log('[CONEXAO] ✅ qrcodeCard.style.display =', qrcodeCard.style.display);
-      
-      addConnectionLog('info', '🔄 Conectando ao WhatsApp... (aguarde até 30s)');
+      // NÃO esconde o QR aqui - deixa o caso 'connected' fazer isso
       
       // TIMEOUT: Se ficar mais de 30 segundos em "connecting", força verificação
       setTimeout(() => {
