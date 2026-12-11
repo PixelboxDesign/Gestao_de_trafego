@@ -738,19 +738,11 @@ async function iniciar() {
     }
   });
   
-  // ⚡ Iniciar WhatsApp em BACKGROUND (apenas localmente, não no Render)
-  const IS_RENDER = process.env.RENDER === 'true' || process.env.RENDER_EXTERNAL_URL;
-  
-  if (!IS_RENDER) {
-    setTimeout(() => {
-      log('info', 'Iniciando WhatsApp Web.js...');
-      iniciarWhatsApp();
-    }, 3000);
-  } else {
-    log('warning', '⚠️  WhatsApp DESABILITADO no Render (modo API apenas)');
-    log('info', '📱 Para usar WhatsApp, rode o servidor localmente');
-    state.whatsapp.status = 'disabled';
-  }
+  // ⚡ Iniciar WhatsApp em BACKGROUND (não bloqueia o servidor)
+  setTimeout(() => {
+    log('info', 'Iniciando WhatsApp Web.js...');
+    iniciarWhatsApp();
+  }, 3000);
 }
 
 // ─── Tratamento de Erros ─────────────────────────────────────────────────────

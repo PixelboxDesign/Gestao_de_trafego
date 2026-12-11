@@ -6,7 +6,7 @@ services:
     region: oregon
     branch: main
     rootDir: ALFA V2/disparo-v3
-    buildCommand: chmod +x install-chrome-deps.sh && ./install-chrome-deps.sh && npm install
+    buildCommand: chmod +x install-chrome-deps.sh && ./install-chrome-deps.sh && npm install && node install-chrome.js
     startCommand: npm start
     envVars:
       - key: NODE_ENV
