@@ -56,6 +56,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Atualizar logs a cada 3 segundos
   setInterval(carregarLogs, 3000);
   
+  // Se estiver na aba de conexão, verifica status mais rapidamente
+  setInterval(() => {
+    if (state.currentPage === 'conexao') {
+      verificarStatusWhatsApp();
+    }
+  }, 2000); // Verifica a cada 2 segundos quando está na aba Conexão
+  
   console.log('[INIT] ✅ Inicialização completa');
 });
 
@@ -1074,17 +1081,25 @@ function atualizarUIStatus(status, numero) {
       
     case 'connected':
       console.log('[CONEXAO] 📍 Caso: CONNECTED - MOSTRANDO NÚMERO');
+      console.log('[CONEXAO] 🎯 ATENÇÃO: WhatsApp CONECTADO! Escondendo QR e mostrando card de conectado');
+      
       if (statusDot) statusDot.classList.add('connected');
       statusTitle.textContent = '✅ WhatsApp Conectado';
       statusDesc.textContent = numero ? `Número: ${numero}` : 'Pronto para disparar';
       
-      // Esconde o card do QR Code
+      // Esconde o card do QR Code FORÇADAMENTE
+      console.log('[CONEXAO] 🚫 Escondendo qrcodeCard...');
       qrcodeCard.style.display = 'none';
-      console.log('[CONEXAO] ✅ qrcodeCard.style.display = none (escondido)');
+      qrcodeCard.style.visibility = 'hidden'; // Extra: força invisibilidade
+      console.log('[CONEXAO] ✅ qrcodeCard.style.display =', qrcodeCard.style.display);
+      console.log('[CONEXAO] ✅ qrcodeCard.style.visibility =', qrcodeCard.style.visibility);
       
-      // Mostra o card de conectado
+      // Mostra o card de conectado FORÇADAMENTE
+      console.log('[CONEXAO] ✅ Mostrando conectadoCard...');
       conectadoCard.style.display = 'block';
+      conectadoCard.style.visibility = 'visible'; // Extra: força visibilidade
       console.log('[CONEXAO] ✅ conectadoCard.style.display =', conectadoCard.style.display);
+      console.log('[CONEXAO] ✅ conectadoCard.style.visibility =', conectadoCard.style.visibility);
       
       const numeroElement = document.getElementById('whatsappNumeroConectado');
       if (numero && numeroElement) {
@@ -1092,7 +1107,7 @@ function atualizarUIStatus(status, numero) {
         console.log('[CONEXAO] ✅ Número inserido:', numero);
       }
       
-      addConnectionLog('success', `✅ WhatsApp conectado${numero ? ` - ${numero}` : ''}`);
+      addConnectionLog('success', `✅ WhatsApp conectado${numero ? ` - ${numero}` : ''} - QR escondido!`);
       
       // Fecha o modal do QR se estiver aberto
       const modalQR = document.getElementById('modalQR');
@@ -1105,6 +1120,8 @@ function atualizarUIStatus(status, numero) {
           addConnectionLog('info', '🔒 Modal do QR Code fechado automaticamente');
         }
       }
+      
+      console.log('[CONEXAO] 🎉 UI ATUALIZADA PARA CONECTADO - QR ESCONDIDO, CARD CONECTADO VISÍVEL');
       break;
       
     case 'error':
