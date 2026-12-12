@@ -84,7 +84,9 @@
       <!-- Gráfico -->
       <div class="card mt-20">
         <h3>Status dos Disparos</h3>
-        <canvas id="chartDisparos" width="400" height="200"></canvas>
+        <div style="position: relative; height: 300px; max-height: 300px;">
+          <canvas id="chartDisparos"></canvas>
+        </div>
       </div>
 
       <!-- Controles de Campanha -->
@@ -330,6 +332,27 @@
     <!-- Logs Page -->
     <div class="page" id="page-logs">
       <h2>Logs em Tempo Real</h2>
+      
+      <!-- Botão de Iniciar Disparo -->
+      <div class="card mb-20">
+        <div class="card-header">
+          <h3>Controle de Disparo em Massa</h3>
+        </div>
+        <div class="controls-grid">
+          <button class="btn btn-success btn-lg" id="btnIniciarLogs" style="grid-column: span 2;">
+            🚀 INICIAR DISPARO EM MASSA
+          </button>
+          <button class="btn btn-warning" id="btnPausarLogs" disabled>
+            ⏸️ PAUSAR
+          </button>
+          <button class="btn btn-danger" id="btnPararLogs" disabled>
+            ⏹️ PARAR
+          </button>
+        </div>
+        <div class="campaign-status mt-10" id="campaignStatusLogs">
+          <em>Nenhuma campanha ativa. Configure os parâmetros na aba "Configurar" antes de iniciar.</em>
+        </div>
+      </div>
       
       <div class="card">
         <div class="card-header">

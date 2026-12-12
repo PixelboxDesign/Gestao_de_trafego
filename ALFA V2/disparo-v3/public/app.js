@@ -106,7 +106,8 @@ function inicializarChart() {
     },
     options: {
       responsive: true,
-      maintainAspectRatio: false,
+      maintainAspectRatio: true,
+      aspectRatio: 2,
       plugins: {
         legend: { position: 'bottom' }
       }
@@ -154,32 +155,56 @@ async function carregarStatus() {
       data.estatisticas.erros
     );
     
-    // Atualizar botões de campanha
+    // Atualizar botões de campanha (Dashboard)
     const btnIniciar = document.getElementById('btnIniciar');
     const btnPausar = document.getElementById('btnPausar');
     const btnParar = document.getElementById('btnParar');
     const btnPular = document.getElementById('btnPular');
     const statusCampanha = document.getElementById('campaignStatus');
     
+    // Atualizar botões de campanha (Aba Logs)
+    const btnIniciarLogs = document.getElementById('btnIniciarLogs');
+    const btnPausarLogs = document.getElementById('btnPausarLogs');
+    const btnPararLogs = document.getElementById('btnPararLogs');
+    const statusCampanhaLogs = document.getElementById('campaignStatusLogs');
+    
     if (data.campanha.ativa) {
+      // Dashboard
       btnIniciar.disabled = true;
       btnPausar.disabled = false;
       btnParar.disabled = false;
       btnPular.disabled = false;
       
+      // Logs
+      btnIniciarLogs.disabled = true;
+      btnPausarLogs.disabled = false;
+      btnPararLogs.disabled = false;
+      
       if (data.campanha.pausada) {
         btnPausar.textContent = '▶️ RETOMAR';
+        btnPausarLogs.textContent = '▶️ RETOMAR';
         statusCampanha.innerHTML = '<strong>⏸️ Campanha PAUSADA</strong>';
+        statusCampanhaLogs.innerHTML = '<strong>⏸️ Campanha PAUSADA</strong>';
       } else {
         btnPausar.textContent = '⏸️ PAUSAR';
-        statusCampanha.innerHTML = `<strong>🚀 Campanha ATIVA</strong><br>Iniciada em: ${new Date(data.campanha.iniciada_em).toLocaleString()}`;
+        btnPausarLogs.textContent = '⏸️ PAUSAR';
+        const statusHTML = `<strong>🚀 Campanha ATIVA</strong><br>Iniciada em: ${new Date(data.campanha.iniciada_em).toLocaleString()}`;
+        statusCampanha.innerHTML = statusHTML;
+        statusCampanhaLogs.innerHTML = statusHTML;
       }
     } else {
+      // Dashboard
       btnIniciar.disabled = false;
       btnPausar.disabled = true;
       btnParar.disabled = true;
       btnPular.disabled = true;
       statusCampanha.innerHTML = '<em>Nenhuma campanha ativa</em>';
+      
+      // Logs
+      btnIniciarLogs.disabled = false;
+      btnPausarLogs.disabled = true;
+      btnPararLogs.disabled = true;
+      statusCampanhaLogs.innerHTML = '<em>Nenhuma campanha ativa. Configure os parâmetros na aba "Configurar" antes de iniciar.</em>';
     }
     
   } catch (err) {
@@ -234,6 +259,11 @@ function inicializarEventos() {
   document.getElementById('btnPausar').addEventListener('click', pausarCampanha);
   document.getElementById('btnParar').addEventListener('click', pararCampanha);
   document.getElementById('btnPular').addEventListener('click', pularNumero);
+  
+  // Campanha (botões da aba Logs)
+  document.getElementById('btnIniciarLogs').addEventListener('click', iniciarCampanha);
+  document.getElementById('btnPausarLogs').addEventListener('click', pausarCampanha);
+  document.getElementById('btnPararLogs').addEventListener('click', pararCampanha);
   
   // Números
   document.getElementById('uploadCSV').addEventListener('change', uploadCSV);
