@@ -835,22 +835,22 @@ async function iniciar() {
     }
   } catch (err) {
     console.error('⚠️  Aviso: PostgreSQL não disponível, usando JSON temporário');
-    // Garante que config.json existe com valores do .env
-    if (!(await lerJSON('./data/config.json'))) {
-      await salvarJSON('./data/config.json', {
-        mensagem: '',
-        enviar_imagens: true,
-        quantidade_total: 1000,
-        intervalo_tipo: 'fixo',
-        intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
-        intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
-        duracao_horas: parseInt(process.env.CONFIG_DURACAO_HORAS) || 8,
-        horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
-        horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
-        pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
-      });
-    }
   }
+  
+  // SEMPRE cria/sobrescreve config.json com valores do .env
+  await salvarJSON('./data/config.json', {
+    mensagem: '',
+    enviar_imagens: true,
+    quantidade_total: 1000,
+    intervalo_tipo: 'fixo',
+    intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
+    intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
+    duracao_horas: parseInt(process.env.CONFIG_DURACAO_HORAS) || 8,
+    horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
+    horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
+    pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+  });
+  console.log(`✅ Config JSON garantido: ${process.env.CONFIG_HORARIO_INICIO || '09:00'} - ${process.env.CONFIG_HORARIO_FIM || '18:00'}`);
   
   app.listen(PORT, () => {
     console.log(`\n🚀 Servidor rodando: http://localhost:${PORT}`);
