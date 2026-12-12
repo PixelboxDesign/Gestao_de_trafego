@@ -662,11 +662,16 @@ async function enviarMensagem(numero, config) {
 
 app.post('/api/teste/enviar', async (req, res) => {
   try {
+    console.log('📨 [TESTE] Recebido:', JSON.stringify(req.body));
+    
     const { numero, mensagem, midias } = req.body;
     
     if (!numero) {
+      console.log('❌ [TESTE] Número vazio!');
       return res.status(400).json({ ok: false, erro: 'Número não fornecido' });
     }
+    
+    console.log(`📱 [TESTE] Enviando para ${numero}...`);
     
     // Envia para API local
     const result = await chamarAPILocal('/api/enviar', 'POST', {
@@ -686,6 +691,7 @@ app.post('/api/teste/enviar', async (req, res) => {
         }
       });
     } else {
+      console.log('❌ [TESTE] Erro da API local:', result.erro);
       res.status(500).json(result);
     }
     
