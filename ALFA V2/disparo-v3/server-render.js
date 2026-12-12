@@ -66,6 +66,28 @@ function log(tipo, mensagem) {
   console.log(`[${tipo.toUpperCase()}] ${mensagem}`);
 }
 
+const fs = require('fs').promises;
+
+async function lerJSON(arquivo) {
+  try {
+    const conteudo = await fs.readFile(arquivo, 'utf8');
+    return JSON.parse(conteudo);
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
+async function salvarJSON(arquivo, dados) {
+  await fs.writeFile(arquivo, JSON.stringify(dados, null, 2), 'utf8');
+}
+
+async function garantirPasta(caminho) {
+  try {
+    await fs.mkdir(caminho, { recursive: true });
+  } catch {}
+}
+
 // ─── PROXY PARA API LOCAL DO WHATSAPP ────────────────────────────────────────
 
 // Função auxiliar para fazer chamadas à API local
@@ -164,9 +186,9 @@ app.get('/health', (req, res) => {
 // ─── Rotas de Status ─────────────────────────────────────────────────────────
 
 app.get('/api/status', async (req, res) => {
-  const numeros = await db.getNumeros();
-  const disparados = await db.getDisparados();
-  const config = await db.getConfig();
+  const numeros = await lerJSON('./data/numeros.json') || [];
+  const disparados = await lerJSON('./data/disparados.json') || {};
+  const config = await lerJSON('./data/config.json') || {};
   
   const enviados = Object.values(disparados).filter(d => d.status === 'enviado').length;
   const erros = Object.values(disparados).filter(d => d.status === 'erro').length;
@@ -258,8 +280,8 @@ const uploadMedia = multer({
 
 app.get('/api/numeros', async (req, res) => {
   try {
-    const numeros = await db.getNumeros();
-    const disparados = await db.getDisparados();
+    const numeros = await lerJSON('./data/numeros.json') || [];
+    const disparados = await lerJSON('./data/disparados.json') || {};
     res.json({ numeros, disparados });
   } catch (err) {
     res.status(500).json({ erro: err.message });
@@ -675,16 +697,36 @@ app.post('/api/teste/enviar', async (req, res) => {
 // ─── Inicialização do Servidor ───────────────────────────────────────────────
 
 async function iniciar() {
-  // DESABILITADO: Banco PostgreSQL com problemas de conexão
-  // await db.inicializarDB();
+  // Cria pastas e arquivos padrão
+  await garantirPasta('./data');
+  await garantirPasta('./uploads');
   
-  console.log('⚠️  BANCO DESABILITADO - Dados em memória (serão perdidos ao reiniciar)');
+  if (!(await lerJSON('./data/numeros.json'))) {
+    await salvarJSON('./data/numeros.json', []);
+  }
+  if (!(await lerJSON('./data/disparados.json'))) {
+    await salvarJSON('./data/disparados.json', {});
+  }
+  if (!(await lerJSON('./data/config.json'))) {
+    await salvarJSON('./data/config.json', {
+      mensagem: '',
+      enviar_imagens: true,
+      quantidade_total: 1000,
+      intervalo_tipo: 'aleatorio',
+      intervalo_min: 30,
+      intervalo_max: 60,
+      duracao_horas: 8,
+      horario_inicio: '09:00',
+      horario_fim: '18:00',
+      pausar_fim_semana: true,
+    });
+  }
   
   app.listen(PORT, () => {
     console.log(`\n🚀 Servidor rodando: http://localhost:${PORT}`);
     console.log(`📱 WhatsApp API: ${WHATSAPP_API_URL}`);
     console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}`);
-    console.log(`⚠️  PostgreSQL: DESABILITADO (problemas de conexão)\n`);
+    console.log(`💾 Dados: Arquivos JSON (temporário)\n`);
     
     if (process.env.RENDER_EXTERNAL_URL) {
       setInterval(() => {
