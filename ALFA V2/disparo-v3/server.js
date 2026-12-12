@@ -10,16 +10,18 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs').promises;
 const fsSync = require('fs'); // Para operações síncronas como existsSync
-const { Client, LocalAuth } = require('whatsapp-web.js');
-const qrcode = require('qrcode');
 const multer = require('multer');
 const { parse } = require('csv-parse/sync');
 const cron = require('node-cron');
 const cloudinary = require('cloudinary').v2;
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
+const axios = require('axios');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// URL da API WhatsApp Local (seu PC)
+const WHATSAPP_API_URL = process.env.WHATSAPP_API_URL || 'http://localhost:8080';
 
 // ─── Configuração Cloudinary ─────────────────────────────────────────────────
 
@@ -347,6 +349,15 @@ async function iniciarWhatsApp() {
     state.whatsapp.status = 'disconnected';
     state.whatsapp.qr = null;
     state.whatsapp.numero = null;
+    
+    // Auto-reconecta se foi por timeout de QR Code
+    if (reason === 'Max qrcode retries reached') {
+      console.log('[WHATSAPP] 🔄 QR expirou - gerando novo automaticamente em 3 segundos...');
+      setTimeout(() => {
+        console.log('[WHATSAPP] 🔄 Reiniciando para gerar novo QR...');
+        iniciarWhatsApp();
+      }, 3000);
+    }
   });
 
   state.whatsapp.client.on('auth_failure', (msg) => {

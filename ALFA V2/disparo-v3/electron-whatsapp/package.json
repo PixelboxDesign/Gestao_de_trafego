@@ -11,12 +11,8 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "@whiskeysockets/baileys": "^6.7.8",
-    "express": "^4.18.2",
-    "pino": "^8.16.0",
-    "qrcode": "^1.5.3",
-    "socket.io-client": "^4.7.2",
-    "ws": "^8.14.2"
+    "dotenv": "^16.0.3",
+    "electron": "^28.0.0"
   },
   "devDependencies": {
     "electron": "^28.0.0",
@@ -31,10 +27,11 @@
     },
     "files": [
       "main.js",
-      "preload.js",
+      "preload.cjs",
+      "whatsapp-service-remote.js",
       "renderer.js",
-      "whatsapp-service.js",
       "index.html",
+      ".env",
       "assets/**/*"
     ]
   }

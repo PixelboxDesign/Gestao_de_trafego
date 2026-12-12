@@ -1,163 +1,156 @@
-# 📱 WhatsApp Electron Bridge
+# 🖥️ Electron WhatsApp - Cliente Desktop
 
-App Electron que roda **localmente no seu Windows**, fica na **bandeja** e gerencia a conexão WhatsApp.
+## 📋 O que é?
 
-## 🚀 Instalação Rápida
+Aplicação desktop (Electron) que se conecta ao servidor principal (`disparo-v3`) via HTTP REST.
 
-### 1. Instalar dependências
+**Arquitetura:**
+```
+Electron (UI Desktop) → HTTP REST → Servidor (porta 3000)
+```
+
+## ✨ Características
+
+- ✅ **HTTP REST Puro** - Sem Socket.IO, sem complexidade
+- ✅ **Sem conflitos de porta** - Não usa servidor local
+- ✅ **Polling automático** - Status atualizado a cada 2 segundos
+- ✅ **System Tray** - Fica na bandeja do sistema
+- ✅ **Multiplataforma** - Windows, Mac, Linux
+
+## 📦 Instalação
 
 ```bash
-cd electron-whatsapp
+cd "ALFA V2/disparo-v3/electron-whatsapp"
 npm install
 ```
 
-### 2. Configurar
+## ⚙️ Configuração
 
-Crie arquivo `.env`:
+Edite o arquivo `.env`:
 
 ```env
+# Para teste local
+SERVER_URL=http://localhost:3000
+
+# Para produção
 SERVER_URL=https://seu-site.onrender.com
-API_KEY=sua-chave-secreta-aqui
+
+# Chave de API (se necessário)
+API_KEY=minha-chave-123
 ```
 
-### 3. Rodar
+## 🚀 Como usar
 
+### 1. Iniciar servidor principal
+
+Em outro terminal:
 ```bash
+cd "ALFA V2/disparo-v3"
 npm start
 ```
 
-## 🎯 Uso
+O servidor deve estar rodando na porta 3000.
 
-1. **App inicia** e vai para a bandeja
-2. **Duplo clique** no ícone abre a janela
-3. **Digite seu número** WhatsApp (ex: `75999887766`)
-4. **Clique "Gerar Código"**
-5. **Código aparece** na tela (ex: `1234-5678`)
-6. **Digite no WhatsApp** do celular:
-   - Configurações → Aparelhos conectados
-   - Conectar com número de telefone
-   - Digite o código
-7. **✅ Conectado!**
+### 2. Iniciar Electron
 
-## 📦 Gerar Executável
+```bash
+cd "ALFA V2/disparo-v3/electron-whatsapp"
+npm start
+```
 
-Para criar um `.exe` instalável:
+### 3. Usar o app
 
+1. Janela abre automaticamente
+2. Digite seu número ou aguarde QR Code aparecer
+3. Escaneie com WhatsApp do celular
+4. Pronto! WhatsApp conectado
+
+## 📂 Estrutura de Arquivos
+
+```
+electron-whatsapp/
+├── main.js                      # Processo principal Electron
+├── preload.cjs                  # Bridge de segurança
+├── renderer.js                  # Lógica do frontend
+├── index.html                   # Interface gráfica
+├── whatsapp-service-remote.js   # Cliente HTTP REST
+├── .env                         # Configurações
+├── package.json                 # Dependências
+└── assets/                      # Ícones
+    └── icon.png
+```
+
+## 🔧 Arquitetura Simplificada
+
+**Antes (complexo, com conflitos):**
+```
+Electron → Socket.IO → Servidor
+   ↓
+Baileys local (porta 5000) → CONFLITO!
+```
+
+**Agora (simples, sem conflitos):**
+```
+Electron → HTTP REST (fetch) → Servidor (porta 3000)
+                                    ↓
+                                 Baileys
+```
+
+## 🛠️ Build para Distribuição
+
+### Windows (.exe)
 ```bash
 npm run build:win
 ```
 
-O arquivo será gerado em `dist/WhatsApp Disparo Setup.exe`
+O instalador ficará em `dist/WhatsApp Disparo Setup.exe`
 
-## 🔧 Funcionalidades
-
-- ✅ Fica na bandeja (system tray)
-- ✅ Pairing code (8 dígitos)
-- ✅ Conexão estável com WhatsApp
-- ✅ API REST local (porta 5000)
-- ✅ WebSocket com servidor Render
-- ✅ Multi-computador (use em vários PCs)
-- ✅ Notificações desktop
-- ✅ Auto-reconexão
-
-## 🌐 API Local
-
-O app expõe uma API REST em `http://localhost:5000`:
-
-### Enviar Mensagem
-
+### Todas as plataformas
 ```bash
-curl -X POST http://localhost:5000/send \
-  -H "Content-Type: application/json" \
-  -d '{
-    "to": "75999887766",
-    "message": "Olá!"
-  }'
-```
-
-### Ver Status
-
-```bash
-curl http://localhost:5000/status
-```
-
-Resposta:
-```json
-{
-  "status": "connected",
-  "numero": "75999887766",
-  "qr": null,
-  "pairingCode": null
-}
-```
-
-### Health Check
-
-```bash
-curl http://localhost:5000/health
-```
-
-## 🔄 WebSocket
-
-O app conecta automaticamente ao servidor Render via WebSocket.
-
-**Eventos enviados PARA o servidor:**
-- `bridge-status` - Status atual do WhatsApp
-- `pairing-response` - Resposta de pairing
-- `message-response` - Resultado de envio
-
-**Eventos recebidos DO servidor:**
-- `request-pairing` - Solicita geração de pairing code
-- `send-message` - Solicita envio de mensagem
-- `disconnect-whatsapp` - Solicita desconexão
-
-## 📂 Estrutura
-
-```
-electron-whatsapp/
-├── main.js              # Electron main process (tray, windows)
-├── whatsapp-service.js  # WhatsApp + WebSocket + API REST
-├── preload.js           # Security bridge
-├── renderer.js          # Frontend logic
-├── index.html           # UI
-├── package.json         # Dependencies
-└── assets/              # Icons
+npm run build
 ```
 
 ## 🐛 Troubleshooting
 
-### App não conecta ao servidor
-- Verifique o `SERVER_URL` no `.env`
-- Certifique-se que o servidor Render está rodando
-- Verifique o firewall/antivírus
+**Erro: "Servidor não disponível"**
+- Verifique se o servidor está rodando: `http://localhost:3000`
+- Confirme a URL no `.env`
+- Teste o endpoint: abra `http://localhost:3000/api/status` no navegador
 
-### Pairing code não funciona
-- Número deve ter 11 dígitos (DDD + número)
-- Código do país 55 é adicionado automaticamente
-- Código expira após ~1 minuto, gere outro
+**Erro: "Cannot find module"**
+- Delete `node_modules`
+- Rode `npm install` novamente
 
-### Sessão perdida
-- Delete a pasta `auth_info_baileys`
-- Reinicie o app
-- Gere novo pairing code
+**App não abre**
+- Feche outros Electrons que possam estar rodando
+- Verifique antivírus/firewall
 
-## 📝 Logs
+## 📝 API Endpoints Usados
 
-Logs aparecem no console:
-- **Windows:** `Ctrl+Shift+I` na janela do Electron
-- **Ou veja:** Menu bandeja → Abrir DevTools
+| Endpoint | Método | Descrição |
+|----------|--------|-----------|
+| `/api/status` | GET | Status do WhatsApp |
+| `/api/whatsapp/solicitar-pairing-code` | POST | Gerar código de pareamento |
+| `/api/whatsapp/desconectar` | POST | Desconectar WhatsApp |
+| `/api/whatsapp/reiniciar` | POST | Reiniciar conexão |
+| `/api/enviar` | POST | Enviar mensagem |
 
-## 🔐 Segurança
+## ✅ Vantagens desta Arquitetura
 
-- API Key valida todas as requisições
-- WebSocket usa WSS (criptografado)
-- Sessão WhatsApp salva localmente
-- Nenhuma porta precisa ser aberta
+1. **Sem conflitos** - Não usa porta local
+2. **Simples** - Apenas HTTP, nada de WebSocket
+3. **Funciona offline e online** - Localhost ou Render
+4. **Leve** - Poucas dependências
+5. **Fácil debug** - Requests HTTP visíveis no DevTools
 
-## 💡 Dicas
+## 🎯 Próximos Passos
 
-- Feche a janela para minimizar (não sai do app)
-- Duplo clique no ícone da bandeja para abrir
-- Menu bandeja → Sair para fechar completamente
-- Pode rodar em múltiplos PCs ao mesmo tempo
-- Cada PC precisa gerar seu próprio pairing code
+1. Testar localmente
+2. Fazer deploy do servidor no Render.com
+3. Atualizar `.env` com URL do Render
+4. Gerar `.exe` para distribuir
+5. Usar em múltiplos computadores!
+
+---
+
+**Desenvolvido com ❤️ para simplificar automação de WhatsApp**

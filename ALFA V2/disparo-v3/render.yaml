@@ -1,27 +1,21 @@
 services:
   - type: web
-    name: disparo-whatsapp-v3
-    runtime: node
+    name: whatsapp-disparo
+    env: node
+    region: ohio
     plan: free
-    region: oregon
-    branch: main
-    rootDir: ALFA V2/disparo-v3
-    buildCommand: chmod +x install-chrome-deps.sh && ./install-chrome-deps.sh && npm install && node install-chrome.js
+    buildCommand: npm install
     startCommand: npm start
     envVars:
+      - key: WHATSAPP_API_URL
+        value: https://repackage-backstage-snowcap.ngrok-free.dev
+      - key: PORT
+        value: 10000
+      - key: CLOUDINARY_CLOUD_NAME
+        value: x4bqwelm
+      - key: CLOUDINARY_API_KEY
+        value: 596105792981766
+      - key: CLOUDINARY_API_SECRET
+        value: hTkGSwtRmvSSUQyNs2sXikRs5D0s
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 3000
-      - key: PUPPETEER_SKIP_CHROMIUM_DOWNLOAD
-        value: "false"
-      - key: RENDER_EXTERNAL_URL
-        sync: false
-    autoDeploy: true
-    healthCheckPath: /health
-    
-    # Disco persistente para sessão WhatsApp (opcional, $1/mês)
-    # disk:
-    #   name: whatsapp-session
-    #   mountPath: /opt/render/project/src/.wwebjs_auth
-    #   sizeGB: 1

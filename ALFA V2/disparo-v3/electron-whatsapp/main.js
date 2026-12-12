@@ -1,6 +1,8 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain } = require('electron');
 const path = require('path');
-const WhatsAppService = require('./whatsapp-service');
+const fs = require('fs');
+require('dotenv').config();
+const WhatsAppService = require('./whatsapp-service-remote.js');
 
 let tray = null;
 let mainWindow = null;
@@ -9,25 +11,25 @@ let whatsappService = null;
 // Configuração
 const CONFIG = {
   serverUrl: process.env.SERVER_URL || 'https://seu-site.onrender.com',
-  apiKey: process.env.API_KEY || 'sua-chave-secreta-aqui', // Para autenticação
+  apiKey: process.env.API_KEY || 'sua-chave-secreta-aqui',
 };
 
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 400,
     height: 600,
-    show: false, // Inicia escondido
+    show: true, // Mostrar para debug
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
+      preload: path.join(__dirname, 'preload.cjs')
     },
     icon: path.join(__dirname, 'assets', 'icon.png')
   });
 
   mainWindow.loadFile('index.html');
+  mainWindow.webContents.openDevTools(); // Debug
 
-  // Esconde em vez de fechar
   mainWindow.on('close', (event) => {
     if (!app.isQuitting) {
       event.preventDefault();
@@ -76,12 +78,10 @@ function createTray() {
   tray.setToolTip('WhatsApp Disparo');
   tray.setContextMenu(contextMenu);
 
-  // Duplo clique abre a janela
   tray.on('double-click', () => {
     mainWindow.show();
   });
 
-  // Atualiza ícone baseado no status
   whatsappService.on('status-change', (status) => {
     updateTrayIcon(status);
   });
@@ -102,7 +102,7 @@ function updateTrayIcon(status) {
   }
 
   const iconPath = path.join(__dirname, 'assets', iconName);
-  if (require('fs').existsSync(iconPath)) {
+  if (fs.existsSync(iconPath)) {
     tray.setImage(iconPath);
   }
 }
@@ -110,13 +110,11 @@ function updateTrayIcon(status) {
 app.whenReady().then(() => {
   console.log('🚀 Iniciando Electron WhatsApp Bridge...');
   
-  // Inicializa serviço WhatsApp
   whatsappService = new WhatsAppService(CONFIG);
   
   createWindow();
   createTray();
 
-  // Eventos do WhatsApp
   whatsappService.on('qr', (qr) => {
     console.log('📱 QR Code gerado');
     mainWindow.webContents.send('qr-code', qr);
@@ -137,7 +135,6 @@ app.whenReady().then(() => {
     mainWindow.webContents.send('disconnected');
   });
 
-  // IPC Handlers
   ipcMain.handle('request-pairing', async (event, phoneNumber) => {
     return await whatsappService.requestPairing(phoneNumber);
   });
@@ -156,8 +153,7 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
-  // Não fecha o app quando fechar janela
-  // app.quit() só quando clicar em "Sair" no tray
+  // Não fecha o app
 });
 
 app.on('before-quit', async () => {
