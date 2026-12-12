@@ -116,6 +116,8 @@ async function chamarAPILocal(endpoint, method = 'GET', data = null) {
     
   } catch (error) {
     console.error(`[PROXY] Erro ao chamar ${endpoint}:`, error.message);
+    console.error(`[PROXY] Error code:`, error.code);
+    console.error(`[PROXY] Error response:`, error.response?.status, error.response?.data);
     
     if (error.code === 'ECONNREFUSED') {
       return {
@@ -125,10 +127,19 @@ async function chamarAPILocal(endpoint, method = 'GET', data = null) {
       };
     }
     
+    if (error.code === 'ENOTFOUND' || error.code === 'EAI_AGAIN') {
+      return {
+        ok: false,
+        erro: 'Erro de DNS ao tentar conectar à API local. Verifique a URL do ngrok.',
+        code: error.code
+      };
+    }
+    
     return {
       ok: false,
-      erro: error.response?.data?.erro || error.message,
-      status: error.response?.status
+      erro: error.response?.data?.erro || error.response?.data?.message || error.message,
+      status: error.response?.status,
+      code: error.code
     };
   }
 }
