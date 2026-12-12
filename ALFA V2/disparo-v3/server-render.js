@@ -590,8 +590,19 @@ async function executarProximoDisparo() {
     const horaInicio = horaInicioH * 60 + horaInicioM;
     const horaFim = horaFimH * 60 + horaFimM;
     
+    // DEBUG - Log detalhado de horário
+    console.log('[HORÁRIO DEBUG]', {
+      agora: `${hora}:${minuto}`,
+      horaAtual,
+      config_inicio: config.horario_inicio,
+      config_fim: config.horario_fim,
+      horaInicio,
+      horaFim,
+      dentroDaJanela: horaAtual >= horaInicio && horaAtual < horaFim
+    });
+    
     if (horaAtual < horaInicio || horaAtual >= horaFim) {
-      log('info', 'Fora do horário configurado - aguardando...');
+      log('info', `Fora do horário configurado (${config.horario_inicio}-${config.horario_fim}) - aguardando...`);
       state.campanha.timeout_id = setTimeout(executarProximoDisparo, 60000); // 1 minuto
       return;
     }
