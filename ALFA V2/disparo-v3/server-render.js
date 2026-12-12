@@ -203,7 +203,7 @@ app.get('/health', (req, res) => {
 app.get('/api/status', async (req, res) => {
   const numeros = await lerJSON('./data/numeros.json') || [];
   const disparados = await lerJSON('./data/disparados.json') || {};
-  const config = await lerJSON('./data/config.json') || {};
+  const config = await db.getConfig();
   
   const enviados = Object.values(disparados).filter(d => d.status === 'enviado').length;
   const erros = Object.values(disparados).filter(d => d.status === 'erro').length;
@@ -447,19 +447,21 @@ app.delete('/api/media/:nome', async (req, res) => {
 
 app.get('/api/disparo/config', async (req, res) => {
   try {
-    const config = await lerJSON('./data/config.json');
+    const config = await db.getConfig();
     res.json({ ok: true, config });
   } catch (err) {
+    console.error('Erro ao buscar config no DB:', err);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
 
 app.post('/api/disparo/config', async (req, res) => {
   try {
-    await salvarJSON('./data/config.json', req.body);
-    log('success', 'Configuração atualizada');
+    await db.setConfig(req.body);
+    log('success', 'Configuração salva no PostgreSQL');
     res.json({ ok: true });
   } catch (err) {
+    console.error('Erro ao salvar config no DB:', err);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
@@ -561,7 +563,7 @@ async function executarProximoDisparo() {
     
     const numeros = await lerJSON('./data/numeros.json') || [];
     const disparados = await lerJSON('./data/disparados.json') || {};
-    const config = await lerJSON('./data/config.json') || {};
+    const config = await db.getConfig();
     
     // Verifica se acabou
     if (state.campanha.index_atual >= numeros.length) {
@@ -751,26 +753,37 @@ async function iniciar() {
   if (!(await lerJSON('./data/disparados.json'))) {
     await salvarJSON('./data/disparados.json', {});
   }
-  if (!(await lerJSON('./data/config.json'))) {
-    await salvarJSON('./data/config.json', {
-      mensagem: '',
-      enviar_imagens: true,
-      quantidade_total: 1000,
-      intervalo_tipo: 'fixo',
-      intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
-      intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
-      duracao_horas: parseInt(process.env.CONFIG_DURACAO_HORAS) || 8,
-      horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
-      horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
-      pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
-    });
+  
+  // Inicializa PostgreSQL
+  try {
+    await db.inicializarDB();
+    
+    // Atualiza config do banco com valores do .env se fornecidos
+    const configAtual = await db.getConfig();
+    if (process.env.CONFIG_HORARIO_INICIO || process.env.CONFIG_HORARIO_FIM) {
+      await db.setConfig({
+        mensagem: configAtual.mensagem || '',
+        enviar_imagens: configAtual.enviar_imagens !== false,
+        quantidade_total: configAtual.quantidade_total || 1000,
+        intervalo_tipo: configAtual.intervalo_tipo || 'fixo',
+        intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || configAtual.intervalo_min || 30,
+        intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || configAtual.intervalo_max || 60,
+        duracao_horas: parseInt(process.env.CONFIG_DURACAO_HORAS) || configAtual.duracao_horas || 8,
+        horario_inicio: process.env.CONFIG_HORARIO_INICIO || configAtual.horario_inicio || '09:00',
+        horario_fim: process.env.CONFIG_HORARIO_FIM || configAtual.horario_fim || '18:00',
+        pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+      });
+      console.log('✅ Configuração atualizada do .env → PostgreSQL');
+    }
+  } catch (err) {
+    console.error('⚠️  Aviso: PostgreSQL não disponível, usando JSON temporário');
   }
   
   app.listen(PORT, () => {
     console.log(`\n🚀 Servidor rodando: http://localhost:${PORT}`);
     console.log(`📱 WhatsApp API: ${WHATSAPP_API_URL}`);
     console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}`);
-    console.log(`💾 Dados: Arquivos JSON (temporário)\n`);
+    console.log(`💾 Config: PostgreSQL (persiste entre deploys) ✅\n`);
     
     if (process.env.RENDER_EXTERNAL_URL) {
       setInterval(() => {

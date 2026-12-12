@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp Local</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      max-width: 500px;
+      width: 100%;
+      padding: 40px;
+      text-align: center;
+    }
+    h1 { color: #333; margin-bottom: 30px; font-size: 28px; }
+    .status-badge {
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 25px;
+      font-weight: bold;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .status-connected { background: #25D366; color: white; }
+    .status-disconnected { background: #ff4444; color: white; }
+    .status-qr { background: #FFB300; color: white; }
+    .info-box {
+      background: #f5f5f5;
+      border-radius: 15px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    .info-box h2 { color: #25D366; font-size: 24px; margin-bottom: 10px; }
+    .info-box p { color: #666; font-size: 16px; }
+    .qr-container {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      margin: 20px 0;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    .qr-container img { max-width: 100%; height: auto; border-radius: 10px; }
+    .qr-container p { color: #666; margin-top: 15px; font-size: 14px; }
+    .loading { color: #667eea; font-size: 18px; animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .btn {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 25px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-top: 20px;
+    }
+    .btn:hover { background: #764ba2; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+    .btn-success { background: #25D366; }
+    .btn-success:hover { background: #1fa855; }
+    .btn-group { display: flex; gap: 10px; margin-top: 20px; justify-content: center; }
+    .btn-group .btn { margin-top: 0; }
+    .alert {
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 20px;
+      font-size: 14px;
+      display: none;
+    }
+    .alert.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .alert.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    .alert.show { display: block; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📱 WhatsApp Local</h1>
+    <div id="statusBadge" class="status-badge status-disconnected">Carregando...</div>
+    <div id="connectedBox" class="info-box hidden">
+      <h2 id="nome">-</h2>
+      <p id="numero">-</p>
+    </div>
+    <div id="qrBox" class="qr-container hidden">
+      <img id="qrImage" src="" alt="QR Code">
+      <p>Escaneie com seu WhatsApp</p>
+    </div>
+    <div id="disconnectedBox" class="hidden">
+      <p class="loading">Inicializando WhatsApp...</p>
+    </div>
+    
+    <div class="btn-group">
+      <button class="btn hidden" id="btnReconectar" onclick="reconectar()">🔄 Reconectar</button>
+      <button class="btn btn-success hidden" id="btnInjetarRender" onclick="injetarNoRender()">☁️ Injetar no Render</button>
+    </div>
+    
+    <div id="alert" class="alert"></div>
+  </div>
+  <script>
+    async function atualizarStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const statusBadge = document.getElementById('statusBadge');
+        const connectedBox = document.getElementById('connectedBox');
+        const qrBox = document.getElementById('qrBox');
+        const disconnectedBox = document.getElementById('disconnectedBox');
+        const btnReconectar = document.getElementById('btnReconectar');
+        const btnInjetarRender = document.getElementById('btnInjetarRender');
+        
+        connectedBox.classList.add('hidden');
+        qrBox.classList.add('hidden');
+        disconnectedBox.classList.add('hidden');
+        btnReconectar.classList.add('hidden');
+        btnInjetarRender.classList.add('hidden');
+        
+        if (data.status === 'connected') {
+          statusBadge.className = 'status-badge status-connected';
+          statusBadge.textContent = '✅ Conectado';
+          document.getElementById('nome').textContent = data.nome;
+          document.getElementById('numero').textContent = data.numero;
+          connectedBox.classList.remove('hidden');
+          btnReconectar.classList.remove('hidden');
+          btnInjetarRender.classList.remove('hidden'); // Mostra botão quando conectado
+        } else if (data.status === 'qr' && data.qr) {
+          statusBadge.className = 'status-badge status-qr';
+          statusBadge.textContent = '📱 QR Code Disponível';
+          document.getElementById('qrImage').src = data.qr;
+          qrBox.classList.remove('hidden');
+        } else {
+          statusBadge.className = 'status-badge status-disconnected';
+          statusBadge.textContent = '🔄 Inicializando...';
+          disconnectedBox.classList.remove('hidden');
+        }
+      } catch (erro) {
+        console.error('Erro:', erro);
+      }
+    }
+    async function reconectar() {
+      if (confirm('Desconectar e gerar novo QR Code?')) {
+        await fetch('/api/reconectar', { method: 'POST' });
+        location.reload();
+      }
+    }
+    
+    async function injetarNoRender() {
+      const btn = document.getElementById('btnInjetarRender');
+      const alert = document.getElementById('alert');
+      
+      try {
+        btn.disabled = true;
+        btn.textContent = '⏳ Injetando...';
+        alert.classList.remove('show', 'success', 'error');
+        
+        const res = await fetch('/api/injetar-render', { method: 'POST' });
+        const data = await res.json();
+        
+        if (data.ok) {
+          alert.className = 'alert success show';
+          alert.innerHTML = `
+            <strong>✅ Sucesso!</strong><br>
+            ${data.total} variáveis injetadas no Render!<br>
+            <small>URL ngrok: ${data.ngrokUrl}</small><br>
+            <small>Faça o deploy manual no Render agora.</small>
+          `;
+        } else {
+          alert.className = 'alert error show';
+          alert.innerHTML = `<strong>❌ Erro:</strong> ${data.erro}`;
+        }
+        
+      } catch (erro) {
+        alert.className = 'alert error show';
+        alert.innerHTML = `<strong>❌ Erro:</strong> ${erro.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '☁️ Injetar no Render';
+      }
+    }
+    
+    setInterval(atualizarStatus, 2000);
+    atualizarStatus();
+  </script>
+</body>
+</html>
