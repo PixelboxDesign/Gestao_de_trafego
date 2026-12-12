@@ -32,7 +32,7 @@
 
 | Versão | Data | Título | Commit original | Commit atual | Amends |
 |---|---|---|---|---|---|
-| [v1-sistema-funcional](#checkpoint-v1-sistema-funcional) | 12/12/2026 | 🎉 Sistema Funcional - Frontend Render + API Local + WhatsApp | `pendente` | `pendente` | — |
+| [v1-sistema-funcional](#checkpoint-v1-sistema-funcional) | 12/12/2026 | 🎉 Sistema Funcional - Frontend Render + API Local + WhatsApp | `54dedb2` | `54dedb2` | — |
 
 > ⚠️ **Regra de restauração:** Sempre use o **Commit atual** para rollback. Quando há amends, o commit original deixa de existir no Git e é substituído pelo mais recente.
 
@@ -41,7 +41,7 @@
 ## 🎉 CHECKPOINT v1-sistema-funcional
 
 **Título:** Sistema Funcional - Frontend Render + API Local + WhatsApp  
-**Data:** 12/12/2026 | **Commit:** `pendente` | **Status:** ✅ ESTÁVEL | **Prioridade:** 🟢 FUNCIONAL
+**Data:** 12/12/2026 | **Commit:** `54dedb2` | **Status:** ✅ ESTÁVEL | **Prioridade:** 🟢 FUNCIONAL
 
 ### 🎯 RESUMO EXECUTIVO
 
