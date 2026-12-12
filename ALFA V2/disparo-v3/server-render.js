@@ -1,6 +1,6 @@
 /**
  * Servidor Frontend - Sistema de Disparo WhatsApp v3.0
- * Render.com - Faz proxy para WhatsApp API Local
+ * Render.com - Faz proxy para WhatsApp API Local + PostgreSQL
  */
 
 // Carregar variáveis de ambiente
@@ -8,13 +8,12 @@ require('dotenv').config();
 
 const express = require('express');
 const path = require('path');
-const fs = require('fs').promises;
-const fsSync = require('fs');
 const multer = require('multer');
 const { parse } = require('csv-parse/sync');
 const cloudinary = require('cloudinary').v2;
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const axios = require('axios');
+const db = require('./database');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -25,6 +24,7 @@ const WHATSAPP_API_URL = process.env.WHATSAPP_API_URL || 'http://localhost:8080'
 console.log('🌐 Configuração do Servidor:');
 console.log('   PORT:', PORT);
 console.log('   WHATSAPP_API_URL:', WHATSAPP_API_URL);
+console.log('   DATABASE_URL:', process.env.DATABASE_URL ? 'Configurado ✅' : 'Não configurado ❌');
 
 // ─── Configuração Cloudinary ─────────────────────────────────────────────────
 
@@ -64,26 +64,6 @@ function log(tipo, mensagem) {
   state.logs.push(entry);
   if (state.logs.length > 1000) state.logs.shift();
   console.log(`[${tipo.toUpperCase()}] ${mensagem}`);
-}
-
-async function lerJSON(arquivo) {
-  try {
-    const conteudo = await fs.readFile(arquivo, 'utf8');
-    return JSON.parse(conteudo);
-  } catch (err) {
-    if (err.code === 'ENOENT') return null;
-    throw err;
-  }
-}
-
-async function salvarJSON(arquivo, dados) {
-  await fs.writeFile(arquivo, JSON.stringify(dados, null, 2), 'utf8');
-}
-
-async function garantirPasta(caminho) {
-  try {
-    await fs.mkdir(caminho, { recursive: true });
-  } catch {}
 }
 
 // ─── PROXY PARA API LOCAL DO WHATSAPP ────────────────────────────────────────
@@ -184,9 +164,9 @@ app.get('/health', (req, res) => {
 // ─── Rotas de Status ─────────────────────────────────────────────────────────
 
 app.get('/api/status', async (req, res) => {
-  const numeros = await lerJSON('./data/numeros.json') || [];
-  const disparados = await lerJSON('./data/disparados.json') || {};
-  const config = await lerJSON('./data/config.json') || {};
+  const numeros = await db.getNumeros();
+  const disparados = await db.getDisparados();
+  const config = await db.getConfig();
   
   const enviados = Object.values(disparados).filter(d => d.status === 'enviado').length;
   const erros = Object.values(disparados).filter(d => d.status === 'erro').length;
@@ -278,8 +258,8 @@ const uploadMedia = multer({
 
 app.get('/api/numeros', async (req, res) => {
   try {
-    const numeros = await lerJSON('./data/numeros.json') || [];
-    const disparados = await lerJSON('./data/disparados.json') || {};
+    const numeros = await db.getNumeros();
+    const disparados = await db.getDisparados();
     res.json({ numeros, disparados });
   } catch (err) {
     res.status(500).json({ erro: err.message });
@@ -695,38 +675,14 @@ app.post('/api/teste/enviar', async (req, res) => {
 // ─── Inicialização do Servidor ───────────────────────────────────────────────
 
 async function iniciar() {
-  await garantirPasta('./data');
-  await garantirPasta('./media');
-  await garantirPasta('./uploads');
-  
-  if (!(await lerJSON('./data/numeros.json'))) {
-    await salvarJSON('./data/numeros.json', []);
-  }
-  if (!(await lerJSON('./data/disparados.json'))) {
-    await salvarJSON('./data/disparados.json', {});
-  }
-  if (!(await lerJSON('./data/config.json'))) {
-    await salvarJSON('./data/config.json', {
-      mensagem: '',
-      enviar_imagens: true,
-      quantidade_total: 1000,
-      intervalo_tipo: 'aleatorio',
-      intervalo_min: 30,
-      intervalo_max: 60,
-      duracao_horas: 8,
-      horario_inicio: '09:00',
-      horario_fim: '18:00',
-      pausar_fim_semana: true,
-    });
-  }
-  if (!(await lerJSON('./data/media.json'))) {
-    await salvarJSON('./data/media.json', { imagens: [], videos: [] });
-  }
+  // Inicializa banco de dados
+  await db.inicializarDB();
   
   app.listen(PORT, () => {
     console.log(`\n🚀 Servidor Frontend rodando em http://localhost:${PORT}`);
     console.log(`📱 WhatsApp API (local): ${WHATSAPP_API_URL}`);
-    console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}\n`);
+    console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}`);
+    console.log(`💾 Banco de Dados: PostgreSQL ✅\n`);
     
     // Keep-alive para Render
     if (process.env.RENDER_EXTERNAL_URL) {

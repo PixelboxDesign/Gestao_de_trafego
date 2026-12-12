@@ -18,6 +18,7 @@
     "cloudinary": "^1.41.0",
     "multer-storage-cloudinary": "^4.0.0",
     "axios": "^1.6.2",
-    "node-cron": "^3.0.3"
+    "node-cron": "^3.0.3",
+    "pg": "^8.11.3"
   }
 }
