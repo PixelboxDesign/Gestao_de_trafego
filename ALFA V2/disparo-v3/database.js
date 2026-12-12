@@ -5,13 +5,41 @@
 
 const { Pool } = require('pg');
 
+// Configuração de conexão com retry
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  connectionTimeoutMillis: 10000,
+  idleTimeoutMillis: 30000,
+  max: 10
 });
+
+// Testa conexão com retry
+async function testarConexao(tentativas = 5) {
+  for (let i = 1; i <= tentativas; i++) {
+    try {
+      const client = await pool.connect();
+      console.log(`✅ Banco conectado! (tentativa ${i}/${tentativas})`);
+      client.release();
+      return true;
+    } catch (err) {
+      console.error(`❌ Tentativa ${i}/${tentativas} falhou:`, err.message);
+      if (i < tentativas) {
+        console.log(`⏳ Aguardando 2s antes de tentar novamente...`);
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+    }
+  }
+  throw new Error('Não foi possível conectar ao banco após múltiplas tentativas');
+}
 
 // Inicializa as tabelas
 async function inicializarDB() {
+  console.log('📦 Inicializando banco de dados...');
+  
+  // Testa conexão primeiro
+  await testarConexao();
+  
   const client = await pool.connect();
   
   try {
