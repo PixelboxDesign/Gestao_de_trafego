@@ -675,16 +675,14 @@ app.post('/api/teste/enviar', async (req, res) => {
 // ─── Inicialização do Servidor ───────────────────────────────────────────────
 
 async function iniciar() {
-  // TEMPORÁRIO: Desabilita banco até ele estar 100% ativo
-  // await db.inicializarDB();
-  
-  console.log('⚠️  Rodando SEM banco (temporário) - dados em memória apenas');
+  // Inicializa banco de dados
+  await db.inicializarDB();
   
   app.listen(PORT, () => {
     console.log(`\n🚀 Servidor Frontend rodando em http://localhost:${PORT}`);
     console.log(`📱 WhatsApp API (local): ${WHATSAPP_API_URL}`);
     console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}`);
-    console.log(`⚠️  Banco: DESABILITADO (temporário)\n`);
+    console.log(`💾 Banco de Dados: PostgreSQL ✅\n`);
     
     // Keep-alive para Render
     if (process.env.RENDER_EXTERNAL_URL) {
