@@ -123,13 +123,21 @@ async function lerConfigCloudinary() {
     // Faz download do conteúdo
     const response = await axios.get(result.secure_url);
     console.log('✅ Config lido do Cloudinary');
+    console.log('📄 Config carregado:', JSON.stringify(response.data));
     return response.data;
   } catch (err) {
     if (err.error && err.error.http_code === 404) {
       console.log('ℹ️  Config não existe no Cloudinary ainda');
       return null;
     }
-    console.error('❌ Erro ao ler config do Cloudinary:', err.message);
+    // Melhor tratamento de erros
+    if (err.response) {
+      console.error('❌ Erro HTTP ao ler config do Cloudinary:', err.response.status, err.response.statusText);
+    } else if (err.error) {
+      console.error('❌ Erro da API Cloudinary:', JSON.stringify(err.error));
+    } else {
+      console.error('❌ Erro ao ler config do Cloudinary:', err.message || 'Erro desconhecido');
+    }
     return null;
   }
 }
@@ -553,26 +561,44 @@ app.get('/api/disparo/config', async (req, res) => {
 
 app.post('/api/disparo/config', async (req, res) => {
   try {
+    const config = req.body;
+    
+    // VALIDAÇÃO CRÍTICA: Garante que horários são strings válidas
+    if (!config.horario_inicio || typeof config.horario_inicio !== 'string' || !/^\d{2}:\d{2}$/.test(config.horario_inicio)) {
+      return res.status(400).json({ ok: false, erro: 'horario_inicio inválido (formato esperado: HH:MM)' });
+    }
+    if (!config.horario_fim || typeof config.horario_fim !== 'string' || !/^\d{2}:\d{2}$/.test(config.horario_fim)) {
+      return res.status(400).json({ ok: false, erro: 'horario_fim inválido (formato esperado: HH:MM)' });
+    }
+    
+    console.log('💾 Salvando configuração:', {
+      horario_inicio: config.horario_inicio,
+      horario_fim: config.horario_fim,
+      intervalo_tipo: config.intervalo_tipo,
+      intervalo_min: config.intervalo_min,
+      intervalo_max: config.intervalo_max
+    });
+    
     // 1. Salva no Cloudinary (PERSISTE!)
-    const salvouCloudinary = await salvarConfigCloudinary(req.body);
+    const salvouCloudinary = await salvarConfigCloudinary(config);
     
     // 2. Tenta salvar no PostgreSQL
     try {
-      await db.setConfig(req.body);
+      await db.setConfig(config);
       log('success', 'Configuração salva no PostgreSQL + Cloudinary');
     } catch (dbErr) {
       console.warn('PostgreSQL falhou, mas Cloudinary OK');
     }
     
     // 3. Salva em JSON local (cache temporário)
-    await salvarJSON('./data/config.json', req.body);
+    await salvarJSON('./data/config.json', config);
     
     if (salvouCloudinary) {
-      log('success', 'Configuração salva no Cloudinary (persiste entre deploys)');
-      res.json({ ok: true, message: 'Salvo no Cloudinary ✅' });
+      log('success', `Configuração salva no Cloudinary: ${config.horario_inicio} - ${config.horario_fim}`);
+      res.json({ ok: true, message: 'Salvo no Cloudinary ✅', config });
     } else {
       log('warning', 'Configuração salva apenas localmente (perdida no próximo deploy)');
-      res.json({ ok: true, message: 'Salvo localmente ⚠️' });
+      res.json({ ok: true, message: 'Salvo localmente ⚠️', config });
     }
   } catch (err) {
     console.error('Erro fatal ao salvar config:', err);
@@ -710,10 +736,13 @@ async function executarProximoDisparo() {
       return;
     }
     
-    // Verifica horário
+    // Verifica horário - CORRIGIDO PARA FUSO HORÁRIO DO BRASIL
     const agora = new Date();
-    const hora = agora.getHours();
-    const minuto = agora.getMinutes();
+    
+    // Converte UTC para horário do Brasil (UTC-3)
+    const agoraBrasil = new Date(agora.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+    const hora = agoraBrasil.getHours();
+    const minuto = agoraBrasil.getMinutes();
     const horaAtual = hora * 60 + minuto;
     
     const [horaInicioH, horaInicioM] = (config.horario_inicio || '09:00').split(':').map(Number);
@@ -723,7 +752,9 @@ async function executarProximoDisparo() {
     
     // DEBUG - Log detalhado de horário
     console.log('[HORÁRIO DEBUG]', {
-      agora: `${hora}:${minuto}`,
+      agoraUTC: agora.toISOString(),
+      agoraBrasil: agoraBrasil.toISOString(),
+      horaLocal: `${hora}:${String(minuto).padStart(2, '0')}`,
       horaAtual,
       config_inicio: config.horario_inicio,
       config_fim: config.horario_fim,
@@ -733,13 +764,13 @@ async function executarProximoDisparo() {
     });
     
     if (horaAtual < horaInicio || horaAtual >= horaFim) {
-      log('info', `Fora do horário configurado (${config.horario_inicio}-${config.horario_fim}) - aguardando...`);
+      log('info', `Fora do horário configurado (${config.horario_inicio}-${config.horario_fim}) - aguardando... (Horário atual: ${hora}:${String(minuto).padStart(2, '0')})`);
       state.campanha.timeout_id = setTimeout(executarProximoDisparo, 60000); // 1 minuto
       return;
     }
     
-    // Verifica fim de semana
-    const diaSemana = agora.getDay();
+    // Verifica fim de semana - CORRIGIDO PARA FUSO HORÁRIO DO BRASIL
+    const diaSemana = agoraBrasil.getDay();
     if (config.pausar_fim_semana && (diaSemana === 0 || diaSemana === 6)) {
       log('info', 'Fim de semana - campanha pausada');
       state.campanha.timeout_id = setTimeout(executarProximoDisparo, 3600000); // 1 hora
@@ -900,6 +931,7 @@ async function iniciar() {
     if (dbDisponivel) {
       try {
         configInicial = await db.getConfig();
+        console.log('✅ Config carregado do PostgreSQL');
       } catch {}
     }
   }
@@ -919,9 +951,26 @@ async function iniciar() {
       pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
     };
     
+    console.log('⚠️  Nenhuma config encontrada, usando defaults do .env');
+    
     // Salva no Cloudinary para próxima vez
     await salvarConfigCloudinary(configInicial);
   }
+  
+  // VALIDAÇÃO CRÍTICA: Garante que horários são strings válidas
+  if (!configInicial.horario_inicio || typeof configInicial.horario_inicio !== 'string') {
+    configInicial.horario_inicio = '09:00';
+  }
+  if (!configInicial.horario_fim || typeof configInicial.horario_fim !== 'string') {
+    configInicial.horario_fim = '18:00';
+  }
+  
+  console.log('🔍 Validação de Config:', {
+    horario_inicio: configInicial.horario_inicio,
+    horario_fim: configInicial.horario_fim,
+    intervalo_min: configInicial.intervalo_min,
+    intervalo_max: configInicial.intervalo_max
+  });
   
   // Salva em JSON local (cache)
   await salvarJSON('./data/config.json', configInicial);
