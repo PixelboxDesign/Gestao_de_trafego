@@ -88,6 +88,52 @@ async function garantirPasta(caminho) {
   } catch {}
 }
 
+// ─── Funções Cloudinary para Config (PERSISTE ENTRE DEPLOYS!) ───────────────
+
+const CONFIG_CLOUDINARY_ID = 'whatsapp-disparo-config';
+
+async function salvarConfigCloudinary(config) {
+  try {
+    const tempFile = './data/temp-config.json';
+    await salvarJSON(tempFile, config);
+    
+    // Upload pro Cloudinary como "raw" (não é imagem)
+    const result = await cloudinary.uploader.upload(tempFile, {
+      resource_type: 'raw',
+      public_id: CONFIG_CLOUDINARY_ID,
+      overwrite: true,
+      invalidate: true,
+    });
+    
+    console.log('✅ Config salvo no Cloudinary:', result.secure_url);
+    return true;
+  } catch (err) {
+    console.error('❌ Erro ao salvar config no Cloudinary:', err.message);
+    return false;
+  }
+}
+
+async function lerConfigCloudinary() {
+  try {
+    // Busca URL do arquivo no Cloudinary
+    const result = await cloudinary.api.resource(CONFIG_CLOUDINARY_ID, {
+      resource_type: 'raw'
+    });
+    
+    // Faz download do conteúdo
+    const response = await axios.get(result.secure_url);
+    console.log('✅ Config lido do Cloudinary');
+    return response.data;
+  } catch (err) {
+    if (err.error && err.error.http_code === 404) {
+      console.log('ℹ️  Config não existe no Cloudinary ainda');
+      return null;
+    }
+    console.error('❌ Erro ao ler config do Cloudinary:', err.message);
+    return null;
+  }
+}
+
 // ─── PROXY PARA API LOCAL DO WHATSAPP ────────────────────────────────────────
 
 // Função auxiliar para fazer chamadas à API local
@@ -458,17 +504,35 @@ app.delete('/api/media/:nome', async (req, res) => {
 
 app.get('/api/disparo/config', async (req, res) => {
   try {
-    // Tenta PostgreSQL primeiro
-    try {
-      const config = await db.getConfig();
+    let config = null;
+    
+    // 1. Tenta Cloudinary primeiro (PERSISTE!)
+    config = await lerConfigCloudinary();
+    if (config) {
       res.json({ ok: true, config });
       return;
-    } catch (dbErr) {
-      console.warn('PostgreSQL falhou, usando JSON:', dbErr.message);
     }
     
-    // Fallback: usa JSON
-    const config = await lerJSON('./data/config.json') || {
+    // 2. Tenta PostgreSQL
+    try {
+      config = await db.getConfig();
+      if (config && config.horario_inicio) {
+        res.json({ ok: true, config });
+        return;
+      }
+    } catch (dbErr) {
+      console.warn('PostgreSQL falhou:', dbErr.message);
+    }
+    
+    // 3. Fallback: JSON local
+    config = await lerJSON('./data/config.json');
+    if (config) {
+      res.json({ ok: true, config });
+      return;
+    }
+    
+    // 4. Último fallback: valores do .env
+    config = {
       mensagem: '',
       enviar_imagens: true,
       quantidade_total: 1000,
@@ -489,20 +553,27 @@ app.get('/api/disparo/config', async (req, res) => {
 
 app.post('/api/disparo/config', async (req, res) => {
   try {
-    // Tenta PostgreSQL primeiro
+    // 1. Salva no Cloudinary (PERSISTE!)
+    const salvouCloudinary = await salvarConfigCloudinary(req.body);
+    
+    // 2. Tenta salvar no PostgreSQL
     try {
       await db.setConfig(req.body);
-      log('success', 'Configuração salva no PostgreSQL');
-      res.json({ ok: true });
-      return;
+      log('success', 'Configuração salva no PostgreSQL + Cloudinary');
     } catch (dbErr) {
-      console.warn('PostgreSQL falhou, usando JSON:', dbErr.message);
+      console.warn('PostgreSQL falhou, mas Cloudinary OK');
     }
     
-    // Fallback: salva em JSON
+    // 3. Salva em JSON local (cache temporário)
     await salvarJSON('./data/config.json', req.body);
-    log('success', 'Configuração salva em JSON (fallback)');
-    res.json({ ok: true });
+    
+    if (salvouCloudinary) {
+      log('success', 'Configuração salva no Cloudinary (persiste entre deploys)');
+      res.json({ ok: true, message: 'Salvo no Cloudinary ✅' });
+    } else {
+      log('warning', 'Configuração salva apenas localmente (perdida no próximo deploy)');
+      res.json({ ok: true, message: 'Salvo localmente ⚠️' });
+    }
   } catch (err) {
     console.error('Erro fatal ao salvar config:', err);
     res.status(500).json({ ok: false, erro: err.message });
@@ -607,18 +678,20 @@ async function executarProximoDisparo() {
     const numeros = await lerJSON('./data/numeros.json') || [];
     const disparados = await lerJSON('./data/disparados.json') || {};
     
-    // Tenta PostgreSQL, fallback pra JSON
-    let config;
-    try {
-      config = await db.getConfig();
-    } catch {
-      config = await lerJSON('./data/config.json') || {
-        horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
-        horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
-        pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
-        intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
-        intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
-      };
+    // Tenta Cloudinary, depois PostgreSQL, depois JSON
+    let config = await lerConfigCloudinary();
+    if (!config) {
+      try {
+        config = await db.getConfig();
+      } catch {
+        config = await lerJSON('./data/config.json') || {
+          horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
+          horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
+          pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+          intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
+          intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
+        };
+      }
     }
     
     // Verifica se acabou
@@ -815,42 +888,44 @@ async function iniciar() {
   try {
     await db.inicializarDB();
     dbDisponivel = true;
-    
-    // Atualiza config do banco com valores do .env se fornecidos
-    const configAtual = await db.getConfig();
-    if (process.env.CONFIG_HORARIO_INICIO || process.env.CONFIG_HORARIO_FIM) {
-      await db.setConfig({
-        mensagem: configAtual.mensagem || '',
-        enviar_imagens: configAtual.enviar_imagens !== false,
-        quantidade_total: configAtual.quantidade_total || 1000,
-        intervalo_tipo: configAtual.intervalo_tipo || 'fixo',
-        intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || configAtual.intervalo_min || 30,
-        intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || configAtual.intervalo_max || 60,
-        duracao_horas: parseInt(process.env.CONFIG_DURACAO_HORAS) || configAtual.duracao_horas || 8,
-        horario_inicio: process.env.CONFIG_HORARIO_INICIO || configAtual.horario_inicio || '09:00',
-        horario_fim: process.env.CONFIG_HORARIO_FIM || configAtual.horario_fim || '18:00',
-        pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
-      });
-      console.log('✅ Configuração atualizada do .env → PostgreSQL');
-    }
   } catch (err) {
-    console.error('⚠️  Aviso: PostgreSQL não disponível, usando JSON temporário');
+    console.error('⚠️  PostgreSQL não disponível');
   }
   
-  // SEMPRE cria/sobrescreve config.json com valores do .env
-  await salvarJSON('./data/config.json', {
-    mensagem: '',
-    enviar_imagens: true,
-    quantidade_total: 1000,
-    intervalo_tipo: 'fixo',
-    intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
-    intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
-    duracao_horas: parseInt(process.env.CONFIG_DURACAO_HORAS) || 8,
-    horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
-    horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
-    pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
-  });
-  console.log(`✅ Config JSON garantido: ${process.env.CONFIG_HORARIO_INICIO || '09:00'} - ${process.env.CONFIG_HORARIO_FIM || '18:00'}`);
+  // Tenta carregar config do Cloudinary (PERSISTE!)
+  let configInicial = await lerConfigCloudinary();
+  
+  if (!configInicial) {
+    // Fallback: tenta PostgreSQL
+    if (dbDisponivel) {
+      try {
+        configInicial = await db.getConfig();
+      } catch {}
+    }
+  }
+  
+  if (!configInicial) {
+    // Último fallback: valores do .env
+    configInicial = {
+      mensagem: '',
+      enviar_imagens: true,
+      quantidade_total: 1000,
+      intervalo_tipo: 'fixo',
+      intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
+      intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
+      duracao_horas: parseInt(process.env.CONFIG_DURACAO_HORAS) || 8,
+      horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
+      horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
+      pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+    };
+    
+    // Salva no Cloudinary para próxima vez
+    await salvarConfigCloudinary(configInicial);
+  }
+  
+  // Salva em JSON local (cache)
+  await salvarJSON('./data/config.json', configInicial);
+  console.log(`✅ Config carregado: ${configInicial.horario_inicio} - ${configInicial.horario_fim}`);
   
   app.listen(PORT, () => {
     console.log(`\n🚀 Servidor rodando: http://localhost:${PORT}`);
