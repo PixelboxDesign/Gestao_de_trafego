@@ -203,7 +203,18 @@ app.get('/health', (req, res) => {
 app.get('/api/status', async (req, res) => {
   const numeros = await lerJSON('./data/numeros.json') || [];
   const disparados = await lerJSON('./data/disparados.json') || {};
-  const config = await db.getConfig();
+  
+  // Tenta PostgreSQL, fallback pra JSON
+  let config;
+  try {
+    config = await db.getConfig();
+  } catch {
+    config = await lerJSON('./data/config.json') || {
+      horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
+      horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
+      pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+    };
+  }
   
   const enviados = Object.values(disparados).filter(d => d.status === 'enviado').length;
   const erros = Object.values(disparados).filter(d => d.status === 'erro').length;
@@ -447,21 +458,53 @@ app.delete('/api/media/:nome', async (req, res) => {
 
 app.get('/api/disparo/config', async (req, res) => {
   try {
-    const config = await db.getConfig();
+    // Tenta PostgreSQL primeiro
+    try {
+      const config = await db.getConfig();
+      res.json({ ok: true, config });
+      return;
+    } catch (dbErr) {
+      console.warn('PostgreSQL falhou, usando JSON:', dbErr.message);
+    }
+    
+    // Fallback: usa JSON
+    const config = await lerJSON('./data/config.json') || {
+      mensagem: '',
+      enviar_imagens: true,
+      quantidade_total: 1000,
+      intervalo_tipo: 'fixo',
+      intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
+      intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
+      duracao_horas: parseInt(process.env.CONFIG_DURACAO_HORAS) || 8,
+      horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
+      horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
+      pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+    };
     res.json({ ok: true, config });
   } catch (err) {
-    console.error('Erro ao buscar config no DB:', err);
+    console.error('Erro fatal ao buscar config:', err);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
 
 app.post('/api/disparo/config', async (req, res) => {
   try {
-    await db.setConfig(req.body);
-    log('success', 'Configuração salva no PostgreSQL');
+    // Tenta PostgreSQL primeiro
+    try {
+      await db.setConfig(req.body);
+      log('success', 'Configuração salva no PostgreSQL');
+      res.json({ ok: true });
+      return;
+    } catch (dbErr) {
+      console.warn('PostgreSQL falhou, usando JSON:', dbErr.message);
+    }
+    
+    // Fallback: salva em JSON
+    await salvarJSON('./data/config.json', req.body);
+    log('success', 'Configuração salva em JSON (fallback)');
     res.json({ ok: true });
   } catch (err) {
-    console.error('Erro ao salvar config no DB:', err);
+    console.error('Erro fatal ao salvar config:', err);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
@@ -563,7 +606,20 @@ async function executarProximoDisparo() {
     
     const numeros = await lerJSON('./data/numeros.json') || [];
     const disparados = await lerJSON('./data/disparados.json') || {};
-    const config = await db.getConfig();
+    
+    // Tenta PostgreSQL, fallback pra JSON
+    let config;
+    try {
+      config = await db.getConfig();
+    } catch {
+      config = await lerJSON('./data/config.json') || {
+        horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
+        horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
+        pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+        intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
+        intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
+      };
+    }
     
     // Verifica se acabou
     if (state.campanha.index_atual >= numeros.length) {
@@ -755,8 +811,10 @@ async function iniciar() {
   }
   
   // Inicializa PostgreSQL
+  let dbDisponivel = false;
   try {
     await db.inicializarDB();
+    dbDisponivel = true;
     
     // Atualiza config do banco com valores do .env se fornecidos
     const configAtual = await db.getConfig();
@@ -777,13 +835,28 @@ async function iniciar() {
     }
   } catch (err) {
     console.error('⚠️  Aviso: PostgreSQL não disponível, usando JSON temporário');
+    // Garante que config.json existe com valores do .env
+    if (!(await lerJSON('./data/config.json'))) {
+      await salvarJSON('./data/config.json', {
+        mensagem: '',
+        enviar_imagens: true,
+        quantidade_total: 1000,
+        intervalo_tipo: 'fixo',
+        intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
+        intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
+        duracao_horas: parseInt(process.env.CONFIG_DURACAO_HORAS) || 8,
+        horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
+        horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
+        pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+      });
+    }
   }
   
   app.listen(PORT, () => {
     console.log(`\n🚀 Servidor rodando: http://localhost:${PORT}`);
     console.log(`📱 WhatsApp API: ${WHATSAPP_API_URL}`);
     console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}`);
-    console.log(`💾 Config: PostgreSQL (persiste entre deploys) ✅\n`);
+    console.log(`💾 Config: ${dbDisponivel ? 'PostgreSQL (persiste entre deploys) ✅' : 'JSON temporário (perdido a cada deploy) ⚠️'}\n`);
     
     if (process.env.RENDER_EXTERNAL_URL) {
       setInterval(() => {
