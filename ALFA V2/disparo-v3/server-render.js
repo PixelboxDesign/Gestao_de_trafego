@@ -675,16 +675,17 @@ app.post('/api/teste/enviar', async (req, res) => {
 // ─── Inicialização do Servidor ───────────────────────────────────────────────
 
 async function iniciar() {
-  // Inicializa banco de dados
-  await db.inicializarDB();
+  // DESABILITADO: Banco PostgreSQL com problemas de conexão
+  // await db.inicializarDB();
+  
+  console.log('⚠️  BANCO DESABILITADO - Dados em memória (serão perdidos ao reiniciar)');
   
   app.listen(PORT, () => {
-    console.log(`\n🚀 Servidor Frontend rodando em http://localhost:${PORT}`);
-    console.log(`📱 WhatsApp API (local): ${WHATSAPP_API_URL}`);
+    console.log(`\n🚀 Servidor rodando: http://localhost:${PORT}`);
+    console.log(`📱 WhatsApp API: ${WHATSAPP_API_URL}`);
     console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}`);
-    console.log(`💾 Banco de Dados: PostgreSQL ✅\n`);
+    console.log(`⚠️  PostgreSQL: DESABILITADO (problemas de conexão)\n`);
     
-    // Keep-alive para Render
     if (process.env.RENDER_EXTERNAL_URL) {
       setInterval(() => {
         require('http').get(`${process.env.RENDER_EXTERNAL_URL}/health`);
