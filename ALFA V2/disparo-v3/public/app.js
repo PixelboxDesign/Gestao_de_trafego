@@ -5,7 +5,7 @@
 // ─── Estado Global ───────────────────────────────────────────────────────────
 
 const state = {
-  currentPage: 'conexao', // Página inicial agora é conexão
+  currentPage: 'dashboard', // Página inicial
   chart: null,
   numeros: [],
   disparados: {},
@@ -978,6 +978,12 @@ async function verificarStatusWhatsApp() {
     
     atualizarUIStatus(data.status, data.numero);
     
+    // SEMPRE tenta buscar QR se não estiver conectado
+    if (data.status !== 'connected') {
+      console.log('[CONEXAO] Não conectado - buscando QR Code...');
+      verificarQRCode();
+    }
+    
   } catch (err) {
     console.error('[CONEXAO] Erro ao verificar status:', err);
     console.error('[CONEXAO] Stack:', err.stack);
@@ -1041,15 +1047,15 @@ function atualizarUIStatus(status, numero) {
       console.log('[CONEXAO] 📍 Caso: DISCONNECTED');
       if (statusDot) statusDot.classList.add('disconnected');
       statusTitle.textContent = '🔄 Inicializando WhatsApp...';
-      statusDesc.textContent = 'Preparando conexão...';
-      addConnectionLog('info', 'WhatsApp inicializando...');
+      statusDesc.textContent = 'Aguardando QR Code...';
+      addConnectionLog('info', 'WhatsApp inicializando... Aguardando QR Code');
       
-      // Mostra formulário para solicitar pairing code
-      setTimeout(() => {
+      // NÃO mostra formulário de pairing - estamos usando whatsapp-web.js com QR Code
+      /*setTimeout(() => {
         if (state.currentPage === 'conexao') {
           mostrarFormularioPairing();
         }
-      }, 2000);
+      }, 2000);*/
       break;
       
     case 'pairing':
@@ -1072,8 +1078,8 @@ function atualizarUIStatus(status, numero) {
       console.log('[CONEXAO] ✅ qrcodeCard.style.display =', qrcodeCard.style.display);
       addConnectionLog('info', '📱 QR Code gerado - aguardando leitura');
       
-      // NÃO chama verificarQRCode aqui - deixa o caso disconnected chamar
-      // Polling normal de status vai detectar mudanças
+      // Busca o QR Code da API
+      verificarQRCode();
       break;
       
     case 'connecting':
@@ -1608,8 +1614,9 @@ async function verificarPairingCode() {
         return;
       }
       
-      console.log('[PAIRING] ⏳ Ainda desconectado - mostrando formulário');
-      mostrarFormularioPairing();
+      console.log('[PAIRING] ⏳ Ainda desconectado - aguardando QR');
+      // NÃO mostra formulário de pairing - usando whatsapp-web.js com QR
+      // mostrarFormularioPairing();
     }
     
   } catch (err) {

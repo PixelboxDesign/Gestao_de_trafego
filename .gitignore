@@ -1,0 +1,57 @@
+# Node modules
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Environment variables
+.env
+.env.local
+
+# Sessões WhatsApp (NÃO commitar!)
+.wwebjs_auth/
+sessao-whatsapp/
+.wwebjs_test/
+
+# Cache
+.cache/
+
+# Uploads temporários
+uploads/
+*.tmp
+
+# Logs
+logs/
+*.log
+
+# Data files (podem conter números de telefone sensíveis)
+data/numeros.json
+data/disparados.json
+
+# Media local (use Cloudinary em produção)
+media/
+!media/.gitkeep
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Backups
+*.bak
+*.backup
+
+# Python (para o app da bandeja)
+__pycache__/
+*.pyc
+*.pyo
+
+# Electron
+electron-whatsapp/
+dist/
+build/

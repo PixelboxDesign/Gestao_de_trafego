@@ -1,0 +1,755 @@
+/**
+ * Servidor Frontend - Sistema de Disparo WhatsApp v3.0
+ * Render.com - Faz proxy para WhatsApp API Local
+ */
+
+// Carregar variáveis de ambiente
+require('dotenv').config();
+
+const express = require('express');
+const path = require('path');
+const fs = require('fs').promises;
+const fsSync = require('fs');
+const multer = require('multer');
+const { parse } = require('csv-parse/sync');
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
+const axios = require('axios');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// URL da API WhatsApp Local (seu PC)
+const WHATSAPP_API_URL = process.env.WHATSAPP_API_URL || 'http://localhost:8080';
+
+console.log('🌐 Configuração do Servidor:');
+console.log('   PORT:', PORT);
+console.log('   WHATSAPP_API_URL:', WHATSAPP_API_URL);
+
+// ─── Configuração Cloudinary ─────────────────────────────────────────────────
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'seu-cloud-name',
+  api_key: process.env.CLOUDINARY_API_KEY || 'sua-api-key',
+  api_secret: process.env.CLOUDINARY_API_SECRET || 'sua-api-secret'
+});
+
+// ─── Middlewares ─────────────────────────────────────────────────────────────
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static('public'));
+
+// ─── Estado Global (somente dados, sem WhatsApp) ─────────────────────────────
+
+const state = {
+  campanha: {
+    ativa: false,
+    pausada: false,
+    iniciada_em: null,
+    index_atual: 0,
+    timeout_id: null,
+  },
+  logs: [],
+};
+
+// ─── Funções Utilitárias ─────────────────────────────────────────────────────
+
+function log(tipo, mensagem) {
+  const entry = {
+    timestamp: new Date().toISOString(),
+    tipo,
+    mensagem,
+  };
+  state.logs.push(entry);
+  if (state.logs.length > 1000) state.logs.shift();
+  console.log(`[${tipo.toUpperCase()}] ${mensagem}`);
+}
+
+async function lerJSON(arquivo) {
+  try {
+    const conteudo = await fs.readFile(arquivo, 'utf8');
+    return JSON.parse(conteudo);
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
+async function salvarJSON(arquivo, dados) {
+  await fs.writeFile(arquivo, JSON.stringify(dados, null, 2), 'utf8');
+}
+
+async function garantirPasta(caminho) {
+  try {
+    await fs.mkdir(caminho, { recursive: true });
+  } catch {}
+}
+
+// ─── PROXY PARA API LOCAL DO WHATSAPP ────────────────────────────────────────
+
+// Função auxiliar para fazer chamadas à API local
+async function chamarAPILocal(endpoint, method = 'GET', data = null) {
+  try {
+    const url = `${WHATSAPP_API_URL}${endpoint}`;
+    console.log(`[PROXY] ${method} ${url}`);
+    
+    const config = {
+      method,
+      url,
+      timeout: 30000, // 30 segundos
+    };
+    
+    if (data) {
+      config.data = data;
+      config.headers = { 'Content-Type': 'application/json' };
+    }
+    
+    const response = await axios(config);
+    return { ok: true, data: response.data };
+    
+  } catch (error) {
+    console.error(`[PROXY] Erro ao chamar ${endpoint}:`, error.message);
+    
+    if (error.code === 'ECONNREFUSED') {
+      return {
+        ok: false,
+        erro: 'Não foi possível conectar à API local do WhatsApp. Verifique se o aplicativo local está rodando.',
+        code: 'ECONNREFUSED'
+      };
+    }
+    
+    return {
+      ok: false,
+      erro: error.response?.data?.erro || error.message,
+      status: error.response?.status
+    };
+  }
+}
+
+// Rota de status da API local
+app.get('/api/whatsapp/status', async (req, res) => {
+  const result = await chamarAPILocal('/api/status');
+  
+  if (result.ok) {
+    res.json(result.data);
+  } else {
+    res.status(503).json({
+      status: 'error',
+      erro: result.erro,
+      code: result.code
+    });
+  }
+});
+
+// Rota para enviar mensagem (chama API local)
+app.post('/api/enviar', async (req, res) => {
+  const { numero, mensagem, midia } = req.body;
+  
+  log('info', `Solicitando envio para ${numero}`);
+  
+  const result = await chamarAPILocal('/api/enviar', 'POST', {
+    numero,
+    mensagem,
+    midia
+  });
+  
+  if (result.ok) {
+    log('success', `Mensagem enviada para ${numero}`);
+    res.json(result.data);
+  } else {
+    log('error', `Erro ao enviar para ${numero}: ${result.erro}`);
+    res.status(result.status || 500).json({
+      ok: false,
+      erro: result.erro
+    });
+  }
+});
+
+// ─── Rotas Principais ────────────────────────────────────────────────────────
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    uptime: process.uptime(),
+    whatsapp_api: WHATSAPP_API_URL,
+    campanha_ativa: state.campanha.ativa,
+  });
+});
+
+// ─── Rotas de Status ─────────────────────────────────────────────────────────
+
+app.get('/api/status', async (req, res) => {
+  const numeros = await lerJSON('./data/numeros.json') || [];
+  const disparados = await lerJSON('./data/disparados.json') || {};
+  const config = await lerJSON('./data/config.json') || {};
+  
+  const enviados = Object.values(disparados).filter(d => d.status === 'enviado').length;
+  const erros = Object.values(disparados).filter(d => d.status === 'erro').length;
+  const pendentes = numeros.length - enviados - erros;
+  
+  // Verifica status do WhatsApp na API local
+  const whatsappResult = await chamarAPILocal('/api/status');
+  const whatsappStatus = whatsappResult.ok && whatsappResult.data.connected
+    ? { status: 'connected', numero: whatsappResult.data.numero }
+    : { status: 'disconnected', numero: null };
+  
+  res.json({
+    whatsapp: whatsappStatus,
+    campanha: {
+      ativa: state.campanha.ativa,
+      pausada: state.campanha.pausada,
+      iniciada_em: state.campanha.iniciada_em,
+    },
+    estatisticas: {
+      total: numeros.length,
+      enviados,
+      erros,
+      pendentes,
+    },
+    config,
+  });
+});
+
+// ─── Rotas de Logs ───────────────────────────────────────────────────────────
+
+app.get('/api/logs', (req, res) => {
+  const limit = parseInt(req.query.limit) || 100;
+  res.json(state.logs.slice(-limit).reverse());
+});
+
+// ─── Configuração de Upload (Multer + Cloudinary) ───────────────────────────
+
+const localStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadsDir = path.join(__dirname, 'uploads');
+    fs.mkdir(uploadsDir, { recursive: true })
+      .then(() => cb(null, uploadsDir))
+      .catch(err => cb(err));
+  },
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + '-' + file.originalname);
+  }
+});
+
+const cloudinaryStorage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: 'whatsapp-disparo',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'mp4', 'mov', 'avi', 'webm'],
+    resource_type: 'auto',
+    public_id: (req, file) => `media-${Date.now()}-${file.originalname.split('.')[0]}`
+  }
+});
+
+const uploadLocal = multer({
+  storage: localStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['text/csv', 'application/json'];
+    if (allowedTypes.includes(file.mimetype) || file.mimetype === 'text/plain') {
+      cb(null, true);
+    } else {
+      cb(new Error('Formato não permitido. Use CSV ou JSON.'));
+    }
+  }
+});
+
+const uploadMedia = multer({
+  storage: cloudinaryStorage,
+  limits: { fileSize: 16 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['image/', 'video/'];
+    const isAllowed = allowedTypes.some(type => file.mimetype.startsWith(type));
+    
+    if (isAllowed) {
+      cb(null, true);
+    } else {
+      cb(new Error('Formato não permitido. Use imagens ou vídeos.'));
+    }
+  }
+});
+
+// ─── Rotas de Números ────────────────────────────────────────────────────────
+
+app.get('/api/numeros', async (req, res) => {
+  try {
+    const numeros = await lerJSON('./data/numeros.json') || [];
+    const disparados = await lerJSON('./data/disparados.json') || {};
+    res.json({ numeros, disparados });
+  } catch (err) {
+    res.status(500).json({ erro: err.message });
+  }
+});
+
+app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ ok: false, erro: 'Nenhum arquivo enviado' });
+    }
+    
+    const fileContent = await fs.readFile(req.file.path, 'utf8');
+    const numerosAtuais = await lerJSON('./data/numeros.json') || [];
+    const setNumeros = new Set(numerosAtuais);
+    
+    let adicionados = 0;
+    const isJSON = req.file.mimetype === 'application/json' || req.file.originalname.endsWith('.json');
+    
+    if (isJSON) {
+      try {
+        const numerosJSON = JSON.parse(fileContent);
+        if (!Array.isArray(numerosJSON)) {
+          throw new Error('JSON deve ser um array de strings');
+        }
+        
+        numerosJSON.forEach(numero => {
+          const limpo = String(numero).replace(/\D/g, '');
+          if (limpo.length >= 10 && !setNumeros.has(limpo)) {
+            setNumeros.add(limpo);
+            adicionados++;
+          }
+        });
+      } catch (err) {
+        return res.status(400).json({ ok: false, erro: `Erro ao processar JSON: ${err.message}` });
+      }
+    } else {
+      // Processa CSV
+      const records = parse(fileContent, {
+        skip_empty_lines: true,
+        trim: true,
+        relax_column_count: true
+      });
+      
+      records.forEach(row => {
+        const numero = String(row[0] || '').replace(/\D/g, '');
+        if (numero.length >= 10 && !setNumeros.has(numero)) {
+          setNumeros.add(numero);
+          adicionados++;
+        }
+      });
+    }
+    
+    await salvarJSON('./data/numeros.json', Array.from(setNumeros));
+    await fs.unlink(req.file.path);
+    
+    log('success', `${adicionados} números adicionados via upload`);
+    res.json({ ok: true, adicionados, total: setNumeros.size });
+    
+  } catch (err) {
+    log('error', `Erro no upload: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.delete('/api/numeros/limpar', async (req, res) => {
+  try {
+    await salvarJSON('./data/numeros.json', []);
+    await salvarJSON('./data/disparados.json', {});
+    log('warning', 'Números e disparados limpos');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+// ─── Rotas de Mídia ──────────────────────────────────────────────────────────
+
+app.get('/api/media', async (req, res) => {
+  try {
+    const media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    res.json(media);
+  } catch (err) {
+    res.status(500).json({ erro: err.message });
+  }
+});
+
+app.post('/api/media/upload', uploadMedia.array('imagens', 10), async (req, res) => {
+  try {
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ ok: false, erro: 'Nenhum arquivo enviado' });
+    }
+    
+    const media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    
+    let imagensCount = 0;
+    let videosCount = 0;
+    
+    req.files.forEach(file => {
+      const isVideo = file.mimetype.startsWith('video/');
+      const url = file.path; // URL do Cloudinary
+      
+      if (isVideo) {
+        media.videos.push(url);
+        videosCount++;
+      } else {
+        media.imagens.push(url);
+        imagensCount++;
+      }
+    });
+    
+    await salvarJSON('./data/media.json', media);
+    
+    log('success', `Upload: ${imagensCount} imagens, ${videosCount} vídeos`);
+    res.json({ ok: true, imagens: imagensCount, videos: videosCount });
+    
+  } catch (err) {
+    log('error', `Erro no upload de mídia: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.delete('/api/media/:nome', async (req, res) => {
+  try {
+    const nome = decodeURIComponent(req.params.nome);
+    const media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    
+    // Remove de imagens
+    media.imagens = media.imagens.filter(img => !img.includes(nome));
+    // Remove de vídeos
+    media.videos = media.videos.filter(vid => !vid.includes(nome));
+    
+    await salvarJSON('./data/media.json', media);
+    
+    // Tenta deletar do Cloudinary
+    try {
+      const publicId = nome.split('/').pop().split('.')[0];
+      await cloudinary.uploader.destroy(`whatsapp-disparo/${publicId}`);
+    } catch {}
+    
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+// ─── Rotas de Configuração ───────────────────────────────────────────────────
+
+app.get('/api/disparo/config', async (req, res) => {
+  try {
+    const config = await lerJSON('./data/config.json');
+    res.json({ ok: true, config });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.post('/api/disparo/config', async (req, res) => {
+  try {
+    await salvarJSON('./data/config.json', req.body);
+    log('success', 'Configuração atualizada');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+// ─── Rotas de Campanha ───────────────────────────────────────────────────────
+
+app.post('/api/disparo/iniciar', async (req, res) => {
+  try {
+    if (state.campanha.ativa) {
+      return res.status(400).json({ ok: false, erro: 'Campanha já está ativa' });
+    }
+    
+    const numeros = await lerJSON('./data/numeros.json') || [];
+    if (numeros.length === 0) {
+      return res.status(400).json({ ok: false, erro: 'Nenhum número cadastrado' });
+    }
+    
+    state.campanha.ativa = true;
+    state.campanha.pausada = false;
+    state.campanha.iniciada_em = new Date().toISOString();
+    state.campanha.index_atual = 0;
+    
+    log('success', 'Campanha iniciada');
+    
+    // Inicia o loop de disparo
+    executarProximoDisparo();
+    
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.post('/api/disparo/pausar', async (req, res) => {
+  try {
+    if (!state.campanha.ativa) {
+      return res.status(400).json({ ok: false, erro: 'Nenhuma campanha ativa' });
+    }
+    
+    state.campanha.pausada = !state.campanha.pausada;
+    
+    if (state.campanha.pausada) {
+      log('warning', 'Campanha pausada');
+      if (state.campanha.timeout_id) {
+        clearTimeout(state.campanha.timeout_id);
+      }
+    } else {
+      log('success', 'Campanha retomada');
+      executarProximoDisparo();
+    }
+    
+    res.json({ ok: true, pausada: state.campanha.pausada });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.post('/api/disparo/parar', async (req, res) => {
+  try {
+    if (state.campanha.timeout_id) {
+      clearTimeout(state.campanha.timeout_id);
+    }
+    
+    state.campanha.ativa = false;
+    state.campanha.pausada = false;
+    state.campanha.index_atual = 0;
+    
+    log('warning', 'Campanha parada');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+app.post('/api/disparo/pular', async (req, res) => {
+  try {
+    if (!state.campanha.ativa) {
+      return res.status(400).json({ ok: false, erro: 'Nenhuma campanha ativa' });
+    }
+    
+    if (state.campanha.timeout_id) {
+      clearTimeout(state.campanha.timeout_id);
+    }
+    
+    state.campanha.index_atual++;
+    executarProximoDisparo();
+    
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+// ─── Lógica de Disparo ───────────────────────────────────────────────────────
+
+async function executarProximoDisparo() {
+  try {
+    if (!state.campanha.ativa || state.campanha.pausada) return;
+    
+    const numeros = await lerJSON('./data/numeros.json') || [];
+    const disparados = await lerJSON('./data/disparados.json') || {};
+    const config = await lerJSON('./data/config.json') || {};
+    
+    // Verifica se acabou
+    if (state.campanha.index_atual >= numeros.length) {
+      state.campanha.ativa = false;
+      log('success', 'Campanha finalizada - todos os números foram processados');
+      return;
+    }
+    
+    const numero = numeros[state.campanha.index_atual];
+    
+    // Pula se já foi disparado
+    if (disparados[numero]) {
+      state.campanha.index_atual++;
+      executarProximoDisparo();
+      return;
+    }
+    
+    // Verifica horário
+    const agora = new Date();
+    const hora = agora.getHours();
+    const minuto = agora.getMinutes();
+    const horaAtual = hora * 60 + minuto;
+    
+    const [horaInicioH, horaInicioM] = (config.horario_inicio || '09:00').split(':').map(Number);
+    const [horaFimH, horaFimM] = (config.horario_fim || '18:00').split(':').map(Number);
+    const horaInicio = horaInicioH * 60 + horaInicioM;
+    const horaFim = horaFimH * 60 + horaFimM;
+    
+    if (horaAtual < horaInicio || horaAtual >= horaFim) {
+      log('info', 'Fora do horário configurado - aguardando...');
+      state.campanha.timeout_id = setTimeout(executarProximoDisparo, 60000); // 1 minuto
+      return;
+    }
+    
+    // Verifica fim de semana
+    const diaSemana = agora.getDay();
+    if (config.pausar_fim_semana && (diaSemana === 0 || diaSemana === 6)) {
+      log('info', 'Fim de semana - campanha pausada');
+      state.campanha.timeout_id = setTimeout(executarProximoDisparo, 3600000); // 1 hora
+      return;
+    }
+    
+    // Envia mensagem
+    await enviarMensagem(numero, config);
+    
+    // Calcula próximo intervalo
+    const intervalo = calcularIntervalo(config);
+    state.campanha.index_atual++;
+    
+    log('info', `Próximo envio em ${intervalo}s`);
+    state.campanha.timeout_id = setTimeout(executarProximoDisparo, intervalo * 1000);
+    
+  } catch (err) {
+    log('error', `Erro no loop de disparo: ${err.message}`);
+    state.campanha.timeout_id = setTimeout(executarProximoDisparo, 10000);
+  }
+}
+
+function calcularIntervalo(config) {
+  if (config.intervalo_tipo === 'fixo') {
+    return config.intervalo_min || 45;
+  }
+  
+  const min = config.intervalo_min || 30;
+  const max = config.intervalo_max || 60;
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+async function enviarMensagem(numero, config) {
+  try {
+    const media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    const disparados = await lerJSON('./data/disparados.json') || {};
+    
+    // Seleciona uma mídia aleatória se configurado
+    let midiaUrl = null;
+    if (config.enviar_imagens) {
+      const todasMidias = [...media.imagens, ...media.videos];
+      if (todasMidias.length > 0) {
+        midiaUrl = todasMidias[Math.floor(Math.random() * todasMidias.length)];
+      }
+    }
+    
+    // Chama API local
+    const result = await chamarAPILocal('/api/enviar', 'POST', {
+      numero,
+      mensagem: config.mensagem || '',
+      midia: midiaUrl
+    });
+    
+    if (result.ok) {
+      disparados[numero] = {
+        status: 'enviado',
+        timestamp: new Date().toISOString()
+      };
+      log('success', `Enviado para ${numero}`);
+    } else {
+      disparados[numero] = {
+        status: 'erro',
+        timestamp: new Date().toISOString(),
+        erro: result.erro
+      };
+      log('error', `Erro ao enviar para ${numero}: ${result.erro}`);
+    }
+    
+    await salvarJSON('./data/disparados.json', disparados);
+    
+  } catch (err) {
+    log('error', `Erro ao enviar mensagem: ${err.message}`);
+  }
+}
+
+// ─── Rota de Teste ───────────────────────────────────────────────────────────
+
+app.post('/api/teste/enviar', async (req, res) => {
+  try {
+    const { numero, mensagem, midias } = req.body;
+    
+    if (!numero) {
+      return res.status(400).json({ ok: false, erro: 'Número não fornecido' });
+    }
+    
+    // Envia para API local
+    const result = await chamarAPILocal('/api/enviar', 'POST', {
+      numero,
+      mensagem: mensagem || '',
+      midia: midias && midias.length > 0 ? midias[0] : null
+    });
+    
+    if (result.ok) {
+      log('success', `Teste enviado para ${numero}`);
+      res.json({
+        ok: true,
+        detalhes: {
+          numero,
+          mensagem: !!mensagem,
+          midias: midias ? midias.length : 0
+        }
+      });
+    } else {
+      res.status(500).json(result);
+    }
+    
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+// ─── Inicialização do Servidor ───────────────────────────────────────────────
+
+async function iniciar() {
+  await garantirPasta('./data');
+  await garantirPasta('./media');
+  await garantirPasta('./uploads');
+  
+  if (!(await lerJSON('./data/numeros.json'))) {
+    await salvarJSON('./data/numeros.json', []);
+  }
+  if (!(await lerJSON('./data/disparados.json'))) {
+    await salvarJSON('./data/disparados.json', {});
+  }
+  if (!(await lerJSON('./data/config.json'))) {
+    await salvarJSON('./data/config.json', {
+      mensagem: '',
+      enviar_imagens: true,
+      quantidade_total: 1000,
+      intervalo_tipo: 'aleatorio',
+      intervalo_min: 30,
+      intervalo_max: 60,
+      duracao_horas: 8,
+      horario_inicio: '09:00',
+      horario_fim: '18:00',
+      pausar_fim_semana: true,
+    });
+  }
+  if (!(await lerJSON('./data/media.json'))) {
+    await salvarJSON('./data/media.json', { imagens: [], videos: [] });
+  }
+  
+  app.listen(PORT, () => {
+    console.log(`\n🚀 Servidor Frontend rodando em http://localhost:${PORT}`);
+    console.log(`📱 WhatsApp API (local): ${WHATSAPP_API_URL}`);
+    console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}\n`);
+    
+    // Keep-alive para Render
+    if (process.env.RENDER_EXTERNAL_URL) {
+      setInterval(() => {
+        require('http').get(`${process.env.RENDER_EXTERNAL_URL}/health`);
+      }, 10 * 60 * 1000);
+    }
+  });
+}
+
+// ─── Tratamento de Erros ─────────────────────────────────────────────────────
+
+process.on('unhandledRejection', (err) => {
+  log('error', `Unhandled rejection: ${err.message}`);
+});
+
+process.on('uncaughtException', (err) => {
+  log('error', `Uncaught exception: ${err.message}`);
+});
+
+// ─── Start ───────────────────────────────────────────────────────────────────
+
+iniciar().catch(err => {
+  console.error('❌ Erro fatal ao iniciar:', err);
+  process.exit(1);
+});
