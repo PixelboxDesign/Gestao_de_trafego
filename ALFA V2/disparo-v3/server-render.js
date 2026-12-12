@@ -664,11 +664,17 @@ app.post('/api/teste/enviar', async (req, res) => {
   try {
     console.log('📨 [TESTE] Recebido:', JSON.stringify(req.body));
     
-    const { numero, mensagem, midias } = req.body;
+    let { numero, mensagem, midias } = req.body;
     
-    if (!numero) {
-      console.log('❌ [TESTE] Número vazio!');
-      return res.status(400).json({ ok: false, erro: 'Número não fornecido' });
+    // Limpa o número (remove tudo que não é dígito)
+    if (numero) {
+      numero = numero.replace(/\D/g, '');
+      console.log(`🧹 [TESTE] Número limpo: ${numero}`);
+    }
+    
+    if (!numero || numero.length < 10) {
+      console.log('❌ [TESTE] Número inválido!');
+      return res.status(400).json({ ok: false, erro: 'Número inválido ou muito curto' });
     }
     
     console.log(`📱 [TESTE] Enviando para ${numero}...`);
