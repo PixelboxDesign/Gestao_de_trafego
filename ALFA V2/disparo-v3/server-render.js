@@ -100,11 +100,15 @@ async function chamarAPILocal(endpoint, method = 'GET', data = null) {
       method,
       url,
       timeout: 30000, // 30 segundos
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'ngrok-skip-browser-warning': 'true'
+      }
     };
     
     if (data) {
       config.data = data;
-      config.headers = { 'Content-Type': 'application/json' };
+      config.headers['Content-Type'] = 'application/json';
     }
     
     const response = await axios(config);
@@ -680,11 +684,17 @@ app.post('/api/teste/enviar', async (req, res) => {
     console.log(`📱 [TESTE] Enviando para ${numero}...`);
     
     // Envia para API local
-    const result = await chamarAPILocal('/api/enviar', 'POST', {
+    const payload = {
       numero,
       mensagem: mensagem || '',
       midia: midias && midias.length > 0 ? midias[0] : null
-    });
+    };
+    
+    console.log('📦 [TESTE] Payload:', JSON.stringify(payload));
+    
+    const result = await chamarAPILocal('/api/enviar', 'POST', payload);
+    
+    console.log('📥 [TESTE] Resposta da API local:', JSON.stringify(result));
     
     if (result.ok) {
       log('success', `Teste enviado para ${numero}`);
