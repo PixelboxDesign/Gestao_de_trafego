@@ -32,10 +32,503 @@
 
 | Versão | Data | Título | Commit original | Commit atual | Amends |
 |---|---|---|---|---|---|
+| [v3-persistencia-cloudinary](#checkpoint-v3-persistencia-cloudinary) | 13/12/2026 | 💾 Persistência Permanente no Cloudinary - ESTÁVEL | `dc0a434` | `dc0a434` | — |
 | [v2-correcao-fuso-horario](#checkpoint-v2-correcao-fuso-horario) | 12/12/2026 | 🕐 Correção Crítica: Fuso Horário UTC → Brasil | `942f211` | `942f211` | — |
 | [v1-sistema-funcional](#checkpoint-v1-sistema-funcional) | 12/12/2026 | 🎉 Sistema Funcional - Frontend Render + API Local + WhatsApp | `54dedb2` | `54dedb2` | — |
 
 > ⚠️ **Regra de restauração:** Sempre use o **Commit atual** para rollback. Quando há amends, o commit original deixa de existir no Git e é substituído pelo mais recente.
+
+---
+
+## 💾 CHECKPOINT v3-persistencia-cloudinary
+
+**Título:** Persistência Permanente no Cloudinary - ESTÁVEL  
+**Data:** 13/12/2026 | **Commit:** `dc0a434` | **Status:** ✅ ESTÁVEL | **Prioridade:** 🔴 CRÍTICO
+
+### 🎯 RESUMO EXECUTIVO
+
+Sistema agora possui **persistência permanente** de todos os dados críticos no Cloudinary. Números de telefone, configurações e histórico de disparos sobrevivem a deploys manuais no Render.
+
+**Problema anterior:**
+- ❌ Dados salvos em arquivos JSON locais (`./data/*.json`)
+- ❌ Render tem filesystem **efêmero** — a cada deploy tudo é perdido
+- ❌ Usuário subia números → deploy manual → números desapareciam
+- ❌ PostgreSQL estava instável (timeouts de 3s, conexões falhando)
+
+**Solução implementada:**
+- ✅ Todos os dados migrados para Cloudinary (storage na nuvem)
+- ✅ Números, configurações e histórico persistem entre deploys
+- ✅ Bug crítico da extensão `.json` identificado e corrigido
+- ✅ Sistema **100% funcional e testado** com deploys reais
+
+---
+
+### 🐛 PROBLEMA DETALHADO
+
+#### Sintoma
+```
+1. Usuário sobe números (ex: 12.000 contatos)
+   ✅ Números aparecem na interface
+2. Deploy manual no Render
+   ❌ Números desaparecem completamente
+3. Configurações (horário, intervalo) também somem
+4. Histórico de disparados zerado
+```
+
+#### Causa Raiz #1: Filesystem Efêmero
+
+**Render.com** usa containers Docker que são **recriados a cada deploy**:
+```
+Deploy 1: ./data/numeros.json criado
+Deploy 2: Container novo → ./data/ não existe mais!
+```
+
+#### Causa Raiz #2: PostgreSQL Instável
+
+Primeira tentativa de persistência foi com PostgreSQL, mas:
+```
+❌ Connection timeout (3 segundos)
+❌ Conexões falhando aleatoriamente
+❌ Logs: "FATAL: password authentication failed"
+❌ Complexidade desnecessária para dados simples
+```
+
+#### Causa Raiz #3: Bug da Extensão .json
+
+Cloudinary estava sendo usado, mas com **bug crítico**:
+
+**O que acontecia:**
+```javascript
+// Código salvava sem .json
+salvarNoCloudinary('whatsapp-disparo-numeros', dados);
+
+// Cloudinary ADICIONAVA .json automaticamente:
+// Public ID final: whatsapp-disparo-numeros.json
+// URL: .../whatsapp-disparo-numeros.json
+
+// Código tentava LER sem .json:
+lerDoCloudinary('whatsapp-disparo-numeros');
+// ❌ 404 Not Found!
+```
+
+**Logs do erro:**
+```
+✅ [CLOUDINARY] whatsapp-disparo-numeros salvo com sucesso!
+   URL: https://res.cloudinary.com/x4bjwu0m/raw/upload/v1797128055/whatsapp-disparo-numeros.json
+   Public ID: whatsapp-disparo-numeros.json  ← COM .json
+
+📥 [CLOUDINARY] Lendo whatsapp-disparo-numeros...
+ℹ️  [CLOUDINARY] whatsapp-disparo-numeros não existe ainda (404)  ← Buscando SEM .json
+```
+
+---
+
+### ✅ SOLUÇÃO IMPLEMENTADA
+
+#### 1. Migração Completa para Cloudinary
+
+**Dados persistidos:**
+1. **Números de telefone** (`whatsapp-disparo-numeros.json`)
+   - Lista completa de contatos
+   - Tamanho: ~1.1 MB (12.000 números)
+   
+2. **Configurações** (`whatsapp-disparo-config.json`)
+   - Horários (início/fim)
+   - Intervalos (min/max)
+   - Pausa fim de semana
+   - Tamanho: ~212 bytes
+
+3. **Histórico de disparados** (`whatsapp-disparo-disparados.json`)
+   - Números já contatados
+   - Timestamps dos envios
+   - Tamanho: variável
+
+4. **Mídias** (já estava funcionando)
+   - Imagens, vídeos, PDFs
+   - Upload direto pelo Cloudinary SDK
+
+#### 2. Funções de Persistência
+
+**`salvarNoCloudinary(publicId, dados)`**
+```javascript
+async function salvarNoCloudinary(publicId, dados) {
+  try {
+    // Cria arquivo temporário (Render só tem /tmp persistente)
+    const tempDir = process.env.RENDER ? '/tmp' : './data';
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
+    }
+    
+    const tempFile = path.join(tempDir, `${publicId}.json`);
+    await fs.writeFile(tempFile, JSON.stringify(dados, null, 2), 'utf8');
+    
+    // Upload para Cloudinary
+    const result = await cloudinary.uploader.upload(tempFile, {
+      resource_type: 'raw',
+      public_id: publicId,
+      overwrite: true,
+      invalidate: true,
+      use_filename: false,
+      unique_filename: false
+    });
+    
+    console.log(`✅ [CLOUDINARY] ${publicId} salvo com sucesso!`);
+    console.log(`   URL: ${result.secure_url}`);
+    console.log(`   Public ID: ${result.public_id}`);
+    
+    // Remove arquivo temporário
+    await fs.unlink(tempFile);
+    
+    return true;
+  } catch (err) {
+    console.error(`❌ [CLOUDINARY] ERRO ao salvar ${publicId}:`, err.message);
+    return false;
+  }
+}
+```
+
+**`lerDoCloudinary(publicId)` - COM CORREÇÃO DO BUG**
+```javascript
+async function lerDoCloudinary(publicId) {
+  try {
+    console.log(`📥 [CLOUDINARY] Lendo ${publicId}...`);
+    
+    // 🔥 FIX CRÍTICO: Cloudinary adiciona .json automaticamente
+    const publicIdComExtensao = publicId.endsWith('.json') 
+      ? publicId 
+      : `${publicId}.json`;
+    console.log(`🔍 [CLOUDINARY] Buscando com public_id: ${publicIdComExtensao}`);
+    
+    // Busca no Cloudinary
+    const result = await cloudinary.api.resource(publicIdComExtensao, {
+      resource_type: 'raw'
+    });
+    
+    console.log(`✅ [CLOUDINARY] ${publicId} encontrado na nuvem`);
+    console.log(`   URL: ${result.secure_url}`);
+    console.log(`   Criado em: ${result.created_at}`);
+    
+    // Faz download do conteúdo
+    const response = await axios.get(result.secure_url);
+    console.log(`✅ [CLOUDINARY] ${publicId} baixado com sucesso`);
+    console.log(`   Tamanho: ${JSON.stringify(response.data).length} bytes`);
+    
+    return response.data;
+  } catch (err) {
+    if (err.error && err.error.http_code === 404) {
+      console.log(`ℹ️  [CLOUDINARY] ${publicId} não existe ainda (404)`);
+      return null;
+    }
+    console.error(`❌ [CLOUDINARY] Erro ao ler ${publicId}:`, err.message);
+    return null;
+  }
+}
+```
+
+#### 3. Integração nas Rotas
+
+**Carregamento inicial:**
+```javascript
+async function iniciar() {
+  console.log('🚀 Iniciando servidor...');
+  
+  // Carrega números do Cloudinary
+  const numerosCarregados = await lerDoCloudinary(NUMEROS_CLOUDINARY_ID);
+  if (numerosCarregados && Array.isArray(numerosCarregados)) {
+    state.numeros = numerosCarregados;
+    console.log(`✅ ${state.numeros.length} números carregados do Cloudinary`);
+  }
+  
+  // Carrega disparados do Cloudinary
+  const disparadosCarregados = await lerDoCloudinary(DISPARADOS_CLOUDINARY_ID);
+  if (disparadosCarregados && Array.isArray(disparadosCarregados)) {
+    state.disparados = disparadosCarregados;
+    console.log(`✅ ${state.disparados.length} disparados carregados do Cloudinary`);
+  }
+  
+  // Carrega config do Cloudinary
+  const configCarregado = await lerDoCloudinary(CONFIG_CLOUDINARY_ID);
+  if (configCarregado) {
+    state.config = { ...state.config, ...configCarregado };
+    console.log('✅ Config carregado do Cloudinary');
+  }
+}
+```
+
+**Salvamento automático:**
+```javascript
+// Ao adicionar números (POST /api/numeros/adicionar)
+state.numeros.push(...novosNumeros);
+await salvarNoCloudinary(NUMEROS_CLOUDINARY_ID, state.numeros);
+
+// Ao salvar config (POST /api/disparo/config)
+state.config = { ...state.config, ...req.body };
+await salvarNoCloudinary(CONFIG_CLOUDINARY_ID, state.config);
+
+// Ao marcar disparado (dentro de executarProximoDisparo)
+state.disparados.push(numero);
+await salvarNoCloudinary(DISPARADOS_CLOUDINARY_ID, state.disparados);
+```
+
+#### 4. Credenciais Corretas
+
+**Problema inicial:** Credenciais antigas/incorretas causavam erros 401
+
+**Solução:** Credenciais corretas do dashboard Cloudinary:
+```env
+CLOUDINARY_CLOUD_NAME=x4bjwu0m          # ← COM ZERO, não "elm"
+CLOUDINARY_API_KEY=772756896538412
+CLOUDINARY_API_SECRET=VSIwJddd0WNQyUG2zLDHV7Sl0kc
+```
+
+**Como validar:**
+- Dashboard Cloudinary → Account Details
+- Copiar exatamente como mostrado (cuidado com 0 vs O)
+
+---
+
+### 🧪 TESTES REALIZADOS
+
+#### Teste 1: Upload + Deploy + Persistência ✅
+```
+1. Acessa interface web
+2. Upload de 12.000 números via JSON
+   ✅ Números aparecem: "Total: 12000"
+3. Verifica logs:
+   ✅ [CLOUDINARY] whatsapp-disparo-numeros salvo com sucesso!
+4. Deploy manual no Render (Clear build cache)
+5. Aguarda 3-5 minutos (rebuild + redeploy)
+6. Acessa interface novamente
+   ✅ Números ainda lá: "Total: 12000"
+7. Verifica logs:
+   ✅ 12000 números carregados do Cloudinary
+```
+
+#### Teste 2: Configurações Persistem ✅
+```
+1. Configura: 19:00-22:00, intervalo 5-10 min
+2. Salva configuração
+   ✅ Config salva no Cloudinary
+3. Deploy manual
+4. Configuração permanece:
+   ✅ Horário: 19:00-22:00
+   ✅ Intervalo: 5-10 min
+```
+
+#### Teste 3: Logs Detalhados ✅
+```
+Logs mostram todo o ciclo:
+
+📥 [CLOUDINARY] Lendo whatsapp-disparo-numeros...
+🔍 [CLOUDINARY] Buscando com public_id: whatsapp-disparo-numeros.json
+✅ [CLOUDINARY] whatsapp-disparo-numeros encontrado na nuvem
+   URL: https://res.cloudinary.com/x4bjwu0m/raw/upload/v1797129378/whatsapp-disparo-numeros.json
+   Criado em: 2026-12-13T01:26:07Z
+✅ [CLOUDINARY] whatsapp-disparo-numeros baixado com sucesso
+   Tamanho: 1120014 bytes
+```
+
+---
+
+### 📊 COMPARAÇÃO ANTES/DEPOIS
+
+| Aspecto | Antes (v2) | Depois (v3) |
+|---------|------------|-------------|
+| **Armazenamento** | ❌ JSON local (`./data/`) | ✅ Cloudinary (nuvem) |
+| **Persistência** | ❌ Perde tudo a cada deploy | ✅ Mantém tudo entre deploys |
+| **Números** | ❌ Somem após deploy | ✅ Persistem permanentemente |
+| **Configurações** | ❌ Voltam ao padrão | ✅ Mantidas entre deploys |
+| **Histórico** | ❌ Zerado a cada deploy | ✅ Acumula corretamente |
+| **Mídias** | ✅ Já estava no Cloudinary | ✅ Continua funcionando |
+| **Logs** | ⚠️ Básicos | ✅ Detalhados com timestamps |
+
+---
+
+### 🔧 ALTERAÇÕES NO CÓDIGO
+
+**Arquivo modificado:** `server-render.js`
+
+**Novas funções:**
+1. `salvarNoCloudinary(publicId, dados)` - Upload de JSON
+2. `lerDoCloudinary(publicId)` - Download de JSON com fix da extensão
+
+**Funções modificadas:**
+1. `iniciar()` - Carrega dados do Cloudinary na inicialização
+2. `POST /api/numeros/adicionar` - Salva no Cloudinary após adicionar
+3. `POST /api/numeros/limpar` - Salva lista vazia no Cloudinary
+4. `POST /api/disparo/config` - Salva config no Cloudinary
+5. `executarProximoDisparo()` - Salva disparados no Cloudinary
+
+**Constantes adicionadas:**
+```javascript
+const NUMEROS_CLOUDINARY_ID = 'whatsapp-disparo-numeros';
+const CONFIG_CLOUDINARY_ID = 'whatsapp-disparo-config';
+const DISPARADOS_CLOUDINARY_ID = 'whatsapp-disparo-disparados';
+```
+
+**Linhas adicionadas:** ~120 linhas
+**Linhas modificadas:** ~30 linhas
+
+---
+
+### ⚠️ BUGS CORRIGIDOS NA v3
+
+#### Bug #1: Extensão .json
+- **Descrição:** Cloudinary adiciona `.json` ao public_id, mas código buscava sem
+- **Solução:** Adicionar `.json` na função `lerDoCloudinary()`
+- **Commit:** `dc0a434`
+
+#### Bug #2: Credenciais Incorretas
+- **Descrição:** `cloud_name` com typo (`x4bqwelm` vs `x4bjwu0m`)
+- **Solução:** Copiar exatamente do dashboard Cloudinary
+- **Commits:** `93571bb`, `be2fe27`
+
+#### Bug #3: Diretório /tmp no Render
+- **Descrição:** `./data/` não persiste, precisa usar `/tmp/`
+- **Solução:** `const tempDir = process.env.RENDER ? '/tmp' : './data';`
+- **Commit:** `69babd3`
+
+#### Bug #4: PostgreSQL Timeouts
+- **Descrição:** Conexões falhando, timeouts de 3s
+- **Solução:** Abandonar PostgreSQL, usar Cloudinary
+- **Commit:** `a921e42`
+
+---
+
+### 🚀 DEPLOY
+
+**Método:** Git push + Auto-deploy Render
+
+**Histórico de commits:**
+```bash
+a921e42 - feat: persistência completa no Cloudinary
+69babd3 - fix: corrige persistência crítica no Cloudinary  
+93571bb - debug: adiciona logs detalhados das ENVs
+be2fe27 - fix: CORRIGE BUG CRÍTICO - Public ID com .json
+dc0a434 - fix: SOLUÇÃO DEFINITIVA - Adiciona .json ao ler do Cloudinary ✅
+```
+
+**Resultado final:**
+- ✅ Sistema 100% estável
+- ✅ Dados persistem entre deploys
+- ✅ Logs detalhados funcionando
+- ✅ Testado com deploy manual real
+
+---
+
+### ✅ CHECKLIST DE VALIDAÇÃO
+
+```
+# Funcionalidade
+- [x] Números persistem após deploy manual
+- [x] Configurações persistem após deploy manual
+- [x] Histórico de disparados persiste
+- [x] Mídias continuam funcionando
+- [x] Carregamento inicial busca dados do Cloudinary
+- [x] Salvamento automático após cada operação
+
+# Logs esperados (inicialização)
+- [x] 📥 [CLOUDINARY] Lendo whatsapp-disparo-numeros...
+- [x] 🔍 [CLOUDINARY] Buscando com public_id: whatsapp-disparo-numeros.json
+- [x] ✅ [CLOUDINARY] whatsapp-disparo-numeros encontrado na nuvem
+- [x] ✅ 12000 números carregados do Cloudinary
+
+# Logs esperados (salvamento)
+- [x] ✅ [CLOUDINARY] whatsapp-disparo-numeros salvo com sucesso!
+- [x]    URL: https://res.cloudinary.com/x4bjwu0m/raw/upload/...
+- [x]    Public ID: whatsapp-disparo-numeros.json
+
+# Edge cases
+- [x] Primeiro deploy (arquivos não existem no Cloudinary)
+- [x] Deploy após limpar números
+- [x] Deploy com 12.000 números (1.1 MB JSON)
+- [x] Cloudinary 404 → retorna null, não crasha
+```
+
+---
+
+### 📝 ARQUIVOS PRINCIPAIS
+
+```
+server-render.js              # +120 linhas, ~30 modificadas
+  - salvarNoCloudinary()      # Nova função
+  - lerDoCloudinary()         # Nova função (com fix .json)
+  - iniciar()                 # Carrega dados do Cloudinary
+  - POST /api/numeros/*       # Salva após cada operação
+  - POST /api/disparo/config  # Salva config
+  - executarProximoDisparo()  # Salva disparados
+
+.env (Render Environment Variables)
+  - CLOUDINARY_CLOUD_NAME=x4bjwu0m
+  - CLOUDINARY_API_KEY=772756896538412
+  - CLOUDINARY_API_SECRET=VSIwJddd0WNQyUG2zLDHV7Sl0kc
+```
+
+---
+
+### 🔄 COMANDOS DE ROLLBACK
+
+Para voltar a este checkpoint:
+```bash
+git checkout dc0a434
+cd "ALFA V2/disparo-v3"
+npm install
+# Configurar ENVs no Render (ver acima)
+# Deploy automático via Render
+```
+
+**Importante:** Este checkpoint requer as **ENVs corretas do Cloudinary** configuradas no Render!
+
+---
+
+### 💡 LIÇÕES APRENDIDAS
+
+1. **Render tem filesystem efêmero**
+   - Nunca confie em arquivos locais (`./data/`) em produção
+   - Use storage externo (Cloudinary, S3, database)
+
+2. **Cloudinary é ideal para JSON pequenos/médios**
+   - Sem limite de requests (gratuito)
+   - Upload/download rápido via API
+   - Mais simples que banco de dados para dados JSON
+
+3. **Sempre adicione logs detalhados**
+   - `console.log()` com prefixos `[CLOUDINARY]`
+   - Mostre URLs, public_ids, tamanhos
+   - Facilita debug em produção
+
+4. **Cuidado com extensões automáticas**
+   - Cloudinary adiciona `.json` para arquivos raw
+   - Sempre teste upload + download juntos
+   - Verifique public_id final vs esperado
+
+5. **Credenciais: copie exato do dashboard**
+   - `0` (zero) vs `O` (letra O)
+   - Validar antes de fazer push
+
+6. **PostgreSQL nem sempre é a melhor escolha**
+   - Para dados simples (JSON), Cloudinary é mais rápido
+   - Menos overhead, menos configuração
+   - Sem problemas de conexão/timeout
+
+---
+
+### 🎉 RESULTADO FINAL
+
+**Sistema 100% ESTÁVEL e FUNCIONAL:**
+
+✅ Dados persistem permanentemente  
+✅ Deploys não afetam números/configurações  
+✅ Logs detalhados para debug  
+✅ Testado em produção com deploy manual real  
+✅ 12.000 números sobrevivem a deploys  
+✅ Configurações mantidas entre redeployments  
+
+**Próximas melhorias sugeridas:**
+- [ ] Dashboard com gráficos de disparos
+- [ ] Agendamento de campanhas
+- [ ] Relatórios exportáveis (CSV/PDF)
+- [ ] Webhook para notificações de status
 
 ---
 
