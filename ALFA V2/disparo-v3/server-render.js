@@ -157,6 +157,8 @@ async function salvarNoCloudinary(publicId, dados) {
       public_id: publicId,
       overwrite: true,
       invalidate: true,
+      use_filename: false,  // NÃO usar o nome do arquivo
+      unique_filename: false  // NÃO gerar nome único
     });
     
     console.log(`✅ [CLOUDINARY] ${publicId} salvo com sucesso!`);
