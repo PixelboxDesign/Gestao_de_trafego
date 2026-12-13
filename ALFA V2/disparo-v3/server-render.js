@@ -28,11 +28,45 @@ console.log('   DATABASE_URL:', process.env.DATABASE_URL ? 'Configurado ✅' : '
 
 // ─── Configuração Cloudinary ─────────────────────────────────────────────────
 
+// DEBUG COMPLETO DAS ENVs DO CLOUDINARY
+console.log('\n🔍 DEBUG CLOUDINARY ENVs:');
+console.log('   CLOUDINARY_CLOUD_NAME:', JSON.stringify(process.env.CLOUDINARY_CLOUD_NAME));
+console.log('   CLOUDINARY_CLOUD_NAME length:', (process.env.CLOUDINARY_CLOUD_NAME || '').length);
+console.log('   CLOUDINARY_CLOUD_NAME tem espaços:', (process.env.CLOUDINARY_CLOUD_NAME || '').includes(' '));
+console.log('   CLOUDINARY_API_KEY:', JSON.stringify(process.env.CLOUDINARY_API_KEY));
+console.log('   CLOUDINARY_API_KEY length:', (process.env.CLOUDINARY_API_KEY || '').length);
+console.log('   CLOUDINARY_API_SECRET:', process.env.CLOUDINARY_API_SECRET ? `${process.env.CLOUDINARY_API_SECRET.substring(0, 10)}... (${process.env.CLOUDINARY_API_SECRET.length} chars)` : '❌ AUSENTE');
+console.log('');
+
+// Limpa espaços e caracteres invisíveis
+const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+const apiKey = (process.env.CLOUDINARY_API_KEY || '').trim();
+const apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim();
+
+console.log('✂️  Após limpeza (trim):');
+console.log('   cloud_name:', JSON.stringify(cloudName), `(${cloudName.length} chars)`);
+console.log('   api_key:', JSON.stringify(apiKey), `(${apiKey.length} chars)`);
+console.log('   api_secret:', `${apiSecret.substring(0, 10)}... (${apiSecret.length} chars)`);
+console.log('');
+
+if (!cloudName || !apiKey || !apiSecret) {
+  console.error('❌ ERRO CRÍTICO: Credenciais do Cloudinary AUSENTES!');
+  console.error('   Certifique-se de definir no Render:');
+  console.error('   - CLOUDINARY_CLOUD_NAME');
+  console.error('   - CLOUDINARY_API_KEY');
+  console.error('   - CLOUDINARY_API_SECRET');
+}
+
 cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'seu-cloud-name',
-  api_key: process.env.CLOUDINARY_API_KEY || 'sua-api-key',
-  api_secret: process.env.CLOUDINARY_API_SECRET || 'sua-api-secret'
+  cloud_name: cloudName,
+  api_key: apiKey,
+  api_secret: apiSecret
 });
+
+console.log('☁️  Cloudinary configurado com:');
+console.log('   cloud_name:', cloudName);
+console.log('   api_key:', apiKey);
+console.log('');
 
 // ─── Middlewares ─────────────────────────────────────────────────────────────
 
