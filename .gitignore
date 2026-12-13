@@ -27,6 +27,13 @@ logs/
 data/numeros.json
 data/disparados.json
 
+# Arquivos de campanha (dados sensíveis)
+ALFA V2/arquivos/*.json
+!ALFA V2/arquivos/.gitkeep
+
+# Cache do WhatsApp Web
+whatsapp-local/.wwebjs_cache/
+
 # Media local (use Cloudinary em produção)
 media/
 !media/.gitkeep

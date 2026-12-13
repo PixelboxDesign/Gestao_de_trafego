@@ -20,41 +20,82 @@ const state = {
 };
 
 function iniciarWhatsApp() {
-  console.log('🚀 Inicializando WhatsApp...');
+  console.log('═══════════════════════════════════════');
+  console.log('🚀 INICIALIZANDO WHATSAPP');
+  console.log('═══════════════════════════════════════');
   
-  state.client = new Client({
-    authStrategy: new LocalAuth(),
-    puppeteer: {
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
-    }
-  });
+  try {
+    state.client = new Client({
+      authStrategy: new LocalAuth(),
+      puppeteer: {
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-accelerated-2d-canvas',
+          '--no-first-run',
+          '--no-zygote',
+          '--disable-gpu'
+        ]
+      }
+    });
 
-  state.client.on('qr', async (qr) => {
-    console.log('📱 QR Code gerado');
-    state.status = 'qr';
-    state.qr = await qrcode.toDataURL(qr);
-  });
+    state.client.on('qr', async (qr) => {
+      console.log('═══════════════════════════════════════');
+      console.log('📱 QR CODE GERADO COM SUCESSO!');
+      console.log('═══════════════════════════════════════');
+      state.status = 'qr';
+      state.qr = await qrcode.toDataURL(qr);
+    });
 
-  state.client.on('ready', () => {
-    console.log('✅ WhatsApp conectado!');
-    state.status = 'connected';
-    state.qr = null;
-    const info = state.client.info;
-    state.numero = info.wid.user;
-    state.nome = info.pushname || 'Usuário';
-    console.log(`📱 ${state.nome} (${state.numero})`);
-  });
+    state.client.on('ready', () => {
+      console.log('═══════════════════════════════════════');
+      console.log('✅ WHATSAPP CONECTADO!');
+      console.log('═══════════════════════════════════════');
+      state.status = 'connected';
+      state.qr = null;
+      const info = state.client.info;
+      state.numero = info.wid.user;
+      state.nome = info.pushname || 'Usuário';
+      console.log(`📱 Nome: ${state.nome}`);
+      console.log(`📞 Numero: ${state.numero}`);
+    });
 
-  state.client.on('disconnected', () => {
-    console.log('⚠️  Desconectado');
-    state.status = 'disconnected';
-    state.qr = null;
-    state.numero = null;
-    state.nome = null;
-  });
+    state.client.on('disconnected', (reason) => {
+      console.log('═══════════════════════════════════════');
+      console.log('⚠️  DESCONECTADO');
+      console.log('Razao:', reason);
+      console.log('═══════════════════════════════════════');
+      state.status = 'disconnected';
+      state.qr = null;
+      state.numero = null;
+      state.nome = null;
+    });
+    
+    state.client.on('loading_screen', (percent, message) => {
+      console.log('⏳ Carregando:', percent + '%', message);
+    });
+    
+    state.client.on('authenticated', () => {
+      console.log('✅ Autenticado com sucesso!');
+    });
+    
+    state.client.on('auth_failure', (msg) => {
+      console.error('❌ FALHA NA AUTENTICACAO:', msg);
+    });
 
-  state.client.initialize();
+    console.log('🔧 Inicializando cliente WhatsApp...');
+    state.client.initialize();
+    console.log('✅ Cliente inicializado (aguardando QR ou conexao)');
+    
+  } catch (error) {
+    console.error('═══════════════════════════════════════');
+    console.error('❌ ERRO CRITICO AO INICIALIZAR');
+    console.error('═══════════════════════════════════════');
+    console.error('Erro:', error.message);
+    console.error('Stack:', error.stack);
+  }
 }
 
 app.get('/api/status', (req, res) => {
