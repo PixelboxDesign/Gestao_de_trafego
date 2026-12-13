@@ -198,8 +198,13 @@ async function lerDoCloudinary(publicId) {
       throw new Error('Credenciais do Cloudinary não configuradas!');
     }
     
+    // FIX CRÍTICO: Cloudinary adiciona .json automaticamente para arquivos raw
+    // Então precisamos buscar com .json no final
+    const publicIdComExtensao = publicId.endsWith('.json') ? publicId : `${publicId}.json`;
+    console.log(`🔍 [CLOUDINARY] Buscando com public_id: ${publicIdComExtensao}`);
+    
     // Busca URL do arquivo no Cloudinary
-    const result = await cloudinary.api.resource(publicId, {
+    const result = await cloudinary.api.resource(publicIdComExtensao, {
       resource_type: 'raw'
     });
     
