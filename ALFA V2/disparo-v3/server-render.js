@@ -100,11 +100,24 @@ const DISPARADOS_CLOUDINARY_ID = 'whatsapp-disparo-disparados';
 
 async function salvarNoCloudinary(publicId, dados) {
   try {
-    await garantirPasta('./data');
-    const tempFile = `./data/temp-${publicId}.json`;
+    console.log(`💾 [CLOUDINARY] Iniciando upload de ${publicId}...`);
+    console.log(`📊 [CLOUDINARY] Tamanho dos dados:`, JSON.stringify(dados).length, 'bytes');
+    
+    // Usa /tmp no Render (único local gravável)
+    const tempDir = process.env.RENDER ? '/tmp' : './data';
+    await garantirPasta(tempDir);
+    
+    const tempFile = `${tempDir}/temp-${publicId}-${Date.now()}.json`;
     await salvarJSON(tempFile, dados);
+    console.log(`✅ [CLOUDINARY] Arquivo temporário criado: ${tempFile}`);
+    
+    // Verifica credenciais ANTES de tentar upload
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+      throw new Error('Credenciais do Cloudinary não configuradas! Verifique ENVs.');
+    }
     
     // Upload pro Cloudinary como "raw" (não é imagem)
+    console.log(`☁️  [CLOUDINARY] Fazendo upload para cloud_name: ${process.env.CLOUDINARY_CLOUD_NAME}`);
     const result = await cloudinary.uploader.upload(tempFile, {
       resource_type: 'raw',
       public_id: publicId,
@@ -112,44 +125,76 @@ async function salvarNoCloudinary(publicId, dados) {
       invalidate: true,
     });
     
-    console.log(`✅ ${publicId} salvo no Cloudinary:`, result.secure_url);
+    console.log(`✅ [CLOUDINARY] ${publicId} salvo com sucesso!`);
+    console.log(`   URL: ${result.secure_url}`);
+    console.log(`   Public ID: ${result.public_id}`);
+    console.log(`   Resource Type: ${result.resource_type}`);
     
     // Limpa arquivo temporário
     try {
       await fs.unlink(tempFile);
-    } catch {}
+      console.log(`🗑️  [CLOUDINARY] Arquivo temporário removido`);
+    } catch (unlinkErr) {
+      console.warn(`⚠️  [CLOUDINARY] Não foi possível remover temp file: ${unlinkErr.message}`);
+    }
     
     return true;
   } catch (err) {
-    console.error(`❌ Erro ao salvar ${publicId} no Cloudinary:`, err.message);
+    console.error(`❌ [CLOUDINARY] ERRO CRÍTICO ao salvar ${publicId}:`);
+    console.error(`   Mensagem: ${err.message}`);
+    console.error(`   Stack:`, err.stack);
+    
+    // Log de debug das credenciais (sem mostrar valores sensíveis)
+    console.error(`   Cloud Name: ${process.env.CLOUDINARY_CLOUD_NAME ? '✅ Definido' : '❌ Ausente'}`);
+    console.error(`   API Key: ${process.env.CLOUDINARY_API_KEY ? '✅ Definido' : '❌ Ausente'}`);
+    console.error(`   API Secret: ${process.env.CLOUDINARY_API_SECRET ? '✅ Definido' : '❌ Ausente'}`);
+    
     return false;
   }
 }
 
 async function lerDoCloudinary(publicId) {
   try {
+    console.log(`📥 [CLOUDINARY] Lendo ${publicId}...`);
+    
+    // Verifica credenciais
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+      throw new Error('Credenciais do Cloudinary não configuradas!');
+    }
+    
     // Busca URL do arquivo no Cloudinary
     const result = await cloudinary.api.resource(publicId, {
       resource_type: 'raw'
     });
     
+    console.log(`✅ [CLOUDINARY] ${publicId} encontrado na nuvem`);
+    console.log(`   URL: ${result.secure_url}`);
+    console.log(`   Criado em: ${result.created_at}`);
+    
     // Faz download do conteúdo
     const response = await axios.get(result.secure_url);
-    console.log(`✅ ${publicId} lido do Cloudinary`);
+    console.log(`✅ [CLOUDINARY] ${publicId} baixado com sucesso`);
+    console.log(`   Tamanho: ${JSON.stringify(response.data).length} bytes`);
+    
     return response.data;
   } catch (err) {
     if (err.error && err.error.http_code === 404) {
-      console.log(`ℹ️  ${publicId} não existe no Cloudinary ainda`);
+      console.log(`ℹ️  [CLOUDINARY] ${publicId} não existe ainda (404)`);
       return null;
     }
+    
+    console.error(`❌ [CLOUDINARY] Erro ao ler ${publicId}:`);
+    
     // Melhor tratamento de erros
     if (err.response) {
-      console.error(`❌ Erro HTTP ao ler ${publicId}:`, err.response.status, err.response.statusText);
+      console.error(`   HTTP Error: ${err.response.status} ${err.response.statusText}`);
     } else if (err.error) {
-      console.error(`❌ Erro da API Cloudinary:`, JSON.stringify(err.error));
+      console.error(`   API Error:`, JSON.stringify(err.error));
     } else {
-      console.error(`❌ Erro ao ler ${publicId}:`, err.message || 'Erro desconhecido');
+      console.error(`   Mensagem: ${err.message || 'Erro desconhecido'}`);
+      console.error(`   Stack:`, err.stack);
     }
+    
     return null;
   }
 }
@@ -494,15 +539,20 @@ app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
     const numerosFinais = Array.from(setNumeros);
     
     // 1. Salva no Cloudinary (PERSISTE!)
-    await salvarNumerosCloudinary(numerosFinais);
+    console.log(`💾 Salvando ${numerosFinais.length} números no Cloudinary...`);
+    const salvouCloud = await salvarNumerosCloudinary(numerosFinais);
+    
+    if (!salvouCloud) {
+      console.error('⚠️  AVISO: Falha ao salvar no Cloudinary! Dados salvos apenas localmente.');
+    }
     
     // 2. Salva em JSON local (cache)
     await salvarJSON('./data/numeros.json', numerosFinais);
     
     await fs.unlink(req.file.path);
     
-    log('success', `${adicionados} números adicionados via upload (total: ${numerosFinais.length})`);
-    res.json({ ok: true, adicionados, total: numerosFinais.length });
+    log('success', `${adicionados} números adicionados via upload (total: ${numerosFinais.length}) - Cloudinary: ${salvouCloud ? '✅' : '❌'}`);
+    res.json({ ok: true, adicionados, total: numerosFinais.length, persistido: salvouCloud });
     
   } catch (err) {
     log('error', `Erro no upload: ${err.message}`);
@@ -671,6 +721,14 @@ app.post('/api/disparo/config', async (req, res) => {
     // 1. Salva no Cloudinary (PERSISTE!)
     const salvouCloudinary = await salvarConfigCloudinary(config);
     
+    if (!salvouCloudinary) {
+      console.error('⚠️  AVISO CRÍTICO: Falha ao salvar config no Cloudinary!');
+      return res.status(500).json({ 
+        ok: false, 
+        erro: 'Falha ao salvar no Cloudinary. Verifique os logs do servidor.' 
+      });
+    }
+    
     // 2. Tenta salvar no PostgreSQL
     try {
       await db.setConfig(config);
@@ -682,13 +740,8 @@ app.post('/api/disparo/config', async (req, res) => {
     // 3. Salva em JSON local (cache temporário)
     await salvarJSON('./data/config.json', config);
     
-    if (salvouCloudinary) {
-      log('success', `Configuração salva no Cloudinary: ${config.horario_inicio} - ${config.horario_fim}`);
-      res.json({ ok: true, message: 'Salvo no Cloudinary ✅', config });
-    } else {
-      log('warning', 'Configuração salva apenas localmente (perdida no próximo deploy)');
-      res.json({ ok: true, message: 'Salvo localmente ⚠️', config });
-    }
+    log('success', `Configuração salva no Cloudinary: ${config.horario_inicio} - ${config.horario_fim}`);
+    res.json({ ok: true, message: 'Salvo no Cloudinary ✅', config });
   } catch (err) {
     console.error('Erro fatal ao salvar config:', err);
     res.status(500).json({ ok: false, erro: err.message });
@@ -945,7 +998,12 @@ async function enviarMensagem(numero, config) {
     }
     
     // 1. Salva no Cloudinary (PERSISTE!)
-    await salvarDisparadosCloudinary(disparados);
+    console.log(`💾 Salvando histórico de disparo para ${numero}...`);
+    const salvouCloud = await salvarDisparadosCloudinary(disparados);
+    
+    if (!salvouCloud) {
+      console.error(`⚠️  AVISO: Falha ao salvar histórico no Cloudinary para ${numero}`);
+    }
     
     // 2. Salva em JSON local (cache)
     await salvarJSON('./data/disparados.json', disparados);
