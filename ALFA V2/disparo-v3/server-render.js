@@ -88,58 +88,98 @@ async function garantirPasta(caminho) {
   } catch {}
 }
 
-// ─── Funções Cloudinary para Config (PERSISTE ENTRE DEPLOYS!) ───────────────
+// ─── Funções Cloudinary para Persistência (PERSISTE ENTRE DEPLOYS!) ─────────
 
 const CONFIG_CLOUDINARY_ID = 'whatsapp-disparo-config';
+const NUMEROS_CLOUDINARY_ID = 'whatsapp-disparo-numeros';
+const DISPARADOS_CLOUDINARY_ID = 'whatsapp-disparo-disparados';
 
-async function salvarConfigCloudinary(config) {
+// ═══════════════════════════════════════════════════════════════════════════
+// FUNÇÕES GENÉRICAS DE CLOUDINARY
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function salvarNoCloudinary(publicId, dados) {
   try {
-    const tempFile = './data/temp-config.json';
-    await salvarJSON(tempFile, config);
+    await garantirPasta('./data');
+    const tempFile = `./data/temp-${publicId}.json`;
+    await salvarJSON(tempFile, dados);
     
     // Upload pro Cloudinary como "raw" (não é imagem)
     const result = await cloudinary.uploader.upload(tempFile, {
       resource_type: 'raw',
-      public_id: CONFIG_CLOUDINARY_ID,
+      public_id: publicId,
       overwrite: true,
       invalidate: true,
     });
     
-    console.log('✅ Config salvo no Cloudinary:', result.secure_url);
+    console.log(`✅ ${publicId} salvo no Cloudinary:`, result.secure_url);
+    
+    // Limpa arquivo temporário
+    try {
+      await fs.unlink(tempFile);
+    } catch {}
+    
     return true;
   } catch (err) {
-    console.error('❌ Erro ao salvar config no Cloudinary:', err.message);
+    console.error(`❌ Erro ao salvar ${publicId} no Cloudinary:`, err.message);
     return false;
   }
 }
 
-async function lerConfigCloudinary() {
+async function lerDoCloudinary(publicId) {
   try {
     // Busca URL do arquivo no Cloudinary
-    const result = await cloudinary.api.resource(CONFIG_CLOUDINARY_ID, {
+    const result = await cloudinary.api.resource(publicId, {
       resource_type: 'raw'
     });
     
     // Faz download do conteúdo
     const response = await axios.get(result.secure_url);
-    console.log('✅ Config lido do Cloudinary');
-    console.log('📄 Config carregado:', JSON.stringify(response.data));
+    console.log(`✅ ${publicId} lido do Cloudinary`);
     return response.data;
   } catch (err) {
     if (err.error && err.error.http_code === 404) {
-      console.log('ℹ️  Config não existe no Cloudinary ainda');
+      console.log(`ℹ️  ${publicId} não existe no Cloudinary ainda`);
       return null;
     }
     // Melhor tratamento de erros
     if (err.response) {
-      console.error('❌ Erro HTTP ao ler config do Cloudinary:', err.response.status, err.response.statusText);
+      console.error(`❌ Erro HTTP ao ler ${publicId}:`, err.response.status, err.response.statusText);
     } else if (err.error) {
-      console.error('❌ Erro da API Cloudinary:', JSON.stringify(err.error));
+      console.error(`❌ Erro da API Cloudinary:`, JSON.stringify(err.error));
     } else {
-      console.error('❌ Erro ao ler config do Cloudinary:', err.message || 'Erro desconhecido');
+      console.error(`❌ Erro ao ler ${publicId}:`, err.message || 'Erro desconhecido');
     }
     return null;
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FUNÇÕES ESPECÍFICAS (WRAPPERS)
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function salvarConfigCloudinary(config) {
+  return await salvarNoCloudinary(CONFIG_CLOUDINARY_ID, config);
+}
+
+async function lerConfigCloudinary() {
+  return await lerDoCloudinary(CONFIG_CLOUDINARY_ID);
+}
+
+async function salvarNumerosCloudinary(numeros) {
+  return await salvarNoCloudinary(NUMEROS_CLOUDINARY_ID, numeros);
+}
+
+async function lerNumerosCloudinary() {
+  return await lerDoCloudinary(NUMEROS_CLOUDINARY_ID);
+}
+
+async function salvarDisparadosCloudinary(disparados) {
+  return await salvarNoCloudinary(DISPARADOS_CLOUDINARY_ID, disparados);
+}
+
+async function lerDisparadosCloudinary() {
+  return await lerDoCloudinary(DISPARADOS_CLOUDINARY_ID);
 }
 
 // ─── PROXY PARA API LOCAL DO WHATSAPP ────────────────────────────────────────
@@ -255,15 +295,24 @@ app.get('/health', (req, res) => {
 // ─── Rotas de Status ─────────────────────────────────────────────────────────
 
 app.get('/api/status', async (req, res) => {
-  const numeros = await lerJSON('./data/numeros.json') || [];
-  const disparados = await lerJSON('./data/disparados.json') || {};
+  // Carrega números do Cloudinary
+  let numeros = await lerNumerosCloudinary() || [];
+  if (numeros.length === 0) {
+    numeros = await lerJSON('./data/numeros.json') || [];
+  }
+  
+  // Carrega disparados do Cloudinary
+  let disparados = await lerDisparadosCloudinary() || {};
+  if (Object.keys(disparados).length === 0) {
+    disparados = await lerJSON('./data/disparados.json') || {};
+  }
   
   // Tenta PostgreSQL, fallback pra JSON
   let config;
   try {
     config = await db.getConfig();
   } catch {
-    config = await lerJSON('./data/config.json') || {
+    config = await lerConfigCloudinary() || await lerJSON('./data/config.json') || {
       horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
       horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
       pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
@@ -360,8 +409,27 @@ const uploadMedia = multer({
 
 app.get('/api/numeros', async (req, res) => {
   try {
-    const numeros = await lerJSON('./data/numeros.json') || [];
-    const disparados = await lerJSON('./data/disparados.json') || {};
+    // 1. Tenta Cloudinary (PERSISTE!)
+    let numeros = await lerNumerosCloudinary();
+    let disparados = await lerDisparadosCloudinary();
+    
+    // 2. Fallback: JSON local
+    if (!numeros) {
+      numeros = await lerJSON('./data/numeros.json') || [];
+      // Salva no Cloudinary para próxima vez
+      if (numeros.length > 0) {
+        await salvarNumerosCloudinary(numeros);
+      }
+    }
+    
+    if (!disparados) {
+      disparados = await lerJSON('./data/disparados.json') || {};
+      // Salva no Cloudinary para próxima vez
+      if (Object.keys(disparados).length > 0) {
+        await salvarDisparadosCloudinary(disparados);
+      }
+    }
+    
     res.json({ numeros, disparados });
   } catch (err) {
     res.status(500).json({ erro: err.message });
@@ -375,7 +443,15 @@ app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
     }
     
     const fileContent = await fs.readFile(req.file.path, 'utf8');
-    const numerosAtuais = await lerJSON('./data/numeros.json') || [];
+    
+    // 1. Carrega do Cloudinary
+    let numerosAtuais = await lerNumerosCloudinary() || [];
+    
+    // 2. Fallback: JSON local
+    if (numerosAtuais.length === 0) {
+      numerosAtuais = await lerJSON('./data/numeros.json') || [];
+    }
+    
     const setNumeros = new Set(numerosAtuais);
     
     let adicionados = 0;
@@ -415,11 +491,18 @@ app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
       });
     }
     
-    await salvarJSON('./data/numeros.json', Array.from(setNumeros));
+    const numerosFinais = Array.from(setNumeros);
+    
+    // 1. Salva no Cloudinary (PERSISTE!)
+    await salvarNumerosCloudinary(numerosFinais);
+    
+    // 2. Salva em JSON local (cache)
+    await salvarJSON('./data/numeros.json', numerosFinais);
+    
     await fs.unlink(req.file.path);
     
-    log('success', `${adicionados} números adicionados via upload`);
-    res.json({ ok: true, adicionados, total: setNumeros.size });
+    log('success', `${adicionados} números adicionados via upload (total: ${numerosFinais.length})`);
+    res.json({ ok: true, adicionados, total: numerosFinais.length });
     
   } catch (err) {
     log('error', `Erro no upload: ${err.message}`);
@@ -429,9 +512,15 @@ app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
 
 app.delete('/api/numeros/limpar', async (req, res) => {
   try {
+    // 1. Limpa no Cloudinary
+    await salvarNumerosCloudinary([]);
+    await salvarDisparadosCloudinary({});
+    
+    // 2. Limpa JSON local
     await salvarJSON('./data/numeros.json', []);
     await salvarJSON('./data/disparados.json', {});
-    log('warning', 'Números e disparados limpos');
+    
+    log('warning', 'Números e disparados limpos (Cloudinary + local)');
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ ok: false, erro: err.message });
@@ -701,8 +790,17 @@ async function executarProximoDisparo() {
   try {
     if (!state.campanha.ativa || state.campanha.pausada) return;
     
-    const numeros = await lerJSON('./data/numeros.json') || [];
-    const disparados = await lerJSON('./data/disparados.json') || {};
+    // Carrega números do Cloudinary
+    let numeros = await lerNumerosCloudinary() || [];
+    if (numeros.length === 0) {
+      numeros = await lerJSON('./data/numeros.json') || [];
+    }
+    
+    // Carrega disparados do Cloudinary
+    let disparados = await lerDisparadosCloudinary() || {};
+    if (Object.keys(disparados).length === 0) {
+      disparados = await lerJSON('./data/disparados.json') || {};
+    }
     
     // Tenta Cloudinary, depois PostgreSQL, depois JSON
     let config = await lerConfigCloudinary();
@@ -806,7 +904,14 @@ function calcularIntervalo(config) {
 async function enviarMensagem(numero, config) {
   try {
     const media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
-    const disparados = await lerJSON('./data/disparados.json') || {};
+    
+    // Carrega disparados do Cloudinary
+    let disparados = await lerDisparadosCloudinary() || {};
+    
+    // Fallback: JSON local
+    if (Object.keys(disparados).length === 0) {
+      disparados = await lerJSON('./data/disparados.json') || {};
+    }
     
     // Seleciona uma mídia aleatória se configurado
     let midiaUrl = null;
@@ -839,6 +944,10 @@ async function enviarMensagem(numero, config) {
       log('error', `Erro ao enviar para ${numero}: ${result.erro}`);
     }
     
+    // 1. Salva no Cloudinary (PERSISTE!)
+    await salvarDisparadosCloudinary(disparados);
+    
+    // 2. Salva em JSON local (cache)
     await salvarJSON('./data/disparados.json', disparados);
     
   } catch (err) {
@@ -907,12 +1016,26 @@ async function iniciar() {
   await garantirPasta('./data');
   await garantirPasta('./uploads');
   
-  if (!(await lerJSON('./data/numeros.json'))) {
-    await salvarJSON('./data/numeros.json', []);
+  // ═══════════════════════════════════════════════════════════════════════════
+  // CARREGA DADOS DO CLOUDINARY (PERSISTE ENTRE DEPLOYS!)
+  // ═══════════════════════════════════════════════════════════════════════════
+  
+  // 1. Números
+  let numerosIniciais = await lerNumerosCloudinary();
+  if (!numerosIniciais || numerosIniciais.length === 0) {
+    numerosIniciais = await lerJSON('./data/numeros.json') || [];
   }
-  if (!(await lerJSON('./data/disparados.json'))) {
-    await salvarJSON('./data/disparados.json', {});
+  await salvarJSON('./data/numeros.json', numerosIniciais);
+  console.log(`📱 ${numerosIniciais.length} números carregados`);
+  
+  // 2. Disparados (histórico)
+  let disparadosIniciais = await lerDisparadosCloudinary();
+  if (!disparadosIniciais) {
+    disparadosIniciais = await lerJSON('./data/disparados.json') || {};
   }
+  await salvarJSON('./data/disparados.json', disparadosIniciais);
+  const enviados = Object.values(disparadosIniciais).filter(d => d.status === 'enviado').length;
+  console.log(`✅ ${enviados} números já disparados`);
   
   // Inicializa PostgreSQL
   let dbDisponivel = false;
@@ -980,7 +1103,8 @@ async function iniciar() {
     console.log(`\n🚀 Servidor rodando: http://localhost:${PORT}`);
     console.log(`📱 WhatsApp API: ${WHATSAPP_API_URL}`);
     console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}`);
-    console.log(`💾 Config: ${dbDisponivel ? 'PostgreSQL (persiste entre deploys) ✅' : 'JSON temporário (perdido a cada deploy) ⚠️'}\n`);
+    console.log(`💾 Persistência: Cloudinary (números, config, disparados) ✅`);
+    console.log(`📊 Status: ${numerosIniciais.length} números | ${enviados} enviados\n`);
     
     if (process.env.RENDER_EXTERNAL_URL) {
       setInterval(() => {
