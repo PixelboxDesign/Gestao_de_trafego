@@ -142,6 +142,60 @@ async function lerConfigCloudinary() {
   }
 }
 
+// ─── Funções Cloudinary para Números (PERSISTE ENTRE DEPLOYS!) ──────────────
+
+const NUMEROS_CLOUDINARY_ID = 'whatsapp-disparo-numeros';
+
+async function salvarNumerosCloudinary(numeros) {
+  try {
+    const tempFile = './data/temp-numeros.json';
+    await salvarJSON(tempFile, numeros);
+    
+    // Upload pro Cloudinary como "raw" (não é imagem)
+    const result = await cloudinary.uploader.upload(tempFile, {
+      resource_type: 'raw',
+      public_id: NUMEROS_CLOUDINARY_ID,
+      overwrite: true,
+      invalidate: true,
+    });
+    
+    console.log('✅ Números salvos no Cloudinary:', result.secure_url);
+    return true;
+  } catch (err) {
+    console.error('❌ Erro ao salvar números no Cloudinary:', err.message);
+    return false;
+  }
+}
+
+async function lerNumerosCloudinary() {
+  try {
+    // Busca URL do arquivo no Cloudinary
+    const result = await cloudinary.api.resource(NUMEROS_CLOUDINARY_ID, {
+      resource_type: 'raw'
+    });
+    
+    // Faz download do conteúdo
+    const response = await axios.get(result.secure_url);
+    console.log('✅ Números lidos do Cloudinary');
+    console.log('📄 Números carregados:', response.data.length, 'números');
+    return response.data;
+  } catch (err) {
+    if (err.error && err.error.http_code === 404) {
+      console.log('ℹ️  Números não existem no Cloudinary ainda');
+      return null;
+    }
+    // Melhor tratamento de erros
+    if (err.response) {
+      console.error('❌ Erro HTTP ao ler números do Cloudinary:', err.response.status, err.response.statusText);
+    } else if (err.error) {
+      console.error('❌ Erro da API Cloudinary:', JSON.stringify(err.error));
+    } else {
+      console.error('❌ Erro ao ler números do Cloudinary:', err.message || 'Erro desconhecido');
+    }
+    return null;
+  }
+}
+
 // ─── PROXY PARA API LOCAL DO WHATSAPP ────────────────────────────────────────
 
 // Função auxiliar para fazer chamadas à API local
@@ -360,7 +414,18 @@ const uploadMedia = multer({
 
 app.get('/api/numeros', async (req, res) => {
   try {
-    const numeros = await lerJSON('./data/numeros.json') || [];
+    let numeros = null;
+    
+    // 1. Tenta Cloudinary primeiro (PERSISTE!)
+    numeros = await lerNumerosCloudinary();
+    if (numeros) {
+      const disparados = await lerJSON('./data/disparados.json') || {};
+      res.json({ numeros, disparados });
+      return;
+    }
+    
+    // 2. Fallback: JSON local
+    numeros = await lerJSON('./data/numeros.json') || [];
     const disparados = await lerJSON('./data/disparados.json') || {};
     res.json({ numeros, disparados });
   } catch (err) {
@@ -415,7 +480,13 @@ app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
       });
     }
     
-    await salvarJSON('./data/numeros.json', Array.from(setNumeros));
+    const numerosFinais = Array.from(setNumeros);
+    
+    // Salva no Cloudinary (PERSISTE!)
+    await salvarNumerosCloudinary(numerosFinais);
+    
+    // Salva no JSON local (cache)
+    await salvarJSON('./data/numeros.json', numerosFinais);
     await fs.unlink(req.file.path);
     
     log('success', `${adicionados} números adicionados via upload`);
@@ -429,8 +500,13 @@ app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
 
 app.delete('/api/numeros/limpar', async (req, res) => {
   try {
+    // Salva lista vazia no Cloudinary (PERSISTE!)
+    await salvarNumerosCloudinary([]);
+    
+    // Limpa JSON local (cache)
     await salvarJSON('./data/numeros.json', []);
     await salvarJSON('./data/disparados.json', {});
+    
     log('warning', 'Números e disparados limpos');
     res.json({ ok: true });
   } catch (err) {
