@@ -183,6 +183,7 @@ async function lerNumerosCloudinary() {
   } catch (err) {
     if (err.error && err.error.http_code === 404) {
       console.log('ℹ️  Números não existem no Cloudinary ainda');
+      console.log('💡 Faça upload de números para salvá-los no Cloudinary');
       return null;
     }
     // Melhor tratamento de erros
@@ -236,6 +237,7 @@ async function lerMediaCloudinary() {
   } catch (err) {
     if (err.error && err.error.http_code === 404) {
       console.log('ℹ️  Mídia não existe no Cloudinary ainda');
+      console.log('💡 Faça upload de mídia para salvá-la no Cloudinary');
       return null;
     }
     // Melhor tratamento de erros
