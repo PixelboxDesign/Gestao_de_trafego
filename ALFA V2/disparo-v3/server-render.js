@@ -145,6 +145,7 @@ async function lerConfigCloudinary() {
 // ─── Funções Cloudinary para Números (PERSISTE ENTRE DEPLOYS!) ──────────────
 
 const NUMEROS_CLOUDINARY_ID = 'whatsapp-disparo-numeros';
+const MEDIA_CLOUDINARY_ID = 'whatsapp-disparo-media';
 
 async function salvarNumerosCloudinary(numeros) {
   try {
@@ -191,6 +192,59 @@ async function lerNumerosCloudinary() {
       console.error('❌ Erro da API Cloudinary:', JSON.stringify(err.error));
     } else {
       console.error('❌ Erro ao ler números do Cloudinary:', err.message || 'Erro desconhecido');
+    }
+    return null;
+  }
+}
+
+// ─── Funções Cloudinary para Mídia (PERSISTE ENTRE DEPLOYS!) ────────────────
+
+async function salvarMediaCloudinary(media) {
+  try {
+    await garantirPasta('./data');
+    const tempFile = './data/temp-media.json';
+    await salvarJSON(tempFile, media);
+    
+    // Upload pro Cloudinary como "raw" (não é imagem)
+    const result = await cloudinary.uploader.upload(tempFile, {
+      resource_type: 'raw',
+      public_id: MEDIA_CLOUDINARY_ID,
+      overwrite: true,
+      invalidate: true,
+    });
+    
+    console.log('✅ Mídia salva no Cloudinary:', result.secure_url);
+    return true;
+  } catch (err) {
+    console.error('❌ Erro ao salvar mídia no Cloudinary:', err.message);
+    return false;
+  }
+}
+
+async function lerMediaCloudinary() {
+  try {
+    // Busca URL do arquivo no Cloudinary
+    const result = await cloudinary.api.resource(MEDIA_CLOUDINARY_ID, {
+      resource_type: 'raw'
+    });
+    
+    // Faz download do conteúdo
+    const response = await axios.get(result.secure_url);
+    console.log('✅ Mídia lida do Cloudinary');
+    console.log('📄 Mídia carregada:', response.data.imagens?.length || 0, 'imagens,', response.data.videos?.length || 0, 'vídeos');
+    return response.data;
+  } catch (err) {
+    if (err.error && err.error.http_code === 404) {
+      console.log('ℹ️  Mídia não existe no Cloudinary ainda');
+      return null;
+    }
+    // Melhor tratamento de erros
+    if (err.response) {
+      console.error('❌ Erro HTTP ao ler mídia do Cloudinary:', err.response.status, err.response.statusText);
+    } else if (err.error) {
+      console.error('❌ Erro da API Cloudinary:', JSON.stringify(err.error));
+    } else {
+      console.error('❌ Erro ao ler mídia do Cloudinary:', err.message || 'Erro desconhecido');
     }
     return null;
   }
@@ -518,7 +572,17 @@ app.delete('/api/numeros/limpar', async (req, res) => {
 
 app.get('/api/media', async (req, res) => {
   try {
-    const media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    let media = null;
+    
+    // 1. Tenta Cloudinary primeiro (PERSISTE!)
+    media = await lerMediaCloudinary();
+    if (media) {
+      res.json(media);
+      return;
+    }
+    
+    // 2. Fallback: JSON local
+    media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
     res.json(media);
   } catch (err) {
     res.status(500).json({ erro: err.message });
@@ -549,6 +613,10 @@ app.post('/api/media/upload', uploadMedia.array('imagens', 10), async (req, res)
       }
     });
     
+    // Salva no Cloudinary (PERSISTE!)
+    await salvarMediaCloudinary(media);
+    
+    // Salva no JSON local (cache)
     await salvarJSON('./data/media.json', media);
     
     log('success', `Upload: ${imagensCount} imagens, ${videosCount} vídeos`);
@@ -570,6 +638,10 @@ app.delete('/api/media/:nome', async (req, res) => {
     // Remove de vídeos
     media.videos = media.videos.filter(vid => !vid.includes(nome));
     
+    // Atualiza no Cloudinary (PERSISTE!)
+    await salvarMediaCloudinary(media);
+    
+    // Atualiza JSON local (cache)
     await salvarJSON('./data/media.json', media);
     
     // Tenta deletar do Cloudinary
