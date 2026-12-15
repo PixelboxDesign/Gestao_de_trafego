@@ -121,9 +121,28 @@ app.post('/api/enviar', async (req, res) => {
     // Limpa o número (remove caracteres não numéricos)
     numeroLimpo = numero.replace(/\D/g, '');
     
-    // Se o número não começa com 55 (código do Brasil), adiciona
+    // ⚡ NORMALIZAÇÃO: Números armazenados têm formato DDD + 9 dígitos (já com o 9)
+    // Ex: 75992739695 (11 dígitos) -> 557592739695 (13 dígitos)
+    // Ex: 7596421602 (10 dígitos - SEM o 9) -> 55759642160 -> 5575996421602 (13 dígitos)
+    
+    // Se o número não começa com 55, adiciona o código do Brasil
     if (!numeroLimpo.startsWith('55')) {
       numeroLimpo = '55' + numeroLimpo;
+    }
+    
+    // Verifica se precisa adicionar o 9º dígito
+    if (numeroLimpo.length === 12) {
+      // Número com 8 dígitos (formato antigo) -> adiciona o 9
+      // 557596421602 -> 5575996421602
+      const ddd = numeroLimpo.substring(2, 4);
+      const numeroSem9 = numeroLimpo.substring(4);
+      numeroLimpo = '55' + ddd + '9' + numeroSem9;
+      console.log(`🔄 Normalizado 8→9 dígitos: ${numeroLimpo}`);
+    } else if (numeroLimpo.length === 13) {
+      // Número já tem 9 dígitos (formato correto)
+      console.log(`✅ Número já normalizado: ${numeroLimpo}`);
+    } else {
+      console.log(`⚠️ Número com formato inesperado (${numeroLimpo.length} dígitos): ${numeroLimpo}`);
     }
     
     console.log(`📤 Enviando para: ${numeroLimpo}`);
