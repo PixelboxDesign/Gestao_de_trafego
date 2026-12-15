@@ -676,7 +676,13 @@ app.post('/api/media/upload', uploadMedia.array('imagens', 10), async (req, res)
 app.delete('/api/media/:nome', async (req, res) => {
   try {
     const nome = decodeURIComponent(req.params.nome);
-    const media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    
+    // Lê mídia do Cloudinary PRIMEIRO
+    let media = await lerMediaCloudinary();
+    if (!media) {
+      // Fallback: JSON local
+      media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    }
     
     // Remove de imagens
     media.imagens = media.imagens.filter(img => !img.includes(nome));
