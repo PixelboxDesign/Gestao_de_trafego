@@ -19,17 +19,12 @@ async function injetarNoRender(ngrokUrl) {
 
   return new Promise((resolve) => {
     const data = JSON.stringify({
-      envVars: [
-        {
-          key: 'WHATSAPP_API_URL',
-          value: ngrokUrl
-        }
-      ]
+      value: ngrokUrl
     });
 
     const options = {
       hostname: 'api.render.com',
-      path: `/v1/services/${RENDER_SERVICE_ID}/env-vars`,
+      path: `/v1/services/${RENDER_SERVICE_ID}/env-vars/WHATSAPP_API_URL`,
       method: 'PUT',
       headers: {
         'Authorization': `Bearer ${RENDER_API_KEY}`,
