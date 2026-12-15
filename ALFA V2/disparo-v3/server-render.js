@@ -526,7 +526,14 @@ app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
     }
     
     const fileContent = await fs.readFile(req.file.path, 'utf8');
-    const numerosAtuais = await lerJSON('./data/numeros.json') || [];
+    
+    // Lê números atuais do Cloudinary PRIMEIRO (fonte de verdade!)
+    let numerosAtuais = await lerNumerosCloudinary();
+    if (!numerosAtuais) {
+      // Fallback: JSON local
+      numerosAtuais = await lerJSON('./data/numeros.json') || [];
+    }
+    
     const setNumeros = new Set(numerosAtuais);
     
     let adicionados = 0;
