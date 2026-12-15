@@ -1,9 +1,10 @@
 const express = require('express');
-const { Client, LocalAuth } = require('whatsapp-web.js');
+const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 const qrcode = require('qrcode');
 const cors = require('cors');
 const { exec } = require('child_process');
 const ngrok = require('@ngrok/ngrok');
+const axios = require('axios');
 
 const app = express();
 const PORT = 8080;
@@ -81,7 +82,7 @@ app.post('/api/enviar', async (req, res) => {
     if (state.status !== 'connected') {
       return res.status(400).json({ ok: false, erro: 'WhatsApp não conectado' });
     }
-    const { numero, mensagem } = req.body;
+    const { numero, mensagem, midia } = req.body;
     if (!numero || !mensagem) {
       return res.status(400).json({ ok: false, erro: 'Número e mensagem obrigatórios' });
     }
@@ -95,11 +96,39 @@ app.post('/api/enviar', async (req, res) => {
     }
     
     console.log(`📤 Enviando para: ${numeroLimpo}`);
+    if (midia) {
+      console.log(`🖼️ Com mídia: ${midia}`);
+    }
     
     const chatId = `${numeroLimpo}@c.us`;
-    await state.client.sendMessage(chatId, mensagem);
     
-    console.log(`✅ Mensagem enviada para ${numeroLimpo}`);
+    // Se tem mídia, baixa e envia com a mensagem
+    if (midia) {
+      try {
+        console.log(`⬇️ Baixando mídia de: ${midia}`);
+        const response = await axios.get(midia, { responseType: 'arraybuffer' });
+        const buffer = Buffer.from(response.data);
+        const mimeType = response.headers['content-type'] || 'image/jpeg';
+        const filename = midia.split('/').pop().split('?')[0] || 'media';
+        
+        console.log(`📦 Mídia baixada: ${mimeType}, ${buffer.length} bytes`);
+        
+        const media = new MessageMedia(mimeType, buffer.toString('base64'), filename);
+        await state.client.sendMessage(chatId, media, { caption: mensagem });
+        
+        console.log(`✅ Mensagem com mídia enviada para ${numeroLimpo}`);
+      } catch (erroMedia) {
+        console.error(`❌ Erro ao processar mídia:`, erroMedia.message);
+        // Se falhar mídia, envia só texto
+        await state.client.sendMessage(chatId, mensagem);
+        console.log(`✅ Mensagem (sem mídia) enviada para ${numeroLimpo}`);
+      }
+    } else {
+      // Sem mídia, envia só texto
+      await state.client.sendMessage(chatId, mensagem);
+      console.log(`✅ Mensagem enviada para ${numeroLimpo}`);
+    }
+    
     res.json({ ok: true });
   } catch (erro) {
     console.error(`❌ Erro ao enviar:`, erro.message);
