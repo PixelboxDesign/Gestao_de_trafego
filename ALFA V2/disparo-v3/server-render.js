@@ -519,7 +519,7 @@ app.get('/api/numeros', async (req, res) => {
   }
 });
 
-app.post('/api/numeros/upload', uploadLocal.single('arquivo'), async (req, res) => {
+app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ ok: false, erro: 'Nenhum arquivo enviado' });
