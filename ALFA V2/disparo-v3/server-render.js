@@ -362,6 +362,20 @@ app.get('/health', (req, res) => {
   });
 });
 
+// Rota de debug do Cloudinary
+app.get('/api/debug/cloudinary', (req, res) => {
+  res.json({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY ? 'Configurado ✅' : 'Não configurado ❌',
+    api_secret: process.env.CLOUDINARY_API_SECRET ? 'Configurado ✅' : 'Não configurado ❌',
+    ids: {
+      config: CONFIG_CLOUDINARY_ID,
+      numeros: NUMEROS_CLOUDINARY_ID,
+      media: MEDIA_CLOUDINARY_ID,
+    }
+  });
+});
+
 // ─── Rotas de Status ─────────────────────────────────────────────────────────
 
 app.get('/api/status', async (req, res) => {
