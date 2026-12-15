@@ -170,10 +170,15 @@ async function salvarNumerosCloudinary(numeros) {
 
 async function lerNumerosCloudinary() {
   try {
+    console.log('🔍 Tentando ler números do Cloudinary...');
+    console.log('   ID:', NUMEROS_CLOUDINARY_ID);
+    
     // Busca URL do arquivo no Cloudinary
     const result = await cloudinary.api.resource(NUMEROS_CLOUDINARY_ID, {
       resource_type: 'raw'
     });
+    
+    console.log('   URL encontrada:', result.secure_url);
     
     // Faz download do conteúdo
     const response = await axios.get(result.secure_url);
@@ -181,18 +186,21 @@ async function lerNumerosCloudinary() {
     console.log('📄 Números carregados:', response.data.length, 'números');
     return response.data;
   } catch (err) {
+    console.error('❌ ERRO ao ler números do Cloudinary:');
+    console.error('   Tipo:', err.constructor.name);
+    console.error('   Mensagem:', err.message);
+    if (err.error) {
+      console.error('   Cloudinary Error:', JSON.stringify(err.error, null, 2));
+    }
+    if (err.response) {
+      console.error('   HTTP Status:', err.response.status);
+      console.error('   HTTP Data:', err.response.data);
+    }
+    
     if (err.error && err.error.http_code === 404) {
       console.log('ℹ️  Números não existem no Cloudinary ainda');
       console.log('💡 Faça upload de números para salvá-los no Cloudinary');
       return null;
-    }
-    // Melhor tratamento de erros
-    if (err.response) {
-      console.error('❌ Erro HTTP ao ler números do Cloudinary:', err.response.status, err.response.statusText);
-    } else if (err.error) {
-      console.error('❌ Erro da API Cloudinary:', JSON.stringify(err.error));
-    } else {
-      console.error('❌ Erro ao ler números do Cloudinary:', err.message || 'Erro desconhecido');
     }
     return null;
   }
@@ -224,10 +232,15 @@ async function salvarMediaCloudinary(media) {
 
 async function lerMediaCloudinary() {
   try {
+    console.log('🔍 Tentando ler mídia do Cloudinary...');
+    console.log('   ID:', MEDIA_CLOUDINARY_ID);
+    
     // Busca URL do arquivo no Cloudinary
     const result = await cloudinary.api.resource(MEDIA_CLOUDINARY_ID, {
       resource_type: 'raw'
     });
+    
+    console.log('   URL encontrada:', result.secure_url);
     
     // Faz download do conteúdo
     const response = await axios.get(result.secure_url);
@@ -235,18 +248,21 @@ async function lerMediaCloudinary() {
     console.log('📄 Mídia carregada:', response.data.imagens?.length || 0, 'imagens,', response.data.videos?.length || 0, 'vídeos');
     return response.data;
   } catch (err) {
+    console.error('❌ ERRO ao ler mídia do Cloudinary:');
+    console.error('   Tipo:', err.constructor.name);
+    console.error('   Mensagem:', err.message);
+    if (err.error) {
+      console.error('   Cloudinary Error:', JSON.stringify(err.error, null, 2));
+    }
+    if (err.response) {
+      console.error('   HTTP Status:', err.response.status);
+      console.error('   HTTP Data:', err.response.data);
+    }
+    
     if (err.error && err.error.http_code === 404) {
       console.log('ℹ️  Mídia não existe no Cloudinary ainda');
       console.log('💡 Faça upload de mídia para salvá-la no Cloudinary');
       return null;
-    }
-    // Melhor tratamento de erros
-    if (err.response) {
-      console.error('❌ Erro HTTP ao ler mídia do Cloudinary:', err.response.status, err.response.statusText);
-    } else if (err.error) {
-      console.error('❌ Erro da API Cloudinary:', JSON.stringify(err.error));
-    } else {
-      console.error('❌ Erro ao ler mídia do Cloudinary:', err.message || 'Erro desconhecido');
     }
     return null;
   }
