@@ -1144,6 +1144,45 @@ app.post('/api/disparo/resetar-ciclo', async (req, res) => {
   }
 });
 
+app.post('/api/admin/marcar-enviados', async (req, res) => {
+  try {
+    const { numeros: numerosParaMarcar } = req.body;
+    
+    if (!numerosParaMarcar || !Array.isArray(numerosParaMarcar)) {
+      return res.status(400).json({ ok: false, erro: 'Envie um array de números no body' });
+    }
+    
+    // Lê disparados atuais
+    let disparados = await lerDisparadosComCache();
+    
+    const timestamp = new Date().toISOString();
+    let marcados = 0;
+    
+    numerosParaMarcar.forEach(numero => {
+      disparados[numero] = {
+        status: 'enviado',
+        timestamp: timestamp,
+        manualmente_marcado: true
+      };
+      marcados++;
+    });
+    
+    // Salva no Cloudinary via cache
+    await salvarDisparadosComCache(disparados);
+    
+    // Invalida cache para forçar reload
+    invalidarCache('disparados');
+    
+    log('success', `✅ ${marcados} números marcados como enviados manualmente`);
+    console.log('📋 Números marcados:', numerosParaMarcar);
+    
+    res.json({ ok: true, marcados, numeros: numerosParaMarcar });
+  } catch (err) {
+    console.error('❌ Erro ao marcar enviados:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
 // ─── Lógica de Disparo ───────────────────────────────────────────────────────
 
 async function executarProximoDisparo() {
