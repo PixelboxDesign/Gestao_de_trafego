@@ -395,7 +395,13 @@ app.get('/api/debug/cloudinary', (req, res) => {
 // ─── Rotas de Status ─────────────────────────────────────────────────────────
 
 app.get('/api/status', async (req, res) => {
-  const numeros = await lerJSON('./data/numeros.json') || [];
+  // Lê números do Cloudinary PRIMEIRO (fonte de verdade!)
+  let numeros = await lerNumerosCloudinary();
+  if (!numeros) {
+    // Fallback: JSON local
+    numeros = await lerJSON('./data/numeros.json') || [];
+  }
+  
   const disparados = await lerJSON('./data/disparados.json') || {};
   
   // Tenta PostgreSQL, fallback pra JSON
@@ -801,7 +807,12 @@ app.post('/api/disparo/iniciar', async (req, res) => {
       return res.status(400).json({ ok: false, erro: 'Campanha já está ativa' });
     }
     
-    const numeros = await lerJSON('./data/numeros.json') || [];
+    // Lê números do Cloudinary PRIMEIRO
+    let numeros = await lerNumerosCloudinary();
+    if (!numeros) {
+      numeros = await lerJSON('./data/numeros.json') || [];
+    }
+    
     if (numeros.length === 0) {
       return res.status(400).json({ ok: false, erro: 'Nenhum número cadastrado' });
     }
@@ -888,7 +899,12 @@ async function executarProximoDisparo() {
   try {
     if (!state.campanha.ativa || state.campanha.pausada) return;
     
-    const numeros = await lerJSON('./data/numeros.json') || [];
+    // Lê números do Cloudinary PRIMEIRO
+    let numeros = await lerNumerosCloudinary();
+    if (!numeros) {
+      numeros = await lerJSON('./data/numeros.json') || [];
+    }
+    
     const disparados = await lerJSON('./data/disparados.json') || {};
     
     // Tenta Cloudinary, depois PostgreSQL, depois JSON
