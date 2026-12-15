@@ -62,19 +62,28 @@ document.addEventListener('DOMContentLoaded', () => {
 // ─── Navegação Entre Páginas ────────────────────────────────────────────────
 
 function inicializarNavegacao() {
-  document.querySelectorAll('.nav-item').forEach(item => {
+  document.querySelectorAll('.nav-item:not(.btn-dashboard)').forEach(item => {
     item.addEventListener('click', (e) => {
       e.preventDefault();
       const page = item.dataset.page;
       navegarPara(page);
     });
   });
+  
+  // Botão Dashboard
+  const btnDashboard = document.getElementById('btnAbrirDashboard');
+  if (btnDashboard) {
+    btnDashboard.addEventListener('click', () => {
+      navegarPara('dashboard');
+    });
+  }
 }
 
 function navegarPara(page) {
   // Atualizar nav
   document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
-  document.querySelector(`[data-page="${page}"]`).classList.add('active');
+  const navItem = document.querySelector(`[data-page="${page}"]`);
+  if (navItem) navItem.classList.add('active');
   
   // Atualizar páginas
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -83,6 +92,7 @@ function navegarPara(page) {
   state.currentPage = page;
   
   // Carregar dados da página
+  if (page === 'dashboard') carregarDashboard(); // Adiciona dashboard
   if (page === 'numeros') carregarNumeros();
   if (page === 'media') carregarMedia();
   if (page === 'config') carregarConfig();

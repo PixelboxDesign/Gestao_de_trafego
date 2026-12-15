@@ -1446,3 +1446,50 @@ h3 {
     padding: 15px;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   BOTÃO DASHBOARD NA SIDEBAR
+   ═══════════════════════════════════════════════════════════════ */
+
+.sidebar-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 10px 15px;
+}
+
+.btn-dashboard {
+  background: none;
+  border: none;
+  width: 100%;
+  padding: 15px 20px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-radius: 8px;
+  margin: 5px 0;
+  text-align: left;
+}
+
+.btn-dashboard:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: white;
+  transform: translateX(5px);
+}
+
+.btn-dashboard .icon {
+  font-size: 20px;
+  min-width: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-dashboard:active {
+  transform: translateX(2px) scale(0.98);
+}

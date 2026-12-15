@@ -51,7 +51,16 @@ const state = {
     timeout_id: null,
   },
   logs: [],
+  cache: {
+    numeros: { data: null, timestamp: 0 },
+    disparados: { data: null, timestamp: 0 },
+    config: { data: null, timestamp: 0 },
+    media: { data: null, timestamp: 0 },
+  }
 };
+
+// Cache duration: 2 minutos
+const CACHE_DURATION = 2 * 60 * 1000;
 
 // ─── Funções Utilitárias ─────────────────────────────────────────────────────
 
@@ -92,6 +101,134 @@ async function garantirPasta(caminho) {
   try {
     await fs.mkdir(caminho, { recursive: true });
   } catch {}
+}
+
+// ─── Cache Inteligente (reduz requests Cloudinary) ──────────────────────────
+
+async function lerNumerosComCache() {
+  const agora = Date.now();
+  
+  // Se cache válido, retorna
+  if (state.cache.numeros.data && (agora - state.cache.numeros.timestamp) < CACHE_DURATION) {
+    console.log('📦 Cache HIT: Números (', state.cache.numeros.data.length, 'números)');
+    return state.cache.numeros.data;
+  }
+  
+  // Cache expirado, lê do Cloudinary
+  console.log('🔄 Cache MISS: Lendo números do Cloudinary...');
+  let numeros = await lerNumerosCloudinary();
+  if (!numeros) {
+    numeros = await lerJSON('./data/numeros.json') || [];
+  }
+  
+  // Atualiza cache
+  state.cache.numeros = { data: numeros, timestamp: agora };
+  await salvarJSON('./data/numeros.json', numeros);
+  
+  return numeros;
+}
+
+async function lerDisparadosComCache() {
+  const agora = Date.now();
+  
+  // Se cache válido, retorna
+  if (state.cache.disparados.data && (agora - state.cache.disparados.timestamp) < CACHE_DURATION) {
+    console.log('📦 Cache HIT: Disparados');
+    return state.cache.disparados.data;
+  }
+  
+  // Cache expirado, lê do Cloudinary
+  console.log('🔄 Cache MISS: Lendo disparados do Cloudinary...');
+  let disparados = await lerDisparadosCloudinary();
+  if (!disparados) {
+    disparados = await lerJSON('./data/disparados.json') || {};
+  }
+  
+  // Atualiza cache
+  state.cache.disparados = { data: disparados, timestamp: agora };
+  await salvarJSON('./data/disparados.json', disparados);
+  
+  return disparados;
+}
+
+async function lerConfigComCache() {
+  const agora = Date.now();
+  
+  // Se cache válido, retorna
+  if (state.cache.config.data && (agora - state.cache.config.timestamp) < CACHE_DURATION) {
+    console.log('📦 Cache HIT: Config');
+    return state.cache.config.data;
+  }
+  
+  // Cache expirado, lê do Cloudinary
+  console.log('🔄 Cache MISS: Lendo config do Cloudinary...');
+  let config = await lerConfigCloudinary();
+  if (!config) {
+    try {
+      config = await db.getConfig();
+    } catch {
+      config = await lerJSON('./data/config.json') || {
+        horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
+        horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
+        pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+        intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
+        intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
+      };
+    }
+  }
+  
+  // Atualiza cache
+  state.cache.config = { data: config, timestamp: agora };
+  await salvarJSON('./data/config.json', config);
+  
+  return config;
+}
+
+async function lerMediaComCache() {
+  const agora = Date.now();
+  
+  // Se cache válido, retorna
+  if (state.cache.media.data && (agora - state.cache.media.timestamp) < CACHE_DURATION) {
+    console.log('📦 Cache HIT: Mídia');
+    return state.cache.media.data;
+  }
+  
+  // Cache expirado, lê do Cloudinary
+  console.log('🔄 Cache MISS: Lendo mídia do Cloudinary...');
+  let media = await lerMediaCloudinary();
+  if (!media) {
+    media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+  }
+  
+  // Atualiza cache
+  state.cache.media = { data: media, timestamp: agora };
+  await salvarJSON('./data/media.json', media);
+  
+  return media;
+}
+
+async function salvarDisparadosComCache(disparados) {
+  // Salva no Cloudinary
+  await salvarDisparadosCloudinary(disparados);
+  
+  // Atualiza cache
+  state.cache.disparados = { data: disparados, timestamp: Date.now() };
+  
+  // Salva cache local
+  await salvarJSON('./data/disparados.json', disparados);
+}
+
+function invalidarCache(tipo) {
+  if (tipo === 'all') {
+    state.cache.numeros = { data: null, timestamp: 0 };
+    state.cache.disparados = { data: null, timestamp: 0 };
+    state.cache.config = { data: null, timestamp: 0 };
+    state.cache.media = { data: null, timestamp: 0 };
+    console.log('🗑️ Cache invalidado completamente');
+  } else if (state.cache[tipo]) {
+    state.cache[tipo] = { data: null, timestamp: 0 };
+    console.log(`🗑️ Cache invalidado: ${tipo}`);
+  }
 }
 
 // ─── Funções Cloudinary para Config (PERSISTE ENTRE DEPLOYS!) ───────────────
@@ -470,18 +607,9 @@ app.get('/api/debug/cloudinary', (req, res) => {
 // ─── Rotas de Status ─────────────────────────────────────────────────────────
 
 app.get('/api/status', async (req, res) => {
-  // Lê números do Cloudinary PRIMEIRO (fonte de verdade!)
-  let numeros = await lerNumerosCloudinary();
-  if (!numeros) {
-    // Fallback: JSON local
-    numeros = await lerJSON('./data/numeros.json') || [];
-  }
-  
-  // Lê disparados do Cloudinary PRIMEIRO
-  let disparados = await lerDisparadosCloudinary();
-  if (!disparados) {
-    disparados = await lerJSON('./data/disparados.json') || {};
-  }
+  // Usa cache para reduzir requests
+  const numeros = await lerNumerosComCache();
+  const disparados = await lerDisparadosComCache();
   
   // Tenta PostgreSQL, fallback pra JSON
   let config;
@@ -585,23 +713,9 @@ const uploadMedia = multer({
 
 app.get('/api/numeros', async (req, res) => {
   try {
-    // SEMPRE lê do Cloudinary (fonte da verdade!)
-    let numeros = await lerNumerosCloudinary();
-    if (!numeros) {
-      numeros = []; // Se não existir, retorna vazio
-    }
-    
-    // Atualiza cache local
-    await salvarJSON('./data/numeros.json', numeros);
-    
-    // Lê disparados do Cloudinary
-    let disparados = await lerDisparadosCloudinary();
-    if (!disparados) {
-      disparados = {};
-    }
-    
-    // Atualiza cache local
-    await salvarJSON('./data/disparados.json', disparados);
+    // Usa cache para reduzir requests
+    const numeros = await lerNumerosComCache();
+    const disparados = await lerDisparadosComCache();
     
     res.json({ numeros, disparados });
   } catch (err) {
@@ -672,6 +786,9 @@ app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
     await salvarJSON('./data/numeros.json', numerosFinais);
     await fs.unlink(req.file.path);
     
+    // Invalida cache para forçar reload
+    invalidarCache('numeros');
+    
     log('success', `${adicionados} números adicionados via upload`);
     res.json({ ok: true, adicionados, total: setNumeros.size });
     
@@ -690,6 +807,9 @@ app.delete('/api/numeros/limpar', async (req, res) => {
     // Limpa JSON local (cache)
     await salvarJSON('./data/numeros.json', []);
     await salvarJSON('./data/disparados.json', {});
+    
+    // Invalida cache
+    invalidarCache('all');
     
     log('warning', 'Números e disparados limpos');
     res.json({ ok: true });
@@ -875,6 +995,9 @@ app.post('/api/disparo/config', async (req, res) => {
     // 3. Salva em JSON local (cache temporário)
     await salvarJSON('./data/config.json', config);
     
+    // Invalida cache de config
+    invalidarCache('config');
+    
     if (salvouCloudinary) {
       log('success', `Configuração salva no Cloudinary: ${config.horario_inicio} - ${config.horario_fim}`);
       res.json({ ok: true, message: 'Salvo no Cloudinary ✅', config });
@@ -1027,33 +1150,10 @@ async function executarProximoDisparo() {
   try {
     if (!state.campanha.ativa || state.campanha.pausada) return;
     
-    // Lê números do Cloudinary PRIMEIRO
-    let numeros = await lerNumerosCloudinary();
-    if (!numeros) {
-      numeros = await lerJSON('./data/numeros.json') || [];
-    }
-    
-    // Lê disparados do Cloudinary PRIMEIRO
-    let disparados = await lerDisparadosCloudinary();
-    if (!disparados) {
-      disparados = await lerJSON('./data/disparados.json') || {};
-    }
-    
-    // Tenta Cloudinary, depois PostgreSQL, depois JSON
-    let config = await lerConfigCloudinary();
-    if (!config) {
-      try {
-        config = await db.getConfig();
-      } catch {
-        config = await lerJSON('./data/config.json') || {
-          horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
-          horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
-          pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
-          intervalo_min: parseInt(process.env.CONFIG_INTERVALO_MIN) || 30,
-          intervalo_max: parseInt(process.env.CONFIG_INTERVALO_MAX) || 60,
-        };
-      }
-    }
+    // Usa cache para reduzir requests do Cloudinary
+    const numeros = await lerNumerosComCache();
+    const disparados = await lerDisparadosComCache();
+    const config = await lerConfigComCache();
     
     // ⚡ LÓGICA DE CICLO: Encontra próximo número PENDENTE
     let numeroEncontrado = null;
@@ -1086,11 +1186,8 @@ async function executarProximoDisparo() {
         };
       });
       
-      // Salva no Cloudinary (PERSISTE!)
-      await salvarDisparadosCloudinary(disparados);
-      
-      // Salva cache local
-      await salvarJSON('./data/disparados.json', disparados);
+      // Salva usando cache
+      await salvarDisparadosComCache(disparados);
       
       // Reinicia do começo
       state.campanha.index_atual = 0;
@@ -1173,17 +1270,9 @@ function calcularIntervalo(config) {
 
 async function enviarMensagem(numero, config) {
   try {
-    // Lê mídia do Cloudinary PRIMEIRO
-    let media = await lerMediaCloudinary();
-    if (!media) {
-      media = { imagens: [], videos: [] };
-    }
-    
-    // Lê disparados do Cloudinary PRIMEIRO
-    let disparados = await lerDisparadosCloudinary();
-    if (!disparados) {
-      disparados = await lerJSON('./data/disparados.json') || {};
-    }
+    // Usa cache para reduzir requests
+    const media = await lerMediaComCache();
+    const disparados = await lerDisparadosComCache();
     
     // Seleciona uma mídia aleatória se configurado
     let midiaUrl = null;
@@ -1216,11 +1305,8 @@ async function enviarMensagem(numero, config) {
       log('error', `Erro ao enviar para ${numero}: ${result.erro}`);
     }
     
-    // Salva no Cloudinary (PERSISTE!)
-    await salvarDisparadosCloudinary(disparados);
-    
-    // Salva cache local
-    await salvarJSON('./data/disparados.json', disparados);
+    // Salva usando cache
+    await salvarDisparadosComCache(disparados);
     
   } catch (err) {
     log('error', `Erro ao enviar mensagem: ${err.message}`);
