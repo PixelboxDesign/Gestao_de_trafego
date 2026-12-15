@@ -90,7 +90,7 @@ async function garantirPasta(caminho) {
 
 // ─── Funções Cloudinary para Config (PERSISTE ENTRE DEPLOYS!) ───────────────
 
-const CONFIG_CLOUDINARY_ID = 'whatsapp-disparo-config';
+const CONFIG_CLOUDINARY_ID = 'whatsapp-disparo-config.json';
 
 async function salvarConfigCloudinary(config) {
   try {
@@ -144,8 +144,8 @@ async function lerConfigCloudinary() {
 
 // ─── Funções Cloudinary para Números (PERSISTE ENTRE DEPLOYS!) ──────────────
 
-const NUMEROS_CLOUDINARY_ID = 'whatsapp-disparo-numeros';
-const MEDIA_CLOUDINARY_ID = 'whatsapp-disparo-media';
+const NUMEROS_CLOUDINARY_ID = 'whatsapp-disparo-numeros.json';
+const MEDIA_CLOUDINARY_ID = 'whatsapp-disparo-media.json';
 
 async function salvarNumerosCloudinary(numeros) {
   try {
@@ -519,7 +519,7 @@ app.get('/api/numeros', async (req, res) => {
   }
 });
 
-app.post('/api/numeros/upload', uploadLocal.single('csv'), async (req, res) => {
+app.post('/api/numeros/upload', uploadLocal.single('arquivo'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ ok: false, erro: 'Nenhum arquivo enviado' });
@@ -1094,30 +1094,11 @@ async function iniciar() {
     await salvarJSON('./data/disparados.json', {});
   }
   
-  // Inicializa PostgreSQL
-  let dbDisponivel = false;
-  try {
-    await db.inicializarDB();
-    dbDisponivel = true;
-  } catch (err) {
-    console.error('⚠️  PostgreSQL não disponível');
-  }
-  
   // Tenta carregar config do Cloudinary (PERSISTE!)
   let configInicial = await lerConfigCloudinary();
   
   if (!configInicial) {
-    // Fallback: tenta PostgreSQL
-    if (dbDisponivel) {
-      try {
-        configInicial = await db.getConfig();
-        console.log('✅ Config carregado do PostgreSQL');
-      } catch {}
-    }
-  }
-  
-  if (!configInicial) {
-    // Último fallback: valores do .env
+    // Fallback: valores do .env
     configInicial = {
       mensagem: '',
       enviar_imagens: true,
@@ -1160,7 +1141,7 @@ async function iniciar() {
     console.log(`\n🚀 Servidor rodando: http://localhost:${PORT}`);
     console.log(`📱 WhatsApp API: ${WHATSAPP_API_URL}`);
     console.log(`☁️  Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME || 'não configurado'}`);
-    console.log(`💾 Config: ${dbDisponivel ? 'PostgreSQL (persiste entre deploys) ✅' : 'JSON temporário (perdido a cada deploy) ⚠️'}\n`);
+    console.log(`💾 Persistência: Cloudinary ✅ (persiste entre deploys)\n`);
     
     if (process.env.RENDER_EXTERNAL_URL) {
       setInterval(() => {
