@@ -1,0 +1,84 @@
+═══════════════════════════════════════════════════
+  COLE ESTE CÓDIGO NO CONSOLE DO NAVEGADOR
+═══════════════════════════════════════════════════
+
+1. Abra https://disparo-whatsapp-luna.onrender.com
+2. Pressione F12 para abrir o console
+3. Cole este código:
+
+// ════════════════════════════════════════════════════
+// TESTE 1: Verificar o que está no Cloudinary
+// ════════════════════════════════════════════════════
+
+fetch('/api/numeros')
+  .then(r => r.json())
+  .then(data => {
+    console.clear();
+    console.log('═══════════════════════════════════════════════════');
+    console.log('  VERIFICAÇÃO DOS 7 NÚMEROS');
+    console.log('═══════════════════════════════════════════════════');
+    console.log('');
+    
+    const numerosParaVerificar = [
+      '5511913170143',
+      '5511911894023',
+      '5511911384251',
+      '5511911054021',
+      '5511910906427',
+      '5511910093995',
+      '5511948981802'
+    ];
+    
+    numerosParaVerificar.forEach(numero => {
+      const status = data.disparados[numero];
+      if (status) {
+        console.log(`%c✅ ${numero}: ${status.status}`, 'color: green');
+        if (status.manualmente_marcado) {
+          console.log(`   👆 Marcado manualmente em ${status.timestamp}`);
+        }
+      } else {
+        console.log(`%c❌ ${numero}: SEM STATUS (pendente)`, 'color: red');
+      }
+    });
+    
+    console.log('');
+    console.log('📊 RESUMO:');
+    const enviados = Object.values(data.disparados).filter(d => d.status === 'enviado').length;
+    const erros = Object.values(data.disparados).filter(d => d.status === 'erro').length;
+    console.log(`   Total: ${data.numeros.length}`);
+    console.log(`   Enviados: ${enviados}`);
+    console.log(`   Erros: ${erros}`);
+    console.log(`   Pendentes: ${data.numeros.length - enviados - erros}`);
+    console.log('');
+    console.log('📋 DISPARADOS COMPLETO:');
+    console.log(data.disparados);
+  });
+
+// ════════════════════════════════════════════════════
+// Se os números NÃO estiverem marcados, execute isto:
+// ════════════════════════════════════════════════════
+
+fetch('/api/admin/marcar-enviados', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    numeros: [
+      '5511913170143',
+      '5511911894023',
+      '5511911384251',
+      '5511911054021',
+      '5511910906427',
+      '5511910093995',
+      '5511948981802'
+    ]
+  })
+})
+.then(r => r.json())
+.then(data => {
+  console.log('');
+  console.log('✅ MARCADOS:', data);
+  console.log('');
+  console.log('🔄 Aguarde 10 segundos e execute o TESTE 1 novamente!');
+})
+.catch(err => console.error('❌ Erro:', err));
+

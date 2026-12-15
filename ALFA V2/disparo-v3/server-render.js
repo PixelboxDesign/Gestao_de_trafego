@@ -1460,6 +1460,41 @@ async function iniciar() {
   await salvarJSON('./data/config.json', configInicial);
   console.log(`✅ Config carregado: ${configInicial.horario_inicio} - ${configInicial.horario_fim}`);
   
+  // ─── Rota de Debug (TEMPORÁRIA) ──────────────────────────────────────────────
+  
+  app.get('/api/debug/disparados', async (req, res) => {
+    try {
+      // Força leitura direto do Cloudinary (sem cache)
+      const disparados = await lerDisparadosCloudinary();
+      
+      const numerosParaVerificar = [
+        '5511913170143',
+        '5511911894023',
+        '5511911384251',
+        '5511911054021',
+        '5511910906427',
+        '5511910093995',
+        '5511948981802'
+      ];
+      
+      const resultado = {
+        total_disparados: Object.keys(disparados || {}).length,
+        numeros_verificados: {},
+        primeiras_20_chaves: Object.keys(disparados || {}).slice(0, 20),
+        cache_timestamp: state.cache.disparados.timestamp,
+        cache_idade_segundos: (Date.now() - state.cache.disparados.timestamp) / 1000
+      };
+      
+      numerosParaVerificar.forEach(num => {
+        resultado.numeros_verificados[num] = disparados[num] || 'NAO_ENCONTRADO';
+      });
+      
+      res.json(resultado);
+    } catch (err) {
+      res.status(500).json({ erro: err.message });
+    }
+  });
+  
   app.listen(PORT, () => {
     console.log(`\n🚀 Servidor rodando: http://localhost:${PORT}`);
     console.log(`📱 WhatsApp API: ${WHATSAPP_API_URL}`);
