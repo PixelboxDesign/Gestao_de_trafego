@@ -900,6 +900,41 @@ app.post('/api/disparo/pular', async (req, res) => {
   }
 });
 
+app.post('/api/disparo/resetar-ciclo', async (req, res) => {
+  try {
+    // Lê números do Cloudinary
+    let numeros = await lerNumerosCloudinary();
+    if (!numeros) {
+      numeros = await lerJSON('./data/numeros.json') || [];
+    }
+    
+    if (numeros.length === 0) {
+      return res.status(400).json({ ok: false, erro: 'Nenhum número cadastrado' });
+    }
+    
+    // Reseta TODOS os números para pendente
+    const disparados = {};
+    numeros.forEach(num => {
+      disparados[num] = {
+        status: 'pendente',
+        timestamp: new Date().toISOString()
+      };
+    });
+    
+    await salvarJSON('./data/disparados.json', disparados);
+    
+    // Reinicia index se campanha estiver ativa
+    if (state.campanha.ativa) {
+      state.campanha.index_atual = 0;
+    }
+    
+    log('success', `✅ Ciclo resetado manualmente - ${numeros.length} números resetados para pendente`);
+    res.json({ ok: true, resetados: numeros.length });
+  } catch (err) {
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
 // ─── Lógica de Disparo ───────────────────────────────────────────────────────
 
 async function executarProximoDisparo() {
@@ -912,7 +947,7 @@ async function executarProximoDisparo() {
       numeros = await lerJSON('./data/numeros.json') || [];
     }
     
-    const disparados = await lerJSON('./data/disparados.json') || {};
+    let disparados = await lerJSON('./data/disparados.json') || {};
     
     // Tenta Cloudinary, depois PostgreSQL, depois JSON
     let config = await lerConfigCloudinary();
@@ -930,21 +965,50 @@ async function executarProximoDisparo() {
       }
     }
     
-    // Verifica se acabou
-    if (state.campanha.index_atual >= numeros.length) {
-      state.campanha.ativa = false;
-      log('success', 'Campanha finalizada - todos os números foram processados');
-      return;
+    // ⚡ LÓGICA DE CICLO: Encontra próximo número PENDENTE
+    let numeroEncontrado = null;
+    let indexEncontrado = -1;
+    
+    // Procura a partir do index atual
+    for (let i = state.campanha.index_atual; i < numeros.length; i++) {
+      const num = numeros[i];
+      const statusAtual = disparados[num]?.status;
+      
+      // Envia apenas se status é "pendente" ou se nunca foi enviado (undefined)
+      if (!statusAtual || statusAtual === 'pendente') {
+        numeroEncontrado = num;
+        indexEncontrado = i;
+        break;
+      }
     }
     
-    const numero = numeros[state.campanha.index_atual];
-    
-    // Pula se já foi disparado
-    if (disparados[numero]) {
-      state.campanha.index_atual++;
-      executarProximoDisparo();
-      return;
+    // ⚡ Se não encontrou nenhum pendente, REINICIA O CICLO
+    if (!numeroEncontrado) {
+      log('warning', '🔄 Nenhum número pendente encontrado - REINICIANDO CICLO');
+      log('info', '📋 Resetando todos os status para "pendente"');
+      
+      // Reseta TODOS os números para pendente
+      disparados = {};
+      numeros.forEach(num => {
+        disparados[num] = {
+          status: 'pendente',
+          timestamp: new Date().toISOString()
+        };
+      });
+      
+      await salvarJSON('./data/disparados.json', disparados);
+      
+      // Reinicia do começo
+      state.campanha.index_atual = 0;
+      numeroEncontrado = numeros[0];
+      indexEncontrado = 0;
+      
+      log('success', `✅ Ciclo reiniciado - ${numeros.length} números resetados para pendente`);
     }
+    
+    // Atualiza o index para o número encontrado
+    state.campanha.index_atual = indexEncontrado;
+    const numero = numeroEncontrado;
     
     // Verifica horário - CORRIGIDO PARA FUSO HORÁRIO DO BRASIL
     const agora = new Date();

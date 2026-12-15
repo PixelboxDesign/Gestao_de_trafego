@@ -264,6 +264,12 @@ function inicializarEventos() {
   document.getElementById('btnParar').addEventListener('click', pararCampanha);
   document.getElementById('btnPular').addEventListener('click', pularNumero);
   
+  // Botão de resetar ciclo (se existir)
+  const btnResetarCiclo = document.getElementById('btnResetarCiclo');
+  if (btnResetarCiclo) {
+    btnResetarCiclo.addEventListener('click', resetarCiclo);
+  }
+  
   // Campanha (botões da aba Logs)
   document.getElementById('btnIniciarLogs').addEventListener('click', iniciarCampanha);
   document.getElementById('btnPausarLogs').addEventListener('click', pausarCampanha);
@@ -362,6 +368,25 @@ async function pularNumero() {
     }
   } catch (err) {
     console.error('Erro ao pular:', err);
+  }
+}
+
+async function resetarCiclo() {
+  if (!confirm('⚠️ RESETAR CICLO?\n\nTodos os números serão marcados como PENDENTE e o ciclo recomeçará do zero.\n\nContinuar?')) return;
+  
+  try {
+    const res = await fetch('/api/disparo/resetar-ciclo', { method: 'POST' });
+    const data = await res.json();
+    
+    if (data.ok) {
+      alert(`✅ Ciclo resetado - ${data.resetados} números marcados como pendente`);
+      await carregarDashboard();
+      await carregarNumeros(); // Atualiza tabela
+    } else {
+      alert('❌ Erro: ' + data.erro);
+    }
+  } catch (err) {
+    alert('❌ Erro: ' + err.message);
   }
 }
 
