@@ -24,8 +24,8 @@ logs/
 *.log
 
 # Data files (podem conter números de telefone sensíveis)
-data/numeros.json
-data/disparados.json
+data/
+!data/.gitkeep
 
 # Media local (use Cloudinary em produção)
 media/

@@ -506,18 +506,15 @@ const uploadMedia = multer({
 
 app.get('/api/numeros', async (req, res) => {
   try {
-    let numeros = null;
-    
-    // 1. Tenta Cloudinary primeiro (PERSISTE!)
-    numeros = await lerNumerosCloudinary();
-    if (numeros) {
-      const disparados = await lerJSON('./data/disparados.json') || {};
-      res.json({ numeros, disparados });
-      return;
+    // SEMPRE lê do Cloudinary (fonte da verdade!)
+    let numeros = await lerNumerosCloudinary();
+    if (!numeros) {
+      numeros = []; // Se não existir, retorna vazio
     }
     
-    // 2. Fallback: JSON local
-    numeros = await lerJSON('./data/numeros.json') || [];
+    // Atualiza cache local
+    await salvarJSON('./data/numeros.json', numeros);
+    
     const disparados = await lerJSON('./data/disparados.json') || {};
     res.json({ numeros, disparados });
   } catch (err) {
@@ -617,17 +614,15 @@ app.delete('/api/numeros/limpar', async (req, res) => {
 
 app.get('/api/media', async (req, res) => {
   try {
-    let media = null;
-    
-    // 1. Tenta Cloudinary primeiro (PERSISTE!)
-    media = await lerMediaCloudinary();
-    if (media) {
-      res.json(media);
-      return;
+    // SEMPRE lê do Cloudinary (fonte da verdade!)
+    let media = await lerMediaCloudinary();
+    if (!media) {
+      media = { imagens: [], videos: [] }; // Se não existir, retorna vazio
     }
     
-    // 2. Fallback: JSON local
-    media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    // Atualiza cache local
+    await salvarJSON('./data/media.json', media);
+    
     res.json(media);
   } catch (err) {
     res.status(500).json({ erro: err.message });
@@ -1116,12 +1111,8 @@ async function iniciar() {
   await garantirPasta('./data');
   await garantirPasta('./uploads');
   
-  if (!(await lerJSON('./data/numeros.json'))) {
-    await salvarJSON('./data/numeros.json', []);
-  }
-  if (!(await lerJSON('./data/disparados.json'))) {
-    await salvarJSON('./data/disparados.json', {});
-  }
+  // NÃO cria arquivos padrão - deixa vazio para forçar leitura do Cloudinary
+  // Os arquivos serão criados automaticamente quando houver dados do Cloudinary
   
   // Tenta carregar config do Cloudinary (PERSISTE!)
   let configInicial = await lerConfigCloudinary();
