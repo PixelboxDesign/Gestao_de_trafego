@@ -296,50 +296,102 @@
       </div>
 
       <div class="card mt-20">
-        <h3>Controles de Envio</h3>
+        <h3>⚙️ Configurações de Envio</h3>
         
-        <div class="form-group">
-          <label>Quantidade Total de Mensagens</label>
-          <input type="number" id="configQuantidade" class="input" value="1000" min="1">
-        </div>
-        
-        <div class="form-group mt-10">
-          <label>Intervalo entre Mensagens</label>
-          <div class="radio-group">
-            <label>
-              <input type="radio" name="intervalo" value="aleatorio" checked>
-              <span>Aleatório (30-60 seg)</span>
-            </label>
-            <label>
-              <input type="radio" name="intervalo" value="fixo">
-              <span>Fixo:</span>
-              <input type="number" id="configIntervaloFixo" class="input input-inline" value="45" min="1"> segundos
-            </label>
+        <!-- Grid de 2 colunas para organizar melhor -->
+        <div class="config-grid">
+          <!-- Coluna 1: Horários e Programação -->
+          <div class="config-section">
+            <h4 class="section-title">📅 Programação</h4>
+            
+            <div class="form-group">
+              <label class="label-modern">
+                <span class="label-icon">🕐</span>
+                <span class="label-text">Horário de Operação</span>
+              </label>
+              <div class="time-picker-group">
+                <div class="time-picker-item">
+                  <label class="time-label">Início</label>
+                  <input type="time" id="configHoraInicio" class="input-time" value="09:00">
+                </div>
+                <div class="time-separator">até</div>
+                <div class="time-picker-item">
+                  <label class="time-label">Fim</label>
+                  <input type="time" id="configHoraFim" class="input-time" value="18:00">
+                </div>
+              </div>
+              <small class="help-text">Sistema só enviará mensagens dentro deste horário</small>
+            </div>
+            
+            <div class="form-group mt-20">
+              <label class="checkbox-modern">
+                <input type="checkbox" id="configPausarFimSemana">
+                <span class="checkbox-box"></span>
+                <span class="checkbox-label">
+                  <span class="checkbox-icon">🏖️</span>
+                  Pausar aos finais de semana
+                </span>
+              </label>
+            </div>
+            
+            <div class="form-group mt-20">
+              <label class="label-modern">
+                <span class="label-icon">⏱️</span>
+                <span class="label-text">Duração da Campanha</span>
+              </label>
+              <div class="input-with-unit">
+                <input type="number" id="configDuracao" class="input" value="8" min="1">
+                <span class="unit-label">horas</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coluna 2: Controles de Envio -->
+          <div class="config-section">
+            <h4 class="section-title">🚀 Controles de Envio</h4>
+            
+            <div class="form-group">
+              <label class="label-modern">
+                <span class="label-icon">📊</span>
+                <span class="label-text">Quantidade Total de Mensagens</span>
+              </label>
+              <input type="number" id="configQuantidade" class="input" value="1000" min="1">
+              <small class="help-text">Quantidade máxima de mensagens por campanha</small>
+            </div>
+            
+            <div class="form-group mt-20">
+              <label class="label-modern">
+                <span class="label-icon">⏳</span>
+                <span class="label-text">Intervalo entre Mensagens</span>
+              </label>
+              <div class="radio-group-modern">
+                <label class="radio-item">
+                  <input type="radio" name="intervalo" value="aleatorio" checked>
+                  <span class="radio-box"></span>
+                  <span class="radio-content">
+                    <span class="radio-title">Aleatório</span>
+                    <span class="radio-desc">Entre 30 e 60 segundos</span>
+                  </span>
+                </label>
+                <label class="radio-item">
+                  <input type="radio" name="intervalo" value="fixo">
+                  <span class="radio-box"></span>
+                  <span class="radio-content">
+                    <span class="radio-title">Fixo</span>
+                    <div class="input-with-unit mt-5">
+                      <input type="number" id="configIntervaloFixo" class="input input-sm" value="45" min="1">
+                      <span class="unit-label">segundos</span>
+                    </div>
+                  </span>
+                </label>
+              </div>
+            </div>
           </div>
         </div>
         
-        <div class="form-group mt-10">
-          <label>Duração da Campanha</label>
-          <input type="number" id="configDuracao" class="input" value="8" min="1"> horas
-        </div>
-        
-        <div class="form-group mt-10">
-          <label>Horário de Operação</label>
-          <div class="input-group">
-            <span>Das</span>
-            <input type="time" id="configHoraInicio" class="input input-inline" value="09:00">
-            <span>às</span>
-            <input type="time" id="configHoraFim" class="input input-inline" value="18:00">
-          </div>
-        </div>
-        
-        <label class="checkbox mt-10">
-          <input type="checkbox" id="configPausarFimSemana">
-          <span>Pausar aos finais de semana</span>
-        </label>
-        
-        <button class="btn btn-success btn-lg mt-20" id="btnSalvarConfig">
-          💾 Salvar Configuração
+        <button class="btn btn-success btn-lg mt-30 btn-save" id="btnSalvarConfig">
+          <span class="btn-icon">💾</span>
+          <span class="btn-text">Salvar Configuração</span>
         </button>
       </div>
     </div>
