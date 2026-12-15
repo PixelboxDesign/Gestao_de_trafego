@@ -7,21 +7,22 @@
 const API_URL = 'https://disparo-whatsapp-luna.onrender.com';
 
 // Números que você já enviou (extraídos do print do WhatsApp)
+// FORMATO CORRETO: SEM código do país (apenas DDD + número)
 const numerosEnviados = [
-  '5511913170143',
-  '5511911894023',
-  '5511911384251',
-  '5511911054021',
-  '5511910906427',
-  '5511910093995',
-  '5511948981802'
+  '11913170143',
+  '11911894023',
+  '11911384251',
+  '11911054021',
+  '11910906427',
+  '11910093995',
+  '11948981802'
 ];
 
 async function marcarComoEnviados() {
   try {
     console.log('📋 Números para marcar como enviados:');
     numerosEnviados.forEach((num, i) => {
-      console.log(`   ${i + 1}. ${num}`);
+      console.log(`   ${i + 1}. ${num} (DDD + número, SEM código do país)`);
     });
     console.log('');
     

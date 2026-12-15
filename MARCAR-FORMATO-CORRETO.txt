@@ -1,0 +1,47 @@
+═══════════════════════════════════════════════════
+  COLE ESTE CÓDIGO NO CONSOLE DO NAVEGADOR
+═══════════════════════════════════════════════════
+
+O problema era o formato! Os números NO SISTEMA não têm o código do país (+55).
+
+FORMATO ERRADO (que tentamos): 5511911894023
+FORMATO CORRETO (do sistema):  11911894023
+
+────────────────────────────────────────────────────
+
+Cole este código no console (F12):
+
+fetch('/api/admin/marcar-enviados', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    numeros: [
+      '11913170143',
+      '11911894023',
+      '11911384251',
+      '11911054021',
+      '11910906427',
+      '11910093995',
+      '11948981802'
+    ]
+  })
+})
+.then(r => r.json())
+.then(data => {
+  console.log('✅ MARCADOS:', data);
+  console.log('');
+  console.log('🔄 Aguarde 10 segundos e pressione F5 para ver a mudança!');
+  
+  // Auto-refresh após 10 segundos
+  setTimeout(() => {
+    console.log('🔄 Recarregando página...');
+    location.reload();
+  }, 10000);
+})
+.catch(err => console.error('❌ Erro:', err));
+
+────────────────────────────────────────────────────
+
+Depois de executar, aguarde 10 segundos e a página vai recarregar
+automaticamente mostrando os números como "enviado"! ✅
+
