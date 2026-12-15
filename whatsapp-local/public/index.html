@@ -92,6 +92,13 @@
       <h2 id="nome">-</h2>
       <p id="numero">-</p>
     </div>
+    
+    <!-- Health Check do Ngrok -->
+    <div id="ngrokHealthBox" class="info-box hidden">
+      <h3 style="font-size: 16px; color: #667eea; margin-bottom: 10px;">🌐 Status Ngrok</h3>
+      <div id="ngrokStatus" style="font-size: 14px; color: #666;"></div>
+      <div id="ngrokUrl" style="font-size: 12px; color: #999; margin-top: 5px; word-break: break-all;"></div>
+    </div>
     <div id="qrBox" class="qr-container hidden">
       <img id="qrImage" src="" alt="QR Code">
       <p>Escaneie com seu WhatsApp</p>
@@ -118,12 +125,35 @@
         const disconnectedBox = document.getElementById('disconnectedBox');
         const btnReconectar = document.getElementById('btnReconectar');
         const btnInjetarRender = document.getElementById('btnInjetarRender');
+        const ngrokHealthBox = document.getElementById('ngrokHealthBox');
+        const ngrokStatus = document.getElementById('ngrokStatus');
+        const ngrokUrl = document.getElementById('ngrokUrl');
         
         connectedBox.classList.add('hidden');
         qrBox.classList.add('hidden');
         disconnectedBox.classList.add('hidden');
         btnReconectar.classList.add('hidden');
         btnInjetarRender.classList.add('hidden');
+        ngrokHealthBox.classList.add('hidden');
+        
+        // Atualiza health do ngrok (sempre visível quando há dados)
+        if (data.ngrokUrl) {
+          ngrokHealthBox.classList.remove('hidden');
+          if (data.ngrokStatus === 'online') {
+            ngrokStatus.innerHTML = '<strong style="color: #25D366;">✅ Online</strong>';
+            ngrokUrl.textContent = data.ngrokUrl;
+          } else if (data.ngrokStatus === 'error') {
+            ngrokStatus.innerHTML = '<strong style="color: #ff4444;">❌ Erro de Conexão</strong>';
+            ngrokUrl.textContent = 'Falha ao conectar ngrok';
+            btnInjetarRender.classList.remove('hidden');
+            btnInjetarRender.disabled = true;
+            btnInjetarRender.textContent = '⚠️ Ngrok Offline';
+          }
+        } else {
+          ngrokHealthBox.classList.remove('hidden');
+          ngrokStatus.innerHTML = '<strong style="color: #FFB300;">⏳ Inicializando...</strong>';
+          ngrokUrl.textContent = 'Aguardando conexão ngrok';
+        }
         
         if (data.status === 'connected') {
           statusBadge.className = 'status-badge status-connected';
@@ -132,7 +162,13 @@
           document.getElementById('numero').textContent = data.numero;
           connectedBox.classList.remove('hidden');
           btnReconectar.classList.remove('hidden');
-          btnInjetarRender.classList.remove('hidden'); // Mostra botão quando conectado
+          
+          // Só habilita botão se ngrok estiver online
+          if (data.ngrokStatus === 'online') {
+            btnInjetarRender.classList.remove('hidden');
+            btnInjetarRender.disabled = false;
+            btnInjetarRender.textContent = '☁️ Injetar no Render';
+          }
         } else if (data.status === 'qr' && data.qr) {
           statusBadge.className = 'status-badge status-qr';
           statusBadge.textContent = '📱 QR Code Disponível';
@@ -170,9 +206,9 @@
           alert.className = 'alert success show';
           alert.innerHTML = `
             <strong>✅ Sucesso!</strong><br>
-            ${data.total} variáveis injetadas no Render!<br>
-            <small>URL ngrok: ${data.ngrokUrl}</small><br>
-            <small>Faça o deploy manual no Render agora.</small>
+            URL atualizada no Render!<br>
+            <small>${data.ngrokUrl}</small><br>
+            <small>${data.mensagem}</small>
           `;
         } else {
           alert.className = 'alert error show';

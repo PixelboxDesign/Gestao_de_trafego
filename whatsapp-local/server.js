@@ -3,9 +3,14 @@ const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode');
 const cors = require('cors');
 const { exec } = require('child_process');
+const ngrok = require('@ngrok/ngrok');
 
 const app = express();
 const PORT = 8080;
+
+// Configuração do ngrok
+const NGROK_AUTHTOKEN = '3F3kLsVXOFXzqlOVJMgZkiLBgwG_2mdA4ir7gGBHGUpmnK2ei';
+// Plano gratuito não permite domínio fixo - URL será temporária
 
 app.use(cors());
 app.use(express.json());
@@ -16,7 +21,9 @@ const state = {
   qr: null,
   numero: null,
   nome: null,
-  client: null
+  client: null,
+  ngrokUrl: null,
+  ngrokStatus: 'offline'
 };
 
 function iniciarWhatsApp() {
@@ -62,7 +69,9 @@ app.get('/api/status', (req, res) => {
     status: state.status,
     numero: state.numero,
     nome: state.nome,
-    qr: state.qr
+    qr: state.qr,
+    ngrokUrl: state.ngrokUrl,
+    ngrokStatus: state.ngrokStatus
   });
 });
 
@@ -128,29 +137,27 @@ app.post('/api/reconectar', async (req, res) => {
 // Rota para injetar variáveis no Render automaticamente
 app.post('/api/injetar-render', async (req, res) => {
   try {
-    const { injetarNoRender, obterUrlNgrok } = require('./injetar-env-render');
+    const { injetarNoRender } = require('./injetar-env-render');
     
     console.log('🔄 Obtendo URL do ngrok...');
-    const ngrokUrl = await obterUrlNgrok();
     
-    if (!ngrokUrl) {
+    if (!state.ngrokUrl || state.ngrokStatus !== 'online') {
       return res.json({
         ok: false,
         erro: 'ngrok não está rodando ou não foi possível obter a URL'
       });
     }
     
-    console.log('✅ URL ngrok:', ngrokUrl);
+    console.log('✅ URL ngrok:', state.ngrokUrl);
     console.log('🚀 Injetando variáveis no Render...');
     
-    const sucesso = await injetarNoRender(ngrokUrl);
+    const sucesso = await injetarNoRender(state.ngrokUrl);
     
     if (sucesso) {
       res.json({
         ok: true,
-        ngrokUrl,
-        total: 6,
-        mensagem: 'Variáveis injetadas com sucesso! Faça deploy manual no Render.'
+        ngrokUrl: state.ngrokUrl,
+        mensagem: 'Variáveis injetadas com sucesso! Deploy iniciado no Render.'
       });
     } else {
       res.json({
@@ -181,9 +188,30 @@ exec('netstat -ano | findstr :8080', (err, stdout) => {
   }
   
   setTimeout(() => {
-    app.listen(PORT, () => {
+    app.listen(PORT, async () => {
       console.log(`🚀 Servidor na porta ${PORT}`);
       console.log(`📱 http://localhost:${PORT}`);
+      
+      // Inicializa ngrok com URL temporária (plano gratuito)
+      try {
+        console.log('🌐 Conectando ao ngrok...');
+        const listener = await ngrok.connect({
+          addr: PORT,
+          authtoken: NGROK_AUTHTOKEN
+        });
+        state.ngrokUrl = listener.url();
+        state.ngrokStatus = 'online';
+        console.log('✅ Túnel ngrok estabelecido!');
+        console.log('🌍 URL pública: ' + state.ngrokUrl);
+        console.log('');
+        console.log('⚠️  IMPORTANTE: Atualize o Render com esta URL!');
+        console.log('   WHATSAPP_API_URL=' + state.ngrokUrl);
+        console.log('');
+      } catch (erro) {
+        console.error('❌ Erro ao conectar ngrok:', erro.message);
+        state.ngrokStatus = 'error';
+      }
+      
       iniciarWhatsApp();
       
       // Abre navegador automaticamente
