@@ -1009,7 +1009,11 @@ function calcularIntervalo(config) {
 
 async function enviarMensagem(numero, config) {
   try {
-    const media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    // Lê mídia do Cloudinary PRIMEIRO
+    let media = await lerMediaCloudinary();
+    if (!media) {
+      media = { imagens: [], videos: [] };
+    }
     const disparados = await lerJSON('./data/disparados.json') || {};
     
     // Seleciona uma mídia aleatória se configurado

@@ -546,24 +546,30 @@ async function carregarMedia() {
     
     // Renderiza imagens
     if (data.imagens && data.imagens.length > 0) {
-      html += data.imagens.map((img, idx) => `
+      html += data.imagens.map((img, idx) => {
+        const fileName = img.split('/').pop(); // Pega apenas o nome do arquivo
+        const displayName = fileName.length > 30 ? fileName.substring(0, 27) + '...' : fileName;
+        return `
         <div class="media-item">
-          <img src="/media/${img}" alt="Imagem ${idx + 1}">
-          <div class="media-label">🖼️ ${img}</div>
-          <button class="delete-btn" onclick="deletarImagem('${img}')">×</button>
+          <img src="${img}" alt="Imagem ${idx + 1}">
+          <div class="media-label">🖼️ ${displayName}</div>
+          <button class="delete-btn" onclick="deletarImagem('${encodeURIComponent(fileName)}')">×</button>
         </div>
-      `).join('');
+      `}).join('');
     }
     
     // Renderiza vídeos
     if (data.videos && data.videos.length > 0) {
-      html += data.videos.map((video, idx) => `
+      html += data.videos.map((video, idx) => {
+        const fileName = video.split('/').pop(); // Pega apenas o nome do arquivo
+        const displayName = fileName.length > 30 ? fileName.substring(0, 27) + '...' : fileName;
+        return `
         <div class="media-item">
-          <video src="/media/${video}" controls style="max-width: 100%; height: auto;"></video>
-          <div class="media-label">🎥 ${video}</div>
-          <button class="delete-btn" onclick="deletarImagem('${video}')">×</button>
+          <video src="${video}" controls style="max-width: 100%; height: auto;"></video>
+          <div class="media-label">🎥 ${displayName}</div>
+          <button class="delete-btn" onclick="deletarImagem('${encodeURIComponent(fileName)}')">×</button>
         </div>
-      `).join('');
+      `}).join('');
     }
     
     grid.innerHTML = html;
