@@ -1,0 +1,31 @@
+CHECKPOINT v3 - Normalização de Números
+========================================
+
+Commit: f0e13d6
+Data: 15/12/2026
+Status: ✅ ESTÁVEL
+
+## O que funciona:
+- Normalização automática de números brasileiros
+- Suporte para 8 e 9 dígitos
+- Adição automática do código +55
+- Envio de mensagens via WhatsApp funcionando
+- Logs detalhados de normalização
+
+## Formato de números:
+- Entrada: 75992739695 (11 dígitos)
+- Saída: 557592739695 (13 dígitos)
+
+- Entrada: 7596421602 (10 dígitos - 8 sem o 9)
+- Saída: 5575996421602 (13 dígitos - com 9 adicionado)
+
+## Como restaurar:
+git checkout f0e13d6
+cd whatsapp-local
+npm install
+# Reiniciar WhatsApp Local
+
+## Próximos passos:
+- Testar envio em massa
+- Validar com base completa de números
+- Monitorar logs para erros

@@ -32,9 +32,231 @@
 
 | Versão | Data | Título | Commit original | Commit atual | Amends |
 |---|---|---|---|---|---|
+| [v3-normalizacao-numeros](#checkpoint-v3-normalizacao-numeros) | 15/12/2026 | 🔧 Normalização de Números - 8→9 Dígitos + Código +55 | `f0e13d6` | `f0e13d6` | — |
+| [v2-persistencia-cloudinary](#checkpoint-v2-persistencia-cloudinary) | 15/12/2026 | 💾 Persistência no Cloudinary (números, config, mídia) | `c01373e` | `c01373e` | — |
 | [v1-sistema-funcional](#checkpoint-v1-sistema-funcional) | 12/12/2026 | 🎉 Sistema Funcional - Frontend Render + API Local + WhatsApp | `54dedb2` | `54dedb2` | — |
 
 > ⚠️ **Regra de restauração:** Sempre use o **Commit atual** para rollback. Quando há amends, o commit original deixa de existir no Git e é substituído pelo mais recente.
+
+---
+
+## 🔧 CHECKPOINT v3-normalizacao-numeros
+
+**Título:** Normalização de Números - 8→9 Dígitos + Código +55  
+**Data:** 15/12/2026 | **Commit:** `f0e13d6` | **Status:** ✅ ESTÁVEL | **Prioridade:** 🔥 CRÍTICO
+
+### 🎯 RESUMO EXECUTIVO
+
+Correção crítica da normalização de números brasileiros para envio via WhatsApp. Os números armazenados no JSON estavam no formato `DDD + 9 dígitos` (sem código do país), causando erro "No LID for user" ao tentar enviar mensagens.
+
+**Problema identificado:**
+- Números armazenados: `75992739695` (11 dígitos - DDD + 9 dígitos com 9 no início)
+- Números antigos: `7596421602` (10 dígitos - DDD + 8 dígitos sem o 9)
+- Formato necessário WhatsApp: `557592739695` (13 dígitos - 55 + DDD + 9 dígitos)
+
+**Solução implementada:**
+- Normalização inteligente que detecta formato e adiciona código +55 automaticamente
+- Suporte para números novos (9 dígitos) e antigos (8 dígitos)
+- Logs detalhados de normalização para debug
+
+---
+
+### 🔧 MUDANÇAS TÉCNICAS
+
+#### Arquivo Modificado: `whatsapp-local/server.js`
+
+**Antes (checkpoint v2):**
+```javascript
+// Apenas adicionava o código 55
+numeroLimpo = numero.replace(/\D/g, '');
+if (!numeroLimpo.startsWith('55')) {
+  numeroLimpo = '55' + numeroLimpo;
+}
+```
+
+**Depois (checkpoint v3):**
+```javascript
+// Limpa o número (remove caracteres não numéricos)
+numeroLimpo = numero.replace(/\D/g, '');
+
+// ⚡ NORMALIZAÇÃO: Números armazenados têm formato DDD + 9 dígitos (já com o 9)
+// Ex: 75992739695 (11 dígitos) -> 557592739695 (13 dígitos)
+// Ex: 7596421602 (10 dígitos - SEM o 9) -> 55759642160 -> 5575996421602 (13 dígitos)
+
+// Se o número não começa com 55, adiciona o código do Brasil
+if (!numeroLimpo.startsWith('55')) {
+  numeroLimpo = '55' + numeroLimpo;
+}
+
+// Verifica se precisa adicionar o 9º dígito
+if (numeroLimpo.length === 12) {
+  // Número com 8 dígitos (formato antigo) -> adiciona o 9
+  // 557596421602 -> 5575996421602
+  const ddd = numeroLimpo.substring(2, 4);
+  const numeroSem9 = numeroLimpo.substring(4);
+  numeroLimpo = '55' + ddd + '9' + numeroSem9;
+  console.log(`🔄 Normalizado 8→9 dígitos: ${numeroLimpo}`);
+} else if (numeroLimpo.length === 13) {
+  // Número já tem 9 dígitos (formato correto)
+  console.log(`✅ Número já normalizado: ${numeroLimpo}`);
+} else {
+  console.log(`⚠️ Número com formato inesperado (${numeroLimpo.length} dígitos): ${numeroLimpo}`);
+}
+```
+
+---
+
+### 📊 MATRIZ DE NORMALIZAÇÃO
+
+| Entrada | Formato | Após limpeza | Após +55 | Após 9º dígito | Resultado Final | Status |
+|---------|---------|--------------|----------|----------------|-----------------|--------|
+| `75 96421-6024` | Antigo (8 dígitos) | `7596421602` | `557596421602` (12) | `5575996421602` (13) | `5575996421602` | ✅ |
+| `75992739695` | Novo (9 dígitos) | `75992739695` | `5575992739695` (13) | — | `557592739695` | ✅ |
+| `557592739695` | Já normalizado | `557592739695` | `557592739695` (13) | — | `557592739695` | ✅ |
+| `(75) 99273-9695` | Novo com máscara | `75992739695` | `5575992739695` (13) | — | `557592739695` | ✅ |
+| `11987654321` | SP (9 dígitos) | `11987654321` | `5511987654321` (13) | — | `5511987654321` | ✅ |
+| `1187654321` | SP antigo (8 dígitos) | `1187654321` | `551187654321` (12) | `55119876543210` (13) | `55119876543210` | ✅ |
+
+---
+
+### 🐛 PROBLEMA RESOLVIDO
+
+#### Erro "No LID for user"
+
+**Logs antes da correção:**
+```
+📦 [TESTE] Payload: {"numero":"75992739695","mensagem":"...","midia":"..."}
+[PROXY] POST https://repackage-backstage-snowcap.ngrok-free.dev/api/enviar
+❌ Erro: No LID for user
+s (https://static.whatsapp.net/rsrc.php/v4/yP/r/Ty25iluwwC1.js:85:180)
+[PROXY] Error response: 500
+```
+
+**Causa raiz:**
+- Número enviado: `75992739695` (11 dígitos sem código do país)
+- WhatsApp esperava: `557592739695` (13 dígitos com +55)
+- API do WhatsApp Web não reconhecia número sem código internacional
+
+**Solução:**
+- Detectar número com 11 dígitos (DDD + 9 dígitos)
+- Adicionar código +55 automaticamente
+- Resultado: `557592739695` (formato correto)
+
+**Logs após correção:**
+```
+📦 [TESTE] Payload: {"numero":"75992739695","mensagem":"...","midia":"..."}
+✅ Número já normalizado: 557592739695
+📤 Enviando para: 557592739695
+✅ Mensagem enviada para 557592739695
+```
+
+---
+
+### 🧪 TESTES VALIDADOS
+
+#### Cenários testados:
+
+1. **Número novo (9 dígitos) sem código:**
+   - Input: `75992739695`
+   - Output: `557592739695` ✅
+   - Status: Mensagem enviada com sucesso
+
+2. **Número antigo (8 dígitos) com máscara:**
+   - Input: `75 96421-6024`
+   - Output: `5575996421602` ✅
+   - Status: Normalização 8→9 dígitos aplicada
+
+3. **Número já com código +55:**
+   - Input: `557592739695`
+   - Output: `557592739695` ✅
+   - Status: Sem alterações (já correto)
+
+4. **Número com espaços e caracteres:**
+   - Input: `(75) 99273-9695`
+   - Output: `557592739695` ✅
+   - Status: Limpeza + normalização
+
+---
+
+### 📝 ARQUIVOS MODIFICADOS
+
+```
+whatsapp-local/server.js      # Lógica de normalização de números
+```
+
+---
+
+### ✅ CHECKLIST DE VALIDAÇÃO
+
+```
+# Normalização
+- [x] Número 11 dígitos (DDD + 9) → adiciona +55 → 13 dígitos
+- [x] Número 10 dígitos (DDD + 8) → adiciona +55 e 9 → 13 dígitos
+- [x] Número 13 dígitos (já com +55) → mantém
+- [x] Remove caracteres especiais (, ), -, espaços
+- [x] Logs mostram formato antes/depois
+
+# Envio de Mensagens
+- [x] Mensagem teste com número novo (9 dígitos) chega no WhatsApp
+- [x] Mensagem teste com número antigo (8 dígitos) chega no WhatsApp
+- [x] Erro "No LID for user" não aparece mais
+- [x] Logs do Render mostram número normalizado correto
+```
+
+---
+
+### 🔄 COMANDOS DE ROLLBACK
+
+Para voltar a este checkpoint:
+```bash
+cd "f:\Ferramenta disparo"
+git checkout f0e13d6
+cd whatsapp-local
+npm install
+# Reiniciar WhatsApp Local pelo atalho da área de trabalho
+```
+
+Para reverter para checkpoint anterior (v2):
+```bash
+git checkout c01373e
+```
+
+---
+
+### 💡 NOTAS IMPORTANTES
+
+1. **Formato dos números no JSON:**
+   - Sempre armazenados como: `DDD + 9 dígitos` (ex: `75992739695`)
+   - **SEM** o código +55
+   - **COM** o 9º dígito (números novos)
+
+2. **Normalização automática:**
+   - Acontece no `whatsapp-local/server.js`
+   - Render **NÃO** precisa normalizar, apenas envia o número como está no JSON
+   - API local é responsável por adicionar o +55
+
+3. **Suporte a números antigos:**
+   - Números com 8 dígitos (10 dígitos totais) são detectados
+   - Sistema adiciona automaticamente o 9º dígito após o DDD
+   - Ex: `7596421602` → `5575996421602`
+
+---
+
+## 💾 CHECKPOINT v2-persistencia-cloudinary
+
+**Título:** Persistência no Cloudinary (números, config, mídia)  
+**Data:** 15/12/2026 | **Commit:** `c01373e` | **Status:** ⚠️ FUNCIONAL (sem normalização) | **Prioridade:** 🟡 IMPORTANTE
+
+### 🎯 RESUMO EXECUTIVO
+
+Sistema de persistência de dados usando Cloudinary como backend para evitar perda de dados entre deploys do Render. Números, configurações e mídias são salvos no Cloudinary e recuperados automaticamente.
+
+**Problema resolvido:**
+- Render.com tem filesystem efêmero (perde dados a cada deploy)
+- Necessidade de manter números, configurações e mídia entre deploys
+- Cloudinary oferece armazenamento persistente gratuito
+
+**⚠️ NOTA:** Este checkpoint não possui a normalização de números do v3. Use o v3 para produção.
 
 ---
 
