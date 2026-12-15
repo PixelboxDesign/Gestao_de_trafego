@@ -152,6 +152,7 @@ async function lerConfigCloudinary() {
 
 const NUMEROS_CLOUDINARY_ID = 'whatsapp-disparo-numeros.json';
 const MEDIA_CLOUDINARY_ID = 'whatsapp-disparo-media.json';
+const DISPARADOS_CLOUDINARY_ID = 'whatsapp-disparo-disparados.json';
 
 async function salvarNumerosCloudinary(numeros) {
   try {
@@ -268,6 +269,74 @@ async function lerMediaCloudinary() {
     if (err.error && err.error.http_code === 404) {
       console.log('ℹ️  Mídia não existe no Cloudinary ainda');
       console.log('💡 Faça upload de mídia para salvá-la no Cloudinary');
+      return null;
+    }
+    return null;
+  }
+}
+
+// ─── Funções Cloudinary para Disparados (PERSISTE ENTRE DEPLOYS!) ───────────
+
+async function salvarDisparadosCloudinary(disparados) {
+  try {
+    await garantirPasta('./data');
+    const tempFile = './data/temp-disparados.json';
+    await salvarJSON(tempFile, disparados);
+    
+    // Upload pro Cloudinary como "raw"
+    const result = await cloudinary.uploader.upload(tempFile, {
+      resource_type: 'raw',
+      public_id: DISPARADOS_CLOUDINARY_ID,
+      overwrite: true,
+      invalidate: true,
+    });
+    
+    console.log('✅ Disparados salvos no Cloudinary:', result.secure_url);
+    return true;
+  } catch (err) {
+    console.error('❌ Erro ao salvar disparados no Cloudinary:', err.message);
+    return false;
+  }
+}
+
+async function lerDisparadosCloudinary() {
+  try {
+    console.log('🔍 Tentando ler disparados do Cloudinary...');
+    console.log('   ID:', DISPARADOS_CLOUDINARY_ID);
+    
+    // Busca URL do arquivo no Cloudinary
+    const result = await cloudinary.api.resource(DISPARADOS_CLOUDINARY_ID, {
+      resource_type: 'raw'
+    });
+    
+    console.log('   URL encontrada:', result.secure_url);
+    
+    // Faz download do conteúdo
+    const response = await axios.get(result.secure_url);
+    console.log('✅ Disparados lidos do Cloudinary');
+    
+    const totalStatus = Object.keys(response.data).length;
+    const enviados = Object.values(response.data).filter(d => d.status === 'enviado').length;
+    const erros = Object.values(response.data).filter(d => d.status === 'erro').length;
+    const pendentes = Object.values(response.data).filter(d => d.status === 'pendente').length;
+    
+    console.log('📄 Disparados carregados:', totalStatus, 'números (', enviados, 'enviados,', erros, 'erros,', pendentes, 'pendentes)');
+    return response.data;
+  } catch (err) {
+    console.error('❌ ERRO ao ler disparados do Cloudinary:');
+    console.error('   Tipo:', err.constructor.name);
+    console.error('   Mensagem:', err.message);
+    if (err.error) {
+      console.error('   Cloudinary Error:', JSON.stringify(err.error, null, 2));
+    }
+    if (err.response) {
+      console.error('   HTTP Status:', err.response.status);
+      console.error('   HTTP Data:', err.response.data);
+    }
+    
+    if (err.error && err.error.http_code === 404) {
+      console.log('ℹ️  Disparados não existem no Cloudinary ainda');
+      console.log('💡 Os status serão criados conforme os disparos acontecerem');
       return null;
     }
     return null;
@@ -408,7 +477,11 @@ app.get('/api/status', async (req, res) => {
     numeros = await lerJSON('./data/numeros.json') || [];
   }
   
-  const disparados = await lerJSON('./data/disparados.json') || {};
+  // Lê disparados do Cloudinary PRIMEIRO
+  let disparados = await lerDisparadosCloudinary();
+  if (!disparados) {
+    disparados = await lerJSON('./data/disparados.json') || {};
+  }
   
   // Tenta PostgreSQL, fallback pra JSON
   let config;
@@ -521,7 +594,15 @@ app.get('/api/numeros', async (req, res) => {
     // Atualiza cache local
     await salvarJSON('./data/numeros.json', numeros);
     
-    const disparados = await lerJSON('./data/disparados.json') || {};
+    // Lê disparados do Cloudinary
+    let disparados = await lerDisparadosCloudinary();
+    if (!disparados) {
+      disparados = {};
+    }
+    
+    // Atualiza cache local
+    await salvarJSON('./data/disparados.json', disparados);
+    
     res.json({ numeros, disparados });
   } catch (err) {
     res.status(500).json({ erro: err.message });
@@ -604,6 +685,7 @@ app.delete('/api/numeros/limpar', async (req, res) => {
   try {
     // Salva lista vazia no Cloudinary (PERSISTE!)
     await salvarNumerosCloudinary([]);
+    await salvarDisparadosCloudinary({});
     
     // Limpa JSON local (cache)
     await salvarJSON('./data/numeros.json', []);
@@ -921,6 +1003,10 @@ app.post('/api/disparo/resetar-ciclo', async (req, res) => {
       };
     });
     
+    // Salva no Cloudinary (PERSISTE!)
+    await salvarDisparadosCloudinary(disparados);
+    
+    // Salva cache local
     await salvarJSON('./data/disparados.json', disparados);
     
     // Reinicia index se campanha estiver ativa
@@ -947,7 +1033,11 @@ async function executarProximoDisparo() {
       numeros = await lerJSON('./data/numeros.json') || [];
     }
     
-    let disparados = await lerJSON('./data/disparados.json') || {};
+    // Lê disparados do Cloudinary PRIMEIRO
+    let disparados = await lerDisparadosCloudinary();
+    if (!disparados) {
+      disparados = await lerJSON('./data/disparados.json') || {};
+    }
     
     // Tenta Cloudinary, depois PostgreSQL, depois JSON
     let config = await lerConfigCloudinary();
@@ -996,6 +1086,10 @@ async function executarProximoDisparo() {
         };
       });
       
+      // Salva no Cloudinary (PERSISTE!)
+      await salvarDisparadosCloudinary(disparados);
+      
+      // Salva cache local
       await salvarJSON('./data/disparados.json', disparados);
       
       // Reinicia do começo
@@ -1084,7 +1178,12 @@ async function enviarMensagem(numero, config) {
     if (!media) {
       media = { imagens: [], videos: [] };
     }
-    const disparados = await lerJSON('./data/disparados.json') || {};
+    
+    // Lê disparados do Cloudinary PRIMEIRO
+    let disparados = await lerDisparadosCloudinary();
+    if (!disparados) {
+      disparados = await lerJSON('./data/disparados.json') || {};
+    }
     
     // Seleciona uma mídia aleatória se configurado
     let midiaUrl = null;
@@ -1117,6 +1216,10 @@ async function enviarMensagem(numero, config) {
       log('error', `Erro ao enviar para ${numero}: ${result.erro}`);
     }
     
+    // Salva no Cloudinary (PERSISTE!)
+    await salvarDisparadosCloudinary(disparados);
+    
+    // Salva cache local
     await salvarJSON('./data/disparados.json', disparados);
     
   } catch (err) {
