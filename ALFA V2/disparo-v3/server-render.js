@@ -55,12 +55,18 @@ const state = {
 
 // ─── Funções Utilitárias ─────────────────────────────────────────────────────
 
-function log(tipo, mensagem) {
+function log(tipo, mensagem, categoria = null) {
   const entry = {
     timestamp: new Date().toISOString(),
     tipo,
     mensagem,
+    origem: 'render',
   };
+  
+  if (categoria) {
+    entry.categoria = categoria;
+  }
+  
   state.logs.push(entry);
   if (state.logs.length > 1000) state.logs.shift();
   console.log(`[${tipo.toUpperCase()}] ${mensagem}`);
@@ -1079,7 +1085,8 @@ app.post('/api/teste/enviar', async (req, res) => {
     const payload = {
       numero,
       mensagem: mensagem || '',
-      midia: midias && midias.length > 0 ? midias[0] : null
+      midia: midias && midias.length > 0 ? midias[0] : null,
+      isTeste: true  // ← Marca como teste
     };
     
     console.log('📦 [TESTE] Payload:', JSON.stringify(payload));
@@ -1089,7 +1096,7 @@ app.post('/api/teste/enviar', async (req, res) => {
     console.log('📥 [TESTE] Resposta da API local:', JSON.stringify(result));
     
     if (result.ok) {
-      log('success', `Teste enviado para ${numero}`);
+      log('success', `[TESTE] Teste enviado para ${numero}`, 'teste');
       res.json({
         ok: true,
         detalhes: {

@@ -49,10 +49,13 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(carregarStatus, 5000);
   
   // Atualizar logs a cada 5 segundos (reduzido de 3s)
-  setInterval(carregarLogs, 5000);
+  setInterval(() => {
+    carregarLogs(); // Logs da aba Campanha
+    carregarLogsTeste(); // Logs da aba Teste
+  }, 5000);
   
   console.log('[INIT] ✅ Inicialização completa');
-  console.log('[INIT] ⚡ Polling configurado: carregarStatus (5s), carregarLogs (5s)');
+  console.log('[INIT] ⚡ Polling configurado: carregarStatus (5s), carregarLogs + carregarLogsTeste (5s)');
   console.log('[INIT] ⚡ Polling da aba Conexão é gerenciado pela função navegarPara()');
 });
 
@@ -87,6 +90,7 @@ function navegarPara(page) {
   if (page === 'teste') {
     carregarNumerosParaTeste();
     carregarMidiaParaTeste();
+    carregarLogsTeste(); // Nova função
   }
 }
 
@@ -279,6 +283,7 @@ function inicializarEventos() {
   
   // Logs
   document.getElementById('btnLimparLogs').addEventListener('click', limparLogs);
+  document.getElementById('btnLimparLogsTeste')?.addEventListener('click', limparLogsTeste);
 }
 
 // ─── WhatsApp ────────────────────────────────────────────────────────────────
@@ -364,7 +369,15 @@ async function pularNumero() {
 
 async function carregarLogs() {
   if (state.currentPage !== 'logs') return;
-  
+  await carregarLogsGeral('logsContainer', null); // Sem filtro, todos os logs
+}
+
+async function carregarLogsTeste() {
+  if (state.currentPage !== 'teste') return;
+  await carregarLogsGeral('logsContainerTeste', 'teste'); // Filtro: apenas logs de teste
+}
+
+async function carregarLogsGeral(containerId, filtro = null) {
   try {
     // Busca logs do Render (backend)
     const resRender = await fetch('/api/logs?limit=100');
@@ -384,15 +397,35 @@ async function carregarLogs() {
       console.warn('Não foi possível buscar logs do WhatsApp Local:', errWhatsApp.message);
     }
     
-    // Combina e ordena logs por timestamp (mais recente primeiro)
-    const todosLogs = [...logsRender, ...logsWhatsApp]
+    // Combina logs
+    let todosLogs = [...logsRender, ...logsWhatsApp];
+    
+    // Aplica filtro se necessário
+    if (filtro === 'teste') {
+      todosLogs = todosLogs.filter(log => 
+        log.mensagem.toLowerCase().includes('teste') ||
+        log.tipo === 'teste' ||
+        log.categoria === 'teste'
+      );
+    }
+    
+    // Ordena por timestamp (mais recente primeiro)
+    todosLogs = todosLogs
       .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
       .slice(0, 100);
     
-    const container = document.getElementById('logsContainer');
+    const container = document.getElementById(containerId);
+    
+    if (!container) {
+      console.warn(`Container ${containerId} não encontrado`);
+      return;
+    }
     
     if (todosLogs.length === 0) {
-      container.innerHTML = '<div class="empty-state">Nenhum log ainda</div>';
+      const mensagemVazia = filtro === 'teste' 
+        ? 'Nenhum log de teste ainda' 
+        : 'Nenhum log ainda';
+      container.innerHTML = `<div class="empty-state">${mensagemVazia}</div>`;
       return;
     }
     
@@ -417,6 +450,10 @@ async function carregarLogs() {
 
 function limparLogs() {
   document.getElementById('logsContainer').innerHTML = '<div class="empty-state">Logs limpos</div>';
+}
+
+function limparLogsTeste() {
+  document.getElementById('logsContainerTeste').innerHTML = '<div class="empty-state">Nenhum log de teste ainda</div>';
 }
 
 // ─── CONTINUAÇÃO NO PRÓXIMO ARQUIVO (parte 2) ────────────────────────────────
@@ -955,6 +992,9 @@ document.getElementById('btnEnviarTeste')?.addEventListener('click', async () =>
         <small>Mensagem: ${data.detalhes.mensagem ? 'Sim' : 'Não'}</small><br>
         <small>Mídias: ${data.detalhes.midias} arquivo(s)</small>
       `;
+      
+      // Atualiza logs de teste imediatamente
+      setTimeout(() => carregarLogsTeste(), 500);
       
       // Limpa formulário após 3 segundos
       setTimeout(() => {

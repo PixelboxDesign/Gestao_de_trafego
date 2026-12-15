@@ -29,13 +29,18 @@ const state = {
 };
 
 // ← NOVO: Função para adicionar logs
-function addLog(tipo, mensagem) {
+function addLog(tipo, mensagem, categoria = null) {
   const entry = {
     timestamp: new Date().toISOString(),
     tipo,
     mensagem,
     origem: 'whatsapp-local'
   };
+  
+  if (categoria) {
+    entry.categoria = categoria;
+  }
+  
   state.logs.push(entry);
   if (state.logs.length > 500) state.logs.shift();  // Limita a 500
   console.log(`[${tipo.toUpperCase()}] ${mensagem}`);
@@ -107,7 +112,7 @@ app.post('/api/enviar', async (req, res) => {
       addLog('error', '❌ WhatsApp não conectado');
       return res.status(400).json({ ok: false, erro: 'WhatsApp não conectado' });
     }
-    const { numero, mensagem, midia } = req.body;
+    const { numero, mensagem, midia, isTeste } = req.body;
     if (!numero || !mensagem) {
       addLog('error', '❌ Número ou mensagem não fornecidos');
       return res.status(400).json({ ok: false, erro: 'Número e mensagem obrigatórios' });
@@ -122,11 +127,13 @@ app.post('/api/enviar', async (req, res) => {
     }
     
     console.log(`📤 Enviando para: ${numeroLimpo}`);
+    const categoria = isTeste ? 'teste' : null;
+    
     if (midia) {
       console.log(`🖼️ Com mídia: ${midia}`);
-      addLog('info', `📤 Enviando para ${numeroLimpo} com mídia`);
+      addLog('info', `📤 ${isTeste ? '[TESTE] ' : ''}Enviando para ${numeroLimpo} com mídia`, categoria);
     } else {
-      addLog('info', `📤 Enviando para ${numeroLimpo}`);
+      addLog('info', `📤 ${isTeste ? '[TESTE] ' : ''}Enviando para ${numeroLimpo}`, categoria);
     }
     
     const chatId = `${numeroLimpo}@c.us`;
@@ -135,7 +142,7 @@ app.post('/api/enviar', async (req, res) => {
     if (midia) {
       try {
         console.log(`⬇️ Baixando mídia de: ${midia}`);
-        addLog('info', `⬇️ Baixando mídia...`);
+        addLog('info', `⬇️ ${isTeste ? '[TESTE] ' : ''}Baixando mídia...`, categoria);
         const response = await axios.get(midia, { responseType: 'arraybuffer' });
         const buffer = Buffer.from(response.data);
         const mimeType = response.headers['content-type'] || 'image/jpeg';
@@ -147,20 +154,20 @@ app.post('/api/enviar', async (req, res) => {
         await state.client.sendMessage(chatId, media, { caption: mensagem });
         
         console.log(`✅ Mensagem com mídia enviada para ${numeroLimpo}`);
-        addLog('success', `✅ Mensagem com mídia enviada para ${numeroLimpo}`);
+        addLog('success', `✅ ${isTeste ? '[TESTE] ' : ''}Mensagem com mídia enviada para ${numeroLimpo}`, categoria);
       } catch (erroMedia) {
         console.error(`❌ Erro ao processar mídia:`, erroMedia.message);
-        addLog('warning', `⚠️ Erro ao processar mídia, enviando só texto para ${numeroLimpo}`);
+        addLog('warning', `⚠️ ${isTeste ? '[TESTE] ' : ''}Erro ao processar mídia, enviando só texto para ${numeroLimpo}`, categoria);
         // Se falhar mídia, envia só texto
         await state.client.sendMessage(chatId, mensagem);
         console.log(`✅ Mensagem (sem mídia) enviada para ${numeroLimpo}`);
-        addLog('success', `✅ Mensagem (sem mídia) enviada para ${numeroLimpo}`);
+        addLog('success', `✅ ${isTeste ? '[TESTE] ' : ''}Mensagem (sem mídia) enviada para ${numeroLimpo}`, categoria);
       }
     } else {
       // Sem mídia, envia só texto
       await state.client.sendMessage(chatId, mensagem);
       console.log(`✅ Mensagem enviada para ${numeroLimpo}`);
-      addLog('success', `✅ Mensagem enviada para ${numeroLimpo}`);
+      addLog('success', `✅ ${isTeste ? '[TESTE] ' : ''}Mensagem enviada para ${numeroLimpo}`, categoria);
     }
     
     res.json({ ok: true });
