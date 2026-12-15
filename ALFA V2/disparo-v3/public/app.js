@@ -366,22 +366,49 @@ async function carregarLogs() {
   if (state.currentPage !== 'logs') return;
   
   try {
-    const res = await fetch('/api/logs?limit=100');
-    const logs = await res.json();
+    // Busca logs do Render (backend)
+    const resRender = await fetch('/api/logs?limit=100');
+    const logsRender = await resRender.json();
+    
+    // Busca logs do WhatsApp Local (via ngrok)
+    let logsWhatsApp = [];
+    try {
+      const statusRes = await fetch('/api/status');
+      const statusData = await statusRes.json();
+      
+      if (statusData.whatsappApiUrl) {
+        const resWhatsApp = await fetch(`${statusData.whatsappApiUrl}/api/logs?limit=100`);
+        logsWhatsApp = await resWhatsApp.json();
+      }
+    } catch (errWhatsApp) {
+      console.warn('Não foi possível buscar logs do WhatsApp Local:', errWhatsApp.message);
+    }
+    
+    // Combina e ordena logs por timestamp (mais recente primeiro)
+    const todosLogs = [...logsRender, ...logsWhatsApp]
+      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+      .slice(0, 100);
     
     const container = document.getElementById('logsContainer');
     
-    if (logs.length === 0) {
+    if (todosLogs.length === 0) {
       container.innerHTML = '<div class="empty-state">Nenhum log ainda</div>';
       return;
     }
     
-    container.innerHTML = logs.map(log => `
-      <div class="log-entry ${log.tipo}">
-        <span class="timestamp">[${new Date(log.timestamp).toLocaleTimeString()}]</span>
-        <span class="message">${log.mensagem}</span>
-      </div>
-    `).join('');
+    container.innerHTML = todosLogs.map(log => {
+      const origem = log.origem === 'whatsapp-local' 
+        ? '<span class="badge badge-whatsapp">WhatsApp</span>' 
+        : '<span class="badge badge-render">Render</span>';
+      
+      return `
+        <div class="log-entry ${log.tipo}">
+          <span class="timestamp">[${new Date(log.timestamp).toLocaleTimeString()}]</span>
+          ${origem}
+          <span class="message">${log.mensagem}</span>
+        </div>
+      `;
+    }).join('');
     
   } catch (err) {
     console.error('Erro ao carregar logs:', err);
