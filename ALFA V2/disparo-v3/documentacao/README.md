@@ -70,6 +70,7 @@ documentacao/        # Esta documentação
 ## 📚 Documentação Adicional
 
 - `CHECKPOINTS.md` → Histórico de versões e rollback
+- `CHECKPOINT-V4.md` → Sistema de marcação manual de status (atual)
 - `ARQUITETURA.md` → Detalhes técnicos completos
 
 ---

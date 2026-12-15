@@ -32,11 +32,378 @@
 
 | Versão | Data | Título | Commit original | Commit atual | Amends |
 |---|---|---|---|---|---|
+| [v4-marcacao-manual](#checkpoint-v4-marcacao-manual) | 14/12/2024 | 🏷️ Sistema de Marcação Manual de Status | `1317402` | `1317402` | — |
 | [v3-normalizacao-numeros](#checkpoint-v3-normalizacao-numeros) | 15/12/2026 | 🔧 Normalização de Números - 8→9 Dígitos + Código +55 | `f0e13d6` | `f0e13d6` | — |
 | [v2-persistencia-cloudinary](#checkpoint-v2-persistencia-cloudinary) | 15/12/2026 | 💾 Persistência no Cloudinary (números, config, mídia) | `c01373e` | `c01373e` | — |
 | [v1-sistema-funcional](#checkpoint-v1-sistema-funcional) | 12/12/2026 | 🎉 Sistema Funcional - Frontend Render + API Local + WhatsApp | `54dedb2` | `54dedb2` | — |
 
 > ⚠️ **Regra de restauração:** Sempre use o **Commit atual** para rollback. Quando há amends, o commit original deixa de existir no Git e é substituído pelo mais recente.
+
+---
+
+## 🏷️ CHECKPOINT v4-marcacao-manual
+
+**Título:** Sistema de Marcação Manual de Status  
+**Data:** 14/12/2024 | **Commit:** `1317402` | **Status:** ✅ ESTÁVEL | **Prioridade:** 🟢 FUNCIONAL
+
+### 🎯 RESUMO EXECUTIVO
+
+Sistema para marcar números manualmente como "enviado" sem precisar enviar mensagens reais. Essencial para:
+- Corrigir envios que falharam temporariamente
+- Marcar números que foram enviados externalmente (via WhatsApp normal)
+- Testar o sistema sem enviar mensagens reais
+- Diagnosticar problemas de persistência no Cloudinary
+
+**Funcionalidades principais:**
+- Rota administrativa: `POST /api/admin/marcar-enviados`
+- Rota de debug: `GET /api/debug/disparados`
+- Scripts de marcação via Node.js, BAT e console do navegador
+- Documentação completa de uso e troubleshooting
+
+---
+
+### 🔧 MUDANÇAS TÉCNICAS
+
+#### 1. Rota de Marcação Manual
+
+**Arquivo:** `server-render.js` (linha ~1147)
+
+```javascript
+app.post('/api/admin/marcar-enviados', async (req, res) => {
+  try {
+    const { numeros: numerosParaMarcar } = req.body;
+    
+    if (!numerosParaMarcar || !Array.isArray(numerosParaMarcar)) {
+      return res.status(400).json({ 
+        ok: false, 
+        erro: 'Envie um array de números no body' 
+      });
+    }
+    
+    // Lê disparados atuais
+    let disparados = await lerDisparadosComCache();
+    
+    const timestamp = new Date().toISOString();
+    let marcados = 0;
+    
+    // Marca cada número
+    numerosParaMarcar.forEach(numero => {
+      disparados[numero] = {
+        status: 'enviado',
+        timestamp: timestamp,
+        manualmente_marcado: true  // Flag para identificar marcações manuais
+      };
+      marcados++;
+    });
+    
+    // Salva no Cloudinary via cache
+    await salvarDisparadosComCache(disparados);
+    
+    // Invalida cache para forçar reload
+    invalidarCache('disparados');
+    
+    log('success', `✅ ${marcados} números marcados como enviados manualmente`);
+    console.log('📋 Números marcados:', numerosParaMarcar);
+    
+    res.json({ ok: true, marcados, numeros: numerosParaMarcar });
+  } catch (err) {
+    console.error('❌ Erro ao marcar enviados:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+```
+
+**Uso:**
+```bash
+POST https://disparo-whatsapp-luna.onrender.com/api/admin/marcar-enviados
+Content-Type: application/json
+
+{
+  "numeros": ["11913170143", "11911894023", "11911384251"]
+}
+```
+
+---
+
+#### 2. Rota de Debug
+
+**Arquivo:** `server-render.js` (linha ~1465)
+
+```javascript
+app.get('/api/debug/disparados', async (req, res) => {
+  try {
+    // Força leitura direto do Cloudinary (bypassa cache)
+    const disparados = await lerDisparadosCloudinary();
+    
+    const numerosParaVerificar = [
+      '11913170143', '11911894023', '11911384251',
+      '11911054021', '11910906427', '11910093995', '11948981802'
+    ];
+    
+    const resultado = {
+      total_disparados: Object.keys(disparados || {}).length,
+      numeros_verificados: {},
+      primeiras_20_chaves: Object.keys(disparados || {}).slice(0, 20),
+      cache_timestamp: state.cache.disparados.timestamp,
+      cache_idade_segundos: (Date.now() - state.cache.disparados.timestamp) / 1000
+    };
+    
+    numerosParaVerificar.forEach(num => {
+      resultado.numeros_verificados[num] = disparados[num] || 'NAO_ENCONTRADO';
+    });
+    
+    res.json(resultado);
+  } catch (err) {
+    res.status(500).json({ erro: err.message });
+  }
+});
+```
+
+**Uso:**
+```bash
+GET https://disparo-whatsapp-luna.onrender.com/api/debug/disparados
+```
+
+---
+
+### 🐛 PROBLEMA RESOLVIDO: Formato de Números
+
+#### Descoberta
+
+Números não estavam sendo marcados porque o formato estava incorreto.
+
+**Formato ERRADO (tentado inicialmente):**
+```
+5511913170143  (13 dígitos - com código do país +55)
+```
+
+**Formato CORRETO (do sistema):**
+```
+11913170143  (11 dígitos - apenas DDD + número de 9 dígitos)
+```
+
+#### Causa Raiz
+
+O sistema armazena números no formato `DDD + 9 dígitos` para economizar espaço e facilitar comparação. O código do país (+55) só é adicionado na hora de enviar via API do WhatsApp.
+
+#### Exemplo de Conversão
+
+| Formato WhatsApp | Sistema Armazena | Para Marcar |
+|-----------------|------------------|-------------|
+| +55 11 91317-0143 | 11913170143 | 11913170143 |
+| +55 11 91189-4023 | 11911894023 | 11911894023 |
+| +55 11 91138-4251 | 11911384251 | 11911384251 |
+
+---
+
+### 📊 SCRIPTS CRIADOS
+
+#### 1. marcar-enviados.js
+Script Node.js standalone usando fetch nativo (sem dependências).
+
+**Uso:**
+```bash
+node marcar-enviados.js
+```
+
+#### 2. EXECUTAR-MARCAR-ENVIADOS.bat
+Launcher Windows que aguarda 2 minutos (deploy do Render) e executa o script.
+
+**Uso:**
+```bash
+EXECUTAR-MARCAR-ENVIADOS.bat
+```
+
+#### 3. verificar-cloudinary.js
+Verifica o que está salvo no Cloudinary e compara com números esperados.
+
+#### 4. Console do Navegador
+Código JavaScript para executar direto no console (F12):
+
+```javascript
+fetch('/api/admin/marcar-enviados', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    numeros: ['11913170143', '11911894023', '11911384251']
+  })
+})
+.then(r => r.json())
+.then(data => {
+  console.log('✅ MARCADOS:', data);
+  setTimeout(() => location.reload(), 10000);
+});
+```
+
+---
+
+### 📝 DOCUMENTAÇÃO CRIADA
+
+#### Arquivos de Documentação
+
+1. **CHECKPOINT-V4.md** (este arquivo)
+   - Documentação técnica completa
+   - Arquitetura da solução
+   - Exemplos de código
+   - Guia de troubleshooting
+
+2. **COMO-MARCAR-ENVIADOS.md**
+   - 3 opções para marcar números
+   - Exemplos práticos
+   - Uso via navegador, PowerShell e BAT
+
+3. **DIAGNOSTICO-PROBLEMA.md**
+   - Guia de troubleshooting
+   - Problemas comuns e soluções
+   - Scripts de diagnóstico
+
+4. **PASSO-A-PASSO-DEBUG.md**
+   - Guia detalhado com script completo
+   - Diagnóstico automatizado
+   - Interpretação de resultados
+
+5. **MARCAR-FORMATO-CORRETO.txt**
+   - Script corrigido com formato correto
+   - Auto-reload após 10 segundos
+
+---
+
+### 🧪 TESTES VALIDADOS
+
+#### Teste 1: Formato Incorreto (Falhou como esperado)
+**Números:** `5511913170143`, `5511911894023`, etc. (com +55)  
+**Resultado:** ❌ Não encontrado  
+**Diagnóstico:** Formato incorreto detectado pela rota de debug
+
+#### Teste 2: Formato Correto (Sucesso)
+**Números:** `11913170143`, `11911894023`, `11911384251`, `11911054021`, `11910906427`, `11910093995`, `11948981802`  
+**Resultado:** ✅ Todos marcados com sucesso  
+**Verificação:** Status apareceu na interface imediatamente
+
+#### Teste 3: Rota de Debug
+**Resultado:** ✅ Funcionando perfeitamente  
+- Bypassa cache corretamente
+- Retorna dados direto do Cloudinary
+- Identifica formato incorreto
+
+---
+
+### ✅ CHECKLIST DE VALIDAÇÃO
+
+```
+# Rotas
+- [x] POST /api/admin/marcar-enviados aceita array de números
+- [x] POST /api/admin/marcar-enviados retorna confirmação
+- [x] POST /api/admin/marcar-enviados invalida cache
+- [x] GET /api/debug/disparados bypassa cache
+- [x] GET /api/debug/disparados retorna dados do Cloudinary
+
+# Funcionalidades
+- [x] Números marcados aparecem como "enviado" na interface
+- [x] Flag manualmente_marcado está presente
+- [x] Timestamp correto é salvo
+- [x] Persistência no Cloudinary funcionando
+- [x] Cache é invalidado após marcação
+
+# Scripts
+- [x] marcar-enviados.js executa sem erros
+- [x] EXECUTAR-MARCAR-ENVIADOS.bat funciona
+- [x] Script do console funciona
+- [x] verificar-cloudinary.js mostra status corretos
+
+# Documentação
+- [x] CHECKPOINT-V4.md criado
+- [x] README.md atualizado
+- [x] CHECKPOINTS.md atualizado
+- [x] Arquivos de suporte criados
+```
+
+---
+
+### 🔄 COMANDOS DE ROLLBACK
+
+Para voltar a este checkpoint:
+```bash
+cd "f:\Ferramenta disparo"
+git checkout 1317402
+cd "ALFA V2/disparo-v3"
+npm install
+# Reiniciar servidor Render (auto-deploy)
+```
+
+Para reverter para checkpoint anterior (v3):
+```bash
+git checkout f0e13d6
+```
+
+---
+
+### 💡 NOTAS IMPORTANTES
+
+1. **Formato dos números:**
+   - Sistema armazena: `11913170143` (DDD + 9 dígitos)
+   - **NÃO** armazena com +55
+   - Código do país é adicionado apenas no envio
+
+2. **Cache:**
+   - Sistema tem cache de 2 minutos
+   - Rota de marcação invalida cache automaticamente
+   - Rota de debug bypassa cache completamente
+
+3. **Persistência:**
+   - Todos os status são salvos no Cloudinary
+   - Dados sobrevivem a deploys do Render
+   - Cloudinary é a fonte da verdade
+
+4. **Flag manualmente_marcado:**
+   - Permite identificar números marcados manualmente
+   - Útil para auditoria e relatórios
+   - Não afeta lógica de disparo
+
+---
+
+### 📊 COMMITS DO CHECKPOINT v4
+
+```bash
+# Rota administrativa
+20f8f1c - feat: Adiciona rota administrativa para marcar números como enviados
+
+# Scripts
+45af208 - fix: Atualiza script marcar-enviados para usar fetch nativo + instruções
+
+# Rota de debug
+8faec5e - feat: Adiciona rota de debug para verificar disparados no Cloudinary
+
+# Documentação
+8ace8cc - docs: Adiciona guia completo de debug para problema de números
+
+# Correção de formato (PRINCIPAL)
+1317402 - fix: Corrige formato dos números - remove código do país para match
+```
+
+---
+
+### 🎓 LIÇÕES APRENDIDAS
+
+1. **Sempre verificar formato dos dados**
+   - Não assumir formato sem verificar
+   - Criar rota de debug para diagnóstico
+   - Testar com dados reais
+
+2. **Documentar formato de dados**
+   - Especificar claramente como números são armazenados
+   - Criar exemplos de conversão
+   - Incluir em documentação
+
+3. **Cache pode esconder problemas**
+   - Ter rota que bypassa cache
+   - Invalidar cache após atualizações
+   - Monitorar idade do cache
+
+4. **Troubleshooting scripts são essenciais**
+   - Facilita diagnóstico
+   - Reduz tempo de debug
+   - Permite usuário verificar sozinho
 
 ---
 
