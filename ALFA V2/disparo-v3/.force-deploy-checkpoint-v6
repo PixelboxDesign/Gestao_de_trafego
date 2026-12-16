@@ -1,3 +1,0 @@
-Deploy checkpoint v6 - Fix HTML structure bug
-Removes duplicate config-grid-3 content that was appearing in all tabs
-Now config settings only appear in Config > Configurações Gerais subtab
