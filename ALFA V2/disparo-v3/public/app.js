@@ -2113,8 +2113,13 @@ function aplicarConfigRecomendadas() {
     return;
   }
   
+  // Garante que tem pelo menos uma mensagem
+  if (mensagensState.length === 0 || !mensagensState.some(m => m.texto.trim().length > 0)) {
+    mensagensState = [{ id: Date.now(), texto: 'Olá! 👋' }];
+    renderizarMensagens();
+  }
+  
   // Configurações Ultra Cautelosas (Anti-Ban)
-  document.getElementById('configMensagem').value = '';
   document.getElementById('configEnviarImagens').checked = true;
   
   // Horários: Segunda a Sexta, 9h-18h
@@ -2144,15 +2149,20 @@ function aplicarConfigRecomendadas() {
   togglePausasAutomaticas();
   
   // SALVA AUTOMATICAMENTE
-  salvarConfig();
-  
-  alert('✅ Configurações anti-ban aplicadas e salvas!\n\n' +
-        '📊 Resumo:\n' +
-        '• Intervalos: 3-7 minutos (180-420s)\n' +
-        '• Limite: 10 msgs/hora (80/dia)\n' +
-        '• Pausas: A cada 5 msgs por 30±10 min\n' +
-        '• Horário: 9h-18h (seg-sex)\n\n' +
-        '🛡️ Pronto para usar com segurança!');
+  setTimeout(async () => {
+    try {
+      await salvarConfig();
+      alert('✅ Configurações anti-ban aplicadas e salvas!\n\n' +
+            '📊 Resumo:\n' +
+            '• Intervalos: 3-7 minutos (180-420s)\n' +
+            '• Limite: 10 msgs/hora (80/dia)\n' +
+            '• Pausas: A cada 5 msgs por 30±10 min\n' +
+            '• Horário: 9h-18h (seg-sex)\n\n' +
+            '🛡️ Pronto para usar com segurança!');
+    } catch (err) {
+      alert('⚠️ Erro ao salvar: ' + err.message + '\n\nVerifique se tem pelo menos uma mensagem configurada na aba "Mensagens".');
+    }
+  }, 100);
 }
 
 function resetarConfig() {
