@@ -1691,3 +1691,155 @@ h3 {
   opacity: 0.4;
   pointer-events: none;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SUB-NAVEGAÇÃO DE CONFIGURAÇÕES
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.config-subnav {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: 0;
+}
+
+.config-subnav-item {
+  padding: 12px 24px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #64748b;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-bottom: -2px;
+}
+
+.config-subnav-item:hover {
+  color: #3b82f6;
+  background: #f1f5f9;
+}
+
+.config-subnav-item.active {
+  color: #3b82f6;
+  border-bottom-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.config-subpage {
+  display: none;
+}
+
+.config-subpage.active {
+  display: block;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LISTA DE MENSAGENS (Variações)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.mensagens-list {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.mensagem-item {
+  position: relative;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 15px;
+  background: white;
+  transition: all 0.2s ease;
+}
+
+.mensagem-item:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+}
+
+.mensagem-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.mensagem-item-label {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 14px;
+}
+
+.mensagem-item-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-icon-only {
+  padding: 6px 10px;
+  font-size: 14px;
+  min-width: auto;
+}
+
+.mensagem-textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  resize: vertical;
+  transition: border-color 0.2s ease;
+}
+
+.mensagem-textarea:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.mensagem-contador {
+  text-align: right;
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 5px;
+}
+
+/* Card info */
+.card-info {
+  background: #eff6ff;
+  border-left: 4px solid #3b82f6;
+}
+
+.card-info h4 {
+  color: #1e40af;
+  margin-top: 0;
+}
+
+.card-info p {
+  color: #1e40af;
+  margin-bottom: 0;
+}
+
+/* Empty state para mensagens */
+.mensagens-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #94a3b8;
+}
+
+.mensagens-empty-icon {
+  font-size: 48px;
+  margin-bottom: 10px;
+}
+
+.mensagens-empty-text {
+  font-size: 16px;
+  margin-bottom: 20px;
+}

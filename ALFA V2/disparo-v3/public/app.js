@@ -861,8 +861,16 @@ async function carregarConfig() {
 }
 
 async function salvarConfig() {
+  // Valida se tem pelo menos uma mensagem
+  const mensagensValidas = mensagensState.filter(m => m.texto.trim().length > 0);
+  
+  if (mensagensValidas.length === 0) {
+    alert('⚠️ Adicione pelo menos uma mensagem antes de salvar!');
+    return;
+  }
+  
   const config = {
-    mensagem: document.getElementById('configMensagem').value,
+    mensagens: mensagensState.map(m => m.texto), // Array de mensagens
     enviar_imagens: document.getElementById('configEnviarImagens').checked,
     quantidade_total: parseInt(document.getElementById('configQuantidade').value),
     intervalo_tipo: document.querySelector('input[name="intervalo"]:checked').value,
@@ -896,7 +904,7 @@ async function salvarConfig() {
     const data = await res.json();
     
     if (data.ok) {
-      alert('✅ Configuração salva!');
+      alert(`✅ Configuração salva!\n\n📝 ${mensagensValidas.length} mensagem(ns) configurada(s)\n🎲 Envio aleatório ativado`);
     } else {
       alert('❌ Erro: ' + data.erro);
     }
@@ -2195,5 +2203,176 @@ function toggleHorarioContainer() {
     container.classList.add('disabled');
   } else {
     container.classList.remove('disabled');
+  }
+}
+
+
+// ─── Sub-navegação de Configurações ──────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Sub-navegação
+  document.querySelectorAll('.config-subnav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const subpage = item.dataset.subpage;
+      
+      // Atualiza nav
+      document.querySelectorAll('.config-subnav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      
+      // Atualiza conteúdo
+      document.querySelectorAll('.config-subpage').forEach(p => p.classList.remove('active'));
+      document.getElementById(`config-subpage-${subpage}`).classList.add('active');
+    });
+  });
+  
+  // Botão adicionar mensagem
+  document.getElementById('btnAdicionarMensagem').addEventListener('click', adicionarMensagem);
+  
+  // Carrega mensagens salvas
+  carregarMensagens();
+});
+
+// ─── Sistema de Múltiplas Mensagens ──────────────────────────────────────────
+
+let mensagensState = [];
+
+function adicionarMensagem() {
+  const novaMensagem = {
+    id: Date.now(),
+    texto: ''
+  };
+  
+  mensagensState.push(novaMensagem);
+  renderizarMensagens();
+  
+  // Foca no novo textarea
+  setTimeout(() => {
+    const textarea = document.querySelector(`[data-id="${novaMensagem.id}"] .mensagem-textarea`);
+    if (textarea) textarea.focus();
+  }, 100);
+}
+
+function removerMensagem(id) {
+  if (mensagensState.length <= 1) {
+    alert('⚠️ Você precisa ter pelo menos 1 mensagem!');
+    return;
+  }
+  
+  if (!confirm('Remover esta mensagem?')) return;
+  
+  mensagensState = mensagensState.filter(m => m.id !== id);
+  renderizarMensagens();
+}
+
+function atualizarMensagem(id, texto) {
+  const mensagem = mensagensState.find(m => m.id === id);
+  if (mensagem) {
+    mensagem.texto = texto;
+  }
+}
+
+function renderizarMensagens() {
+  const container = document.getElementById('mensagensContainer');
+  
+  if (mensagensState.length === 0) {
+    container.innerHTML = `
+      <div class="mensagens-empty">
+        <div class="mensagens-empty-icon">📝</div>
+        <div class="mensagens-empty-text">Nenhuma mensagem adicionada ainda</div>
+        <button class="btn btn-primary" onclick="adicionarMensagem()">
+          ➕ Adicionar Primeira Mensagem
+        </button>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = mensagensState.map((msg, index) => `
+    <div class="mensagem-item" data-id="${msg.id}">
+      <div class="mensagem-item-header">
+        <div class="mensagem-item-label">📝 Mensagem ${index + 1}</div>
+        <div class="mensagem-item-actions">
+          <button class="btn btn-secondary btn-sm btn-icon-only" 
+                  onclick="duplicarMensagem(${msg.id})" 
+                  title="Duplicar">
+            📋
+          </button>
+          <button class="btn btn-danger btn-sm btn-icon-only" 
+                  onclick="removerMensagem(${msg.id})"
+                  title="Remover">
+            🗑️
+          </button>
+        </div>
+      </div>
+      <textarea 
+        class="mensagem-textarea" 
+        placeholder="Digite a mensagem ${index + 1}..."
+        oninput="atualizarMensagem(${msg.id}, this.value); atualizarContador(${msg.id}, this.value)"
+      >${msg.texto}</textarea>
+      <div class="mensagem-contador" id="contador-${msg.id}">
+        ${msg.texto.length} caracteres
+      </div>
+    </div>
+  `).join('');
+}
+
+function duplicarMensagem(id) {
+  const mensagemOriginal = mensagensState.find(m => m.id === id);
+  if (!mensagemOriginal) return;
+  
+  const novaMensagem = {
+    id: Date.now(),
+    texto: mensagemOriginal.texto
+  };
+  
+  mensagensState.push(novaMensagem);
+  renderizarMensagens();
+}
+
+function atualizarContador(id, texto) {
+  const contador = document.getElementById(`contador-${id}`);
+  if (contador) {
+    contador.textContent = `${texto.length} caracteres`;
+  }
+}
+
+async function carregarMensagens() {
+  try {
+    const res = await fetch('/api/disparo/config');
+    const data = await res.json();
+    
+    if (data.ok && data.config) {
+      // Se tem array de mensagens, usa ele
+      if (data.config.mensagens && Array.isArray(data.config.mensagens)) {
+        mensagensState = data.config.mensagens.map((texto, index) => ({
+          id: Date.now() + index,
+          texto: texto
+        }));
+      } 
+      // Se tem mensagem única (formato antigo), converte
+      else if (data.config.mensagem) {
+        mensagensState = [{
+          id: Date.now(),
+          texto: data.config.mensagem
+        }];
+      }
+      // Se não tem nada, cria uma vazia
+      else {
+        mensagensState = [{
+          id: Date.now(),
+          texto: ''
+        }];
+      }
+      
+      renderizarMensagens();
+    }
+  } catch (err) {
+    console.error('Erro ao carregar mensagens:', err);
+    // Cria mensagem vazia em caso de erro
+    mensagensState = [{
+      id: Date.now(),
+      texto: ''
+    }];
+    renderizarMensagens();
   }
 }
