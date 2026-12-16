@@ -784,6 +784,18 @@ async function carregarConfig() {
       document.getElementById('configHoraFim').value = cfg.horario_fim || '18:00';
       document.getElementById('configPausarFimSemana').checked = cfg.pausar_fim_semana !== false;
       
+      // Checkbox 24h
+      const rodar24h = cfg.rodar_24h || false;
+      document.getElementById('configRodar24h').checked = rodar24h;
+      
+      // Se 24h estiver marcado, desabilita inputs de horário
+      const horarioContainer = document.getElementById('configHorarioContainer');
+      if (rodar24h) {
+        horarioContainer.classList.add('disabled');
+      } else {
+        horarioContainer.classList.remove('disabled');
+      }
+      
       if (cfg.intervalo_tipo === 'fixo') {
         document.querySelector('input[name="intervalo"][value="fixo"]').checked = true;
       }
@@ -805,7 +817,14 @@ async function salvarConfig() {
     horario_inicio: document.getElementById('configHoraInicio').value,
     horario_fim: document.getElementById('configHoraFim').value,
     pausar_fim_semana: document.getElementById('configPausarFimSemana').checked,
+    rodar_24h: document.getElementById('configRodar24h').checked,
   };
+  
+  // Se rodar 24h, força horário 00:00 - 23:59
+  if (config.rodar_24h) {
+    config.horario_inicio = '00:00';
+    config.horario_fim = '23:59';
+  }
   
   if (config.intervalo_tipo === 'fixo') {
     const fixo = parseInt(document.getElementById('configIntervaloFixo').value);
@@ -1963,4 +1982,63 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+});
+
+
+// ─── Lógica do Checkbox 24h e Máscara de Horário ────────────────────────────
+
+document.addEventListener('DOMContentLoaded', () => {
+  const checkbox24h = document.getElementById('configRodar24h');
+  const horarioContainer = document.getElementById('configHorarioContainer');
+  const inputInicio = document.getElementById('configHoraInicio');
+  const inputFim = document.getElementById('configHoraFim');
+  
+  // Toggle horário quando marcar/desmarcar 24h
+  if (checkbox24h) {
+    checkbox24h.addEventListener('change', () => {
+      if (checkbox24h.checked) {
+        horarioContainer.classList.add('disabled');
+        inputInicio.value = '00:00';
+        inputFim.value = '23:59';
+      } else {
+        horarioContainer.classList.remove('disabled');
+        inputInicio.value = '09:00';
+        inputFim.value = '18:00';
+      }
+    });
+  }
+  
+  // Máscara automática HH:MM para inputs de horário
+  function aplicarMascaraHorario(input) {
+    input.addEventListener('input', (e) => {
+      let valor = e.target.value.replace(/\D/g, ''); // Remove não-dígitos
+      
+      if (valor.length >= 2) {
+        valor = valor.substring(0, 2) + ':' + valor.substring(2, 4);
+      }
+      
+      e.target.value = valor;
+    });
+    
+    input.addEventListener('blur', (e) => {
+      const valor = e.target.value;
+      
+      // Validação básica
+      if (valor.length === 5) {
+        const [horas, minutos] = valor.split(':').map(Number);
+        
+        if (horas > 23) {
+          e.target.value = '23:' + (minutos < 10 ? '0' : '') + Math.min(minutos, 59);
+        } else if (minutos > 59) {
+          e.target.value = (horas < 10 ? '0' : '') + horas + ':59';
+        }
+      } else if (valor.length > 0 && valor.length < 5) {
+        // Se digitou algo incompleto, completa com zeros
+        e.target.value = '09:00';
+      }
+    });
+  }
+  
+  if (inputInicio) aplicarMascaraHorario(inputInicio);
+  if (inputFim) aplicarMascaraHorario(inputFim);
 });

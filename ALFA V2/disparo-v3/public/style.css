@@ -1493,3 +1493,82 @@ h3 {
 .btn-dashboard:active {
   transform: translateX(2px) scale(0.98);
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   HORÁRIO SIMPLES (inputs de texto ao invés de time picker)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.horario-simple-group {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.horario-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.horario-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.input-horario {
+  width: 100px;
+  padding: 10px 15px;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  transition: all 0.2s ease;
+  background: white;
+  color: #1e293b;
+}
+
+.input-horario:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.input-horario::placeholder {
+  color: #cbd5e1;
+  font-weight: 400;
+}
+
+.horario-separator {
+  font-size: 14px;
+  font-weight: 500;
+  color: #64748b;
+  padding: 0 5px;
+}
+
+/* Checkbox 24h destaque */
+#configRodar24h + .checkbox-box {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-color: #667eea;
+}
+
+#configRodar24h:checked + .checkbox-box {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: #10b981;
+}
+
+/* Container de horário desabilitado quando 24h está marcado */
+#configHorarioContainer.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+#configHorarioContainer.disabled .input-horario {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
