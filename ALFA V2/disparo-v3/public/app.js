@@ -2143,13 +2143,16 @@ function aplicarConfigRecomendadas() {
   toggleHorarioContainer();
   togglePausasAutomaticas();
   
-  alert('✅ Configurações anti-ban aplicadas!\n\n' +
+  // SALVA AUTOMATICAMENTE
+  salvarConfig();
+  
+  alert('✅ Configurações anti-ban aplicadas e salvas!\n\n' +
         '📊 Resumo:\n' +
-        '• Intervalos: 3-7 minutos\n' +
+        '• Intervalos: 3-7 minutos (180-420s)\n' +
         '• Limite: 10 msgs/hora (80/dia)\n' +
         '• Pausas: A cada 5 msgs por 30±10 min\n' +
         '• Horário: 9h-18h (seg-sex)\n\n' +
-        '🛡️ Clique em "Salvar Configuração" para aplicar!');
+        '🛡️ Pronto para usar com segurança!');
 }
 
 function resetarConfig() {
