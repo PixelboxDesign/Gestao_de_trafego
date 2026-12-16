@@ -314,9 +314,15 @@
         <div class="card mt-20">
           <div class="card-header">
             <h3>Suas Mensagens</h3>
-            <button class="btn btn-primary" id="btnAdicionarMensagem">
-              ➕ Adicionar Nova Mensagem
-            </button>
+            <div style="display: flex; gap: 10px;">
+              <button class="btn btn-primary" id="btnAdicionarMensagem">
+                ➕ Adicionar Nova Mensagem
+              </button>
+              <button class="btn btn-secondary" id="btnImportarMensagens">
+                📥 Importar de TXT
+              </button>
+              <input type="file" id="inputImportarMensagens" accept=".txt" style="display: none;">
+            </div>
           </div>
           
           <div id="mensagensContainer" class="mensagens-list">
@@ -325,6 +331,8 @@
           
           <div class="mt-15" style="text-align: center; color: #64748b;">
             <small>💡 Dica: Quanto mais variações, mais difícil de detectar como spam</small>
+            <br>
+            <small>📄 Importar TXT: Separe cada mensagem com o caractere "|"</small>
           </div>
         </div>
 

@@ -2261,6 +2261,16 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log('[CONFIG] ✅ Botão adicionar mensagem configurado');
   }
   
+  // Botão importar mensagens
+  const btnImportar = document.getElementById('btnImportarMensagens');
+  const inputImportar = document.getElementById('inputImportarMensagens');
+  
+  if (btnImportar && inputImportar) {
+    btnImportar.addEventListener('click', () => inputImportar.click());
+    inputImportar.addEventListener('change', importarMensagensTXT);
+    console.log('[CONFIG] ✅ Botão importar mensagens configurado');
+  }
+  
   // Carrega mensagens salvas
   carregarMensagens();
 });
@@ -2283,6 +2293,72 @@ function adicionarMensagem() {
     const textarea = document.querySelector(`[data-id="${novaMensagem.id}"] .mensagem-textarea`);
     if (textarea) textarea.focus();
   }, 100);
+}
+
+function importarMensagensTXT(event) {
+  const arquivo = event.target.files[0];
+  
+  if (!arquivo) return;
+  
+  // Verifica se é .txt
+  if (!arquivo.name.endsWith('.txt')) {
+    alert('⚠️ Por favor, selecione um arquivo .txt');
+    event.target.value = '';
+    return;
+  }
+  
+  const reader = new FileReader();
+  
+  reader.onload = function(e) {
+    const conteudo = e.target.result;
+    
+    // Separa mensagens pelo delimitador |
+    const mensagensImportadas = conteudo
+      .split('|')
+      .map(msg => msg.trim())
+      .filter(msg => msg.length > 0);
+    
+    if (mensagensImportadas.length === 0) {
+      alert('⚠️ Nenhuma mensagem encontrada no arquivo!\n\nCertifique-se de separar as mensagens com "|"');
+      event.target.value = '';
+      return;
+    }
+    
+    // Confirma importação
+    const confirmar = confirm(
+      `📥 Importar ${mensagensImportadas.length} mensagem(ns)?\n\n` +
+      `Isso vai ${mensagensState.length > 0 ? 'ADICIONAR às mensagens existentes' : 'criar novas mensagens'}.\n\n` +
+      `Prévia das primeiras mensagens:\n` +
+      mensagensImportadas.slice(0, 3).map((msg, i) => `${i + 1}. ${msg.substring(0, 50)}${msg.length > 50 ? '...' : ''}`).join('\n')
+    );
+    
+    if (!confirmar) {
+      event.target.value = '';
+      return;
+    }
+    
+    // Adiciona mensagens ao state
+    mensagensImportadas.forEach(texto => {
+      mensagensState.push({
+        id: Date.now() + Math.random(), // Garante IDs únicos
+        texto: texto
+      });
+    });
+    
+    renderizarMensagens();
+    
+    alert(`✅ ${mensagensImportadas.length} mensagem(ns) importada(s) com sucesso!\n\nTotal de mensagens: ${mensagensState.length}`);
+    
+    // Limpa input para permitir reimportar o mesmo arquivo
+    event.target.value = '';
+  };
+  
+  reader.onerror = function() {
+    alert('❌ Erro ao ler o arquivo. Tente novamente.');
+    event.target.value = '';
+  };
+  
+  reader.readAsText(arquivo, 'UTF-8');
 }
 
 function removerMensagem(id) {
