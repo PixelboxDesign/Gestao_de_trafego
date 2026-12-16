@@ -1,0 +1,21 @@
+Deploy checkpoint v7 - Fix botão Configurações Seguras
+Data: 2026-12-16
+
+CORREÇÕES IMPLEMENTADAS:
+- Fix: Botão "Aplicar Configurações Seguras" agora salva automaticamente
+- Fix: Cria mensagem padrão se não existir nenhuma
+- Fix: Remove conteúdo HTML duplicado que aparecia em todas as abas
+- Fix: Configurações agora aplicam corretamente os valores anti-ban
+
+COMMITS INCLUÍDOS:
+- b81ca89: Fix botão Config Seguras cria mensagem padrão se não existir
+- b66670f: Fix botão Aplicar Configurações Seguras agora salva automaticamente
+- 202d531: Remove checkpoint desnecessário
+- 9e57942: FIX: Remove conteúdo HTML duplicado que aparecia em todas as abas
+
+FUNCIONALIDADES:
+✅ Sistema de múltiplas mensagens com seleção aleatória
+✅ Configurações anti-ban com presets seguros
+✅ Botão "Aplicar Configurações Seguras" totalmente funcional
+✅ Interface organizada em sub-abas (Mensagens / Configurações Gerais)
+✅ Correção de estrutura HTML - conteúdo aparece apenas nas abas corretas

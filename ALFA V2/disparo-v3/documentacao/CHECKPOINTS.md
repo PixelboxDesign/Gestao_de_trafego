@@ -32,12 +32,420 @@
 
 | Versão | Data | Título | Commit original | Commit atual | Amends |
 |---|---|---|---|---|---|
+| [v7-fix-config-seguras](#checkpoint-v7-fix-config-seguras) | 16/12/2026 | 🛡️ Fix Botão Configurações Seguras + HTML Duplicado | `b81ca89` | `b81ca89` | — |
 | [v4-marcacao-manual](#checkpoint-v4-marcacao-manual) | 14/12/2024 | 🏷️ Sistema de Marcação Manual de Status | `1317402` | `1317402` | — |
 | [v3-normalizacao-numeros](#checkpoint-v3-normalizacao-numeros) | 15/12/2026 | 🔧 Normalização de Números - 8→9 Dígitos + Código +55 | `f0e13d6` | `f0e13d6` | — |
 | [v2-persistencia-cloudinary](#checkpoint-v2-persistencia-cloudinary) | 15/12/2026 | 💾 Persistência no Cloudinary (números, config, mídia) | `c01373e` | `c01373e` | — |
 | [v1-sistema-funcional](#checkpoint-v1-sistema-funcional) | 12/12/2026 | 🎉 Sistema Funcional - Frontend Render + API Local + WhatsApp | `54dedb2` | `54dedb2` | — |
 
 > ⚠️ **Regra de restauração:** Sempre use o **Commit atual** para rollback. Quando há amends, o commit original deixa de existir no Git e é substituído pelo mais recente.
+
+---
+
+## 🛡️ CHECKPOINT v7-fix-config-seguras
+
+**Título:** Fix Botão Configurações Seguras + HTML Duplicado  
+**Data:** 16/12/2026 | **Commit:** `b81ca89` | **Status:** ✅ ESTÁVEL | **Prioridade:** 🔥 CRÍTICO
+
+### 🎯 RESUMO EXECUTIVO
+
+Correção de dois bugs críticos de frontend:
+1. **Botão "Aplicar Configurações Seguras"** não estava salvando as configurações no servidor
+2. **Conteúdo HTML duplicado** fazendo as configurações aparecerem em todas as abas
+
+**Impacto antes da correção:**
+- Usuários clicavam no botão mas valores não eram salvos
+- Configurações anti-ban apareciam misturadas em Campanha, Números, Mídia e Teste
+- Interface confusa e quebrada
+
+**Impacto após correção:**
+- Botão aplica e salva automaticamente as configurações anti-ban
+- Cada aba mostra apenas seu conteúdo específico
+- Interface limpa e funcional
+
+---
+
+### 🐛 PROBLEMA 1: Botão Não Salvava Configurações
+
+#### Descrição do Bug
+
+Quando usuário clicava em "Aplicar Configurações Seguras":
+1. Os campos eram preenchidos na tela com valores corretos
+2. Aparecia alerta pedindo para clicar em "Salvar Configuração"
+3. Se usuário não tinha mensagem cadastrada, nada era salvo (falhava silenciosamente)
+4. Se usuário recarregasse a página, configurações voltavam ao padrão
+
+**Exemplo observado:**
+- Usuário alterava "Limite por Hora" para 100
+- Clicava no botão "Aplicar Configurações Seguras"
+- Valor continuava em 100 (deveria mudar para 10)
+- Configurações não eram salvas no servidor
+
+#### Causa Raiz
+
+A função `aplicarConfigRecomendadas()` apenas **preenchia os campos HTML**, mas não chamava `salvarConfig()`. Além disso, `salvarConfig()` tinha validação que abortava se não existisse mensagem:
+
+```javascript
+// Código ANTES da correção
+function aplicarConfigRecomendadas() {
+  // ... preenche campos ...
+  
+  alert('Clique em "Salvar Configuração" para aplicar!');
+  // ❌ NÃO salva automaticamente
+}
+
+async function salvarConfig() {
+  const mensagensValidas = mensagensState.filter(m => m.texto.trim().length > 0);
+  
+  if (mensagensValidas.length === 0) {
+    alert('⚠️ Adicione pelo menos uma mensagem antes de salvar!');
+    return;  // ❌ Aborta silenciosamente
+  }
+  // ...
+}
+```
+
+#### Solução Implementada
+
+**Arquivo:** `public/app.js`
+
+1. **Criar mensagem padrão se não existir:**
+```javascript
+function aplicarConfigRecomendadas() {
+  // ...
+  
+  // Garante que tem pelo menos uma mensagem
+  if (mensagensState.length === 0 || !mensagensState.some(m => m.texto.trim().length > 0)) {
+    mensagensState = [{ id: Date.now(), texto: 'Olá! 👋' }];
+    renderizarMensagens();
+  }
+  
+  // ... preenche campos ...
+}
+```
+
+2. **Salvar automaticamente após preencher:**
+```javascript
+  // SALVA AUTOMATICAMENTE
+  setTimeout(async () => {
+    try {
+      await salvarConfig();
+      alert('✅ Configurações anti-ban aplicadas e salvas!\n\n' +
+            '📊 Resumo:\n' +
+            '• Intervalos: 3-7 minutos (180-420s)\n' +
+            '• Limite: 10 msgs/hora (80/dia)\n' +
+            '• Pausas: A cada 5 msgs por 30±10 min\n' +
+            '• Horário: 9h-18h (seg-sex)\n\n' +
+            '🛡️ Pronto para usar com segurança!');
+    } catch (err) {
+      alert('⚠️ Erro ao salvar: ' + err.message);
+    }
+  }, 100);
+```
+
+**Por que setTimeout(100)?**  
+Aguarda 100ms para o DOM atualizar os valores dos inputs antes de ler e salvar.
+
+---
+
+### 🐛 PROBLEMA 2: HTML Duplicado em Todas as Abas
+
+#### Descrição do Bug
+
+O conteúdo da aba "Configurar > Configurações Gerais" (3 cards: Programação e Horários, Intervalos e Velocidade, Comportamento Humano) aparecia **duplicado em TODAS as abas**:
+
+- ✅ Campanha: deveria mostrar apenas logs → ❌ mostrava logs + config
+- ✅ Números: deveria mostrar apenas telefones → ❌ mostrava telefones + config  
+- ✅ Mídia: deveria mostrar apenas upload → ❌ mostrava upload + config
+- ✅ Teste: deveria mostrar apenas teste → ❌ mostrava teste + config
+- ✅ Configurar: deveria mostrar config → ✅ mostrava config (correto)
+
+**Evidência (screenshots do usuário):**
+Todas as abas mostravam os mesmos 3 cards de configuração misturados com o conteúdo correto.
+
+#### Causa Raiz
+
+Havia **conteúdo HTML DUPLICADO** no arquivo `index.html`:
+
+```html
+<!-- Estrutura ANTES da correção -->
+<div class="config-subpage" id="config-subpage-gerais">
+  <div class="config-grid-3">
+    <!-- 3 colunas de config -->
+  </div>
+</div> <!-- FIM config-subpage-gerais -->
+</div> <!-- FIM page-config -->
+
+<!-- ❌ CONTEÚDO DUPLICADO ÓRFÃO (linhas 603-839) -->
+<div class="config-grid-3">
+  <!-- 3 colunas DUPLICADAS -->
+</div>
+<!-- Botões duplicados -->
+<!-- Card de alertas duplicado -->
+</div> <!-- FIM config-subpage-gerais (DUPLICADO) -->
+</div> <!-- FIM page-config (DUPLICADO) -->
+
+<!-- Logs/Campanha Page -->
+<div class="page active" id="page-logs">
+  ...
+```
+
+O bloco duplicado (linhas 603-839) não estava dentro de nenhuma `<div class="page">` ou `<div class="config-subpage">`, por isso aparecia em **TODAS as abas** simultaneamente.
+
+#### Solução Implementada
+
+**Arquivo:** `public/index.html`
+
+**DELETADO completamente** o bloco duplicado (237 linhas):
+- Linha 603: Comentário `<!-- Grid de 3 colunas -->`
+- Linhas 604-836: Todo o `config-grid-3` duplicado
+- Linha 837: `</div> <!-- FIM config-subpage-gerais -->` (duplicado)
+- Linha 839: `</div> <!-- FIM page-config -->` (duplicado)
+
+**Resultado:**
+- Apenas 1 ocorrência de `config-grid-3` (a correta, dentro de `config-subpage-gerais`)
+- Cada aba mostra apenas seu conteúdo específico
+- Interface limpa e organizada
+
+---
+
+### 📊 COMMITS DO CHECKPOINT v7
+
+```bash
+# Fix botão salvar automaticamente
+b66670f - fix: Botão Aplicar Configurações Seguras agora salva automaticamente
+
+# Fix criar mensagem padrão
+b81ca89 - fix: Botão Config Seguras cria mensagem padrão se não existir
+
+# Remove checkpoint anterior desnecessário
+202d531 - Remove checkpoint desnecessário
+
+# Fix HTML duplicado (PRINCIPAL)
+9e57942 - FIX: Remove conteúdo HTML duplicado que aparecia em todas as abas
+```
+
+---
+
+### 🔧 MUDANÇAS TÉCNICAS DETALHADAS
+
+#### 1. Função `aplicarConfigRecomendadas()` Completa
+
+**Arquivo:** `public/app.js` (linha ~2111)
+
+```javascript
+function aplicarConfigRecomendadas() {
+  if (!confirm('🛡️ Aplicar configurações anti-ban recomendadas?\n\nIsso vai substituir suas configurações atuais pelos valores mais seguros.')) {
+    return;
+  }
+  
+  // Garante que tem pelo menos uma mensagem
+  if (mensagensState.length === 0 || !mensagensState.some(m => m.texto.trim().length > 0)) {
+    mensagensState = [{ id: Date.now(), texto: 'Olá! 👋' }];
+    renderizarMensagens();
+  }
+  
+  // Configurações Ultra Cautelosas (Anti-Ban)
+  document.getElementById('configEnviarImagens').checked = true;
+  
+  // Horários: Segunda a Sexta, 9h-18h
+  document.getElementById('configRodar24h').checked = false;
+  document.getElementById('configHoraInicio').value = '09:00';
+  document.getElementById('configHoraFim').value = '18:00';
+  document.getElementById('configPausarFimSemana').checked = true;
+  document.getElementById('configDuracao').value = 8;
+  
+  // Intervalos longos: 3-7 minutos
+  document.querySelector('input[name="intervalo"][value="aleatorio"]').checked = true;
+  document.getElementById('configIntervaloMin').value = 180;  // 3 minutos
+  document.getElementById('configIntervaloMax').value = 420;  // 7 minutos
+  
+  // Limite baixo: 10 msgs/hora, 80 msgs/dia
+  document.getElementById('configMensagensPorHora').value = 10;
+  document.getElementById('configQuantidade').value = 80;
+  
+  // Pausas automáticas: a cada 5 mensagens, 30±10 min
+  document.getElementById('configUsarPausas').checked = true;
+  document.getElementById('configPausarACada').value = 5;
+  document.getElementById('configDuracaoPausa').value = 30;
+  document.getElementById('configVariacaoPausa').value = 10;
+  
+  // Atualiza UI
+  toggleHorarioContainer();
+  togglePausasAutomaticas();
+  
+  // SALVA AUTOMATICAMENTE
+  setTimeout(async () => {
+    try {
+      await salvarConfig();
+      alert('✅ Configurações anti-ban aplicadas e salvas!\n\n' +
+            '📊 Resumo:\n' +
+            '• Intervalos: 3-7 minutos (180-420s)\n' +
+            '• Limite: 10 msgs/hora (80/dia)\n' +
+            '• Pausas: A cada 5 msgs por 30±10 min\n' +
+            '• Horário: 9h-18h (seg-sex)\n\n' +
+            '🛡️ Pronto para usar com segurança!');
+    } catch (err) {
+      alert('⚠️ Erro ao salvar: ' + err.message + '\n\nVerifique se tem pelo menos uma mensagem configurada na aba "Mensagens".');
+    }
+  }, 100);
+}
+```
+
+#### 2. Estrutura HTML Corrigida
+
+**Arquivo:** `public/index.html`
+
+**ANTES (ERRADO):**
+```html
+Linha ~599: </ul></div></div></div>  ← Fecha tudo correto
+Linha ~603: <!-- Grid de 3 colunas --> ← INÍCIO DUPLICADO
+Linha ~604-836: TODO o config-grid-3 duplicado
+Linha ~837: </div> <!-- FIM config-subpage-gerais --> ← Fecha algo que não existe
+Linha ~839: </div> <!-- FIM page-config --> ← Fecha algo que não existe
+Linha ~841: <!-- Logs/Campanha Page --> ← Conteúdo correto
+```
+
+**DEPOIS (CORRETO):**
+```html
+Linha ~599: </ul></div></div> <!-- FIM config-subpage-gerais -->
+Linha ~600: </div> <!-- FIM page-config -->
+Linha ~602: <!-- Logs/Campanha Page --> ← Sem conteúdo órfão no meio
+Linha ~603: <div class="page active" id="page-logs">
+```
+
+---
+
+### ✅ CHECKLIST DE VALIDAÇÃO
+
+```
+# Botão Configurações Seguras
+- [x] Clique aplica valores corretos nos campos
+- [x] Clique salva automaticamente no servidor
+- [x] Cria mensagem padrão se não existir
+- [x] Alerta mostra resumo correto após salvar
+- [x] Valores persistem após reload da página
+- [x] Tratamento de erro mostra mensagem informativa
+
+# HTML e Interface
+- [x] Campanha mostra APENAS logs e controles
+- [x] Números mostra APENAS lista de telefones
+- [x] Mídia mostra APENAS upload de arquivos
+- [x] Teste mostra APENAS formulário de teste
+- [x] Configurar > Mensagens mostra APENAS editor
+- [x] Configurar > Configurações Gerais mostra APENAS os 3 cards
+- [x] Nenhum conteúdo aparece duplicado
+- [x] grep "config-grid-3" retorna apenas 1 ocorrência
+
+# Funcionalidades
+- [x] Sistema de múltiplas mensagens funciona
+- [x] Seleção aleatória de mensagem por contato
+- [x] Sub-abas de Config alternam corretamente
+- [x] Todos os campos de config estão acessíveis
+- [x] Botão "Salvar Configuração" funciona
+- [x] Botão "Resetar para Padrão" funciona
+```
+
+---
+
+### 📝 ARQUIVOS MODIFICADOS
+
+```
+public/index.html             # Remove 237 linhas de HTML duplicado
+public/app.js                 # Fix função aplicarConfigRecomendadas()
+.force-deploy-checkpoint-v7   # Checkpoint de deploy
+documentacao/CHECKPOINTS.md   # Esta documentação
+```
+
+---
+
+### 🧪 TESTES VALIDADOS
+
+#### Teste 1: Botão sem mensagem cadastrada
+**Cenário:** Usuário clica no botão sem ter mensagens  
+**Antes:** Falhava silenciosamente, nada era salvo  
+**Depois:** ✅ Cria mensagem "Olá! 👋" e salva tudo
+
+#### Teste 2: Botão com mensagem existente
+**Cenário:** Usuário já tem mensagens cadastradas  
+**Antes:** Preenchia campos mas não salvava  
+**Depois:** ✅ Preenche e salva automaticamente
+
+#### Teste 3: Persistência após reload
+**Cenário:** Aplicar config → recarregar página  
+**Antes:** Valores voltavam ao padrão  
+**Depois:** ✅ Valores persistem corretamente
+
+#### Teste 4: Navegação entre abas
+**Cenário:** Alternar entre Campanha, Números, Mídia, Teste, Config  
+**Antes:** Config aparecia em todas as abas  
+**Depois:** ✅ Cada aba mostra apenas seu conteúdo
+
+---
+
+### 🔄 COMANDOS DE ROLLBACK
+
+Para voltar a este checkpoint:
+```bash
+cd "f:\Ferramenta disparo\ALFA V2\disparo-v3"
+git checkout b81ca89
+npm install
+# Deploy manual no Render ou aguardar auto-deploy
+```
+
+Para reverter para checkpoint anterior (v4):
+```bash
+git checkout 1317402
+```
+
+---
+
+### 💡 NOTAS IMPORTANTES
+
+1. **Mensagem padrão:**
+   - Sistema cria "Olá! 👋" se não existir mensagem
+   - Garante que `salvarConfig()` não aborta
+   - Usuário pode editar/deletar depois
+
+2. **Timing do setTimeout:**
+   - 100ms garante que DOM atualizou valores
+   - Necessário porque alterações de input são assíncronas
+   - Pode ser ajustado se necessário (50-200ms)
+
+3. **HTML duplicado:**
+   - Verificar sempre com `grep "config-grid-3" index.html`
+   - Deve retornar apenas 1 ocorrência
+   - Se tiver mais, há duplicação
+
+4. **Valores anti-ban aplicados:**
+   - Intervalos: 180-420 segundos (3-7 minutos)
+   - Limite: 10 msgs/hora, 80/dia
+   - Pausas: a cada 5 msgs por 30±10 min
+   - Horário: 9h-18h (seg-sex apenas)
+
+---
+
+### 🎓 LIÇÕES APRENDIDAS
+
+1. **Validação sem feedback é perigosa:**
+   - `salvarConfig()` abortava silenciosamente
+   - Usuário não sabia que falhou
+   - Sempre mostrar erro com alerta/toast
+
+2. **Automatizar save reduz fricção:**
+   - Antes: 2 cliques (aplicar + salvar)
+   - Depois: 1 clique (aplicar já salva)
+   - Melhor UX
+
+3. **HTML duplicado quebra CSS display:**
+   - Classes `.page` e `.config-subpage` usam `display: none`
+   - Conteúdo órfão sem essas classes sempre aparece
+   - Sempre verificar estrutura com DevTools
+
+4. **Screenshots do usuário são essenciais:**
+   - Usuário mostrou que config aparecia em todas as abas
+   - Sem os prints, seria difícil diagnosticar
+   - Sempre pedir evidência visual
 
 ---
 
