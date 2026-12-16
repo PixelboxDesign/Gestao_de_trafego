@@ -1597,3 +1597,97 @@ h3 {
     width: 100%;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   CONFIG GRID 3 COLUNAS - Layout robusto para configurações
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.config-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  margin-top: 20px;
+}
+
+@media (max-width: 1200px) {
+  .config-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Card destaque */
+.card-highlight {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+}
+
+.card-header-special {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.card-header-special h3 {
+  color: white;
+  margin: 0;
+}
+
+.card-subtitle {
+  font-size: 14px;
+  opacity: 0.9;
+  margin-top: 5px;
+}
+
+/* Card de warning */
+.card-warning {
+  background: #fff3cd;
+  border-left: 4px solid #ffc107;
+}
+
+.card-warning h4 {
+  color: #856404;
+  margin-top: 0;
+}
+
+.tips-list {
+  list-style: none;
+  padding: 0;
+  margin: 15px 0 0 0;
+}
+
+.tips-list li {
+  padding: 8px 0;
+  border-bottom: 1px solid #ffe69c;
+  color: #856404;
+}
+
+.tips-list li:last-child {
+  border-bottom: none;
+}
+
+/* Config actions */
+.config-actions {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  padding-top: 20px;
+  border-top: 2px solid #e2e8f0;
+}
+
+/* Container de pausas */
+#configPausasContainer,
+#configDuracaoPausaContainer,
+#configVariacaoPausaContainer {
+  transition: opacity 0.3s ease;
+}
+
+#configPausasContainer.disabled,
+#configDuracaoPausaContainer.disabled,
+#configVariacaoPausaContainer.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}

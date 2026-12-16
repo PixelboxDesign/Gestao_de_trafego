@@ -297,6 +297,11 @@ function inicializarEventos() {
   
   // Config
   document.getElementById('btnSalvarConfig').addEventListener('click', salvarConfig);
+  document.getElementById('btnConfigRecomendadas').addEventListener('click', aplicarConfigRecomendadas);
+  document.getElementById('btnResetarConfig').addEventListener('click', resetarConfig);
+  
+  // Toggle pausas automáticas
+  document.getElementById('configUsarPausas').addEventListener('change', togglePausasAutomaticas);
   
   // Logs
   document.getElementById('btnLimparLogs').addEventListener('click', limparLogs);
@@ -824,23 +829,27 @@ async function carregarConfig() {
       document.getElementById('configMensagem').value = cfg.mensagem || '';
       document.getElementById('configEnviarImagens').checked = cfg.enviar_imagens !== false;
       document.getElementById('configQuantidade').value = cfg.quantidade_total || 1000;
-      document.getElementById('configIntervaloFixo').value = cfg.intervalo_min || 45;
       document.getElementById('configDuracao').value = cfg.duracao_horas || 8;
       document.getElementById('configHoraInicio').value = cfg.horario_inicio || '09:00';
       document.getElementById('configHoraFim').value = cfg.horario_fim || '18:00';
       document.getElementById('configPausarFimSemana').checked = cfg.pausar_fim_semana !== false;
       
+      // Novos campos
+      document.getElementById('configIntervaloMin').value = cfg.intervalo_min || 30;
+      document.getElementById('configIntervaloMax').value = cfg.intervalo_max || 60;
+      document.getElementById('configMensagensPorHora').value = cfg.mensagens_por_hora || 60;
+      document.getElementById('configUsarPausas').checked = cfg.usar_pausas || false;
+      document.getElementById('configPausarACada').value = cfg.pausar_a_cada || 10;
+      document.getElementById('configDuracaoPausa').value = cfg.duracao_pausa || 20;
+      document.getElementById('configVariacaoPausa').value = cfg.variacao_pausa || 5;
+      
       // Checkbox 24h
       const rodar24h = cfg.rodar_24h || false;
       document.getElementById('configRodar24h').checked = rodar24h;
       
-      // Se 24h estiver marcado, desabilita inputs de horário
-      const horarioContainer = document.getElementById('configHorarioContainer');
-      if (rodar24h) {
-        horarioContainer.classList.add('disabled');
-      } else {
-        horarioContainer.classList.remove('disabled');
-      }
+      // Atualiza UI
+      toggleHorarioContainer();
+      togglePausasAutomaticas();
       
       if (cfg.intervalo_tipo === 'fixo') {
         document.querySelector('input[name="intervalo"][value="fixo"]').checked = true;
@@ -857,25 +866,24 @@ async function salvarConfig() {
     enviar_imagens: document.getElementById('configEnviarImagens').checked,
     quantidade_total: parseInt(document.getElementById('configQuantidade').value),
     intervalo_tipo: document.querySelector('input[name="intervalo"]:checked').value,
-    intervalo_min: 30,
-    intervalo_max: 60,
+    intervalo_min: parseInt(document.getElementById('configIntervaloMin').value),
+    intervalo_max: parseInt(document.getElementById('configIntervaloMax').value),
     duracao_horas: parseInt(document.getElementById('configDuracao').value),
     horario_inicio: document.getElementById('configHoraInicio').value,
     horario_fim: document.getElementById('configHoraFim').value,
     pausar_fim_semana: document.getElementById('configPausarFimSemana').checked,
     rodar_24h: document.getElementById('configRodar24h').checked,
+    mensagens_por_hora: parseInt(document.getElementById('configMensagensPorHora').value),
+    usar_pausas: document.getElementById('configUsarPausas').checked,
+    pausar_a_cada: parseInt(document.getElementById('configPausarACada').value),
+    duracao_pausa: parseInt(document.getElementById('configDuracaoPausa').value),
+    variacao_pausa: parseInt(document.getElementById('configVariacaoPausa').value),
   };
   
   // Se rodar 24h, força horário 00:00 - 23:59
   if (config.rodar_24h) {
     config.horario_inicio = '00:00';
     config.horario_fim = '23:59';
-  }
-  
-  if (config.intervalo_tipo === 'fixo') {
-    const fixo = parseInt(document.getElementById('configIntervaloFixo').value);
-    config.intervalo_min = fixo;
-    config.intervalo_max = fixo;
   }
   
   try {
@@ -2088,3 +2096,104 @@ document.addEventListener('DOMContentLoaded', () => {
   if (inputInicio) aplicarMascaraHorario(inputInicio);
   if (inputFim) aplicarMascaraHorario(inputFim);
 });
+
+
+// ─── Configurações Recomendadas (Anti-Ban) ──────────────────────────────────
+
+function aplicarConfigRecomendadas() {
+  if (!confirm('🛡️ Aplicar configurações anti-ban recomendadas?\n\nIsso vai substituir suas configurações atuais pelos valores mais seguros.')) {
+    return;
+  }
+  
+  // Configurações Ultra Cautelosas (Anti-Ban)
+  document.getElementById('configMensagem').value = '';
+  document.getElementById('configEnviarImagens').checked = true;
+  
+  // Horários: Segunda a Sexta, 9h-18h
+  document.getElementById('configRodar24h').checked = false;
+  document.getElementById('configHoraInicio').value = '09:00';
+  document.getElementById('configHoraFim').value = '18:00';
+  document.getElementById('configPausarFimSemana').checked = true;
+  document.getElementById('configDuracao').value = 8;
+  
+  // Intervalos longos: 3-7 minutos
+  document.querySelector('input[name="intervalo"][value="aleatorio"]').checked = true;
+  document.getElementById('configIntervaloMin').value = 180;  // 3 minutos
+  document.getElementById('configIntervaloMax').value = 420;  // 7 minutos
+  
+  // Limite baixo: 10 msgs/hora, 80 msgs/dia
+  document.getElementById('configMensagensPorHora').value = 10;
+  document.getElementById('configQuantidade').value = 80;
+  
+  // Pausas automáticas: a cada 5 mensagens, 30±10 min
+  document.getElementById('configUsarPausas').checked = true;
+  document.getElementById('configPausarACada').value = 5;
+  document.getElementById('configDuracaoPausa').value = 30;
+  document.getElementById('configVariacaoPausa').value = 10;
+  
+  // Atualiza UI
+  toggleHorarioContainer();
+  togglePausasAutomaticas();
+  
+  alert('✅ Configurações anti-ban aplicadas!\n\n' +
+        '📊 Resumo:\n' +
+        '• Intervalos: 3-7 minutos\n' +
+        '• Limite: 10 msgs/hora (80/dia)\n' +
+        '• Pausas: A cada 5 msgs por 30±10 min\n' +
+        '• Horário: 9h-18h (seg-sex)\n\n' +
+        '🛡️ Clique em "Salvar Configuração" para aplicar!');
+}
+
+function resetarConfig() {
+  if (!confirm('Resetar para configurações padrão?')) return;
+  
+  document.getElementById('configMensagem').value = '';
+  document.getElementById('configEnviarImagens').checked = true;
+  document.getElementById('configRodar24h').checked = false;
+  document.getElementById('configHoraInicio').value = '09:00';
+  document.getElementById('configHoraFim').value = '18:00';
+  document.getElementById('configPausarFimSemana').checked = false;
+  document.getElementById('configDuracao').value = 8;
+  document.querySelector('input[name="intervalo"][value="aleatorio"]').checked = true;
+  document.getElementById('configIntervaloMin').value = 30;
+  document.getElementById('configIntervaloMax').value = 60;
+  document.getElementById('configMensagensPorHora').value = 60;
+  document.getElementById('configQuantidade').value = 1000;
+  document.getElementById('configUsarPausas').checked = false;
+  document.getElementById('configPausarACada').value = 10;
+  document.getElementById('configDuracaoPausa').value = 20;
+  document.getElementById('configVariacaoPausa').value = 5;
+  
+  toggleHorarioContainer();
+  togglePausasAutomaticas();
+  
+  alert('✅ Configurações resetadas para padrão');
+}
+
+function togglePausasAutomaticas() {
+  const usarPausas = document.getElementById('configUsarPausas').checked;
+  const containers = [
+    document.getElementById('configPausasContainer'),
+    document.getElementById('configDuracaoPausaContainer'),
+    document.getElementById('configVariacaoPausaContainer')
+  ];
+  
+  containers.forEach(container => {
+    if (usarPausas) {
+      container.classList.remove('disabled');
+    } else {
+      container.classList.add('disabled');
+    }
+  });
+}
+
+function toggleHorarioContainer() {
+  const rodar24h = document.getElementById('configRodar24h').checked;
+  const container = document.getElementById('configHorarioContainer');
+  
+  if (rodar24h) {
+    container.classList.add('disabled');
+  } else {
+    container.classList.remove('disabled');
+  }
+}
