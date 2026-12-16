@@ -2209,11 +2209,14 @@ function toggleHorarioContainer() {
 
 // ─── Sub-navegação de Configurações ──────────────────────────────────────────
 
-document.addEventListener('DOMContentLoaded', () => {
+function inicializarSubNavegacao() {
+  console.log('[CONFIG] Inicializando sub-navegação...');
+  
   // Sub-navegação
   document.querySelectorAll('.config-subnav-item').forEach(item => {
     item.addEventListener('click', () => {
       const subpage = item.dataset.subpage;
+      console.log('[CONFIG] Navegando para:', subpage);
       
       // Atualiza nav
       document.querySelectorAll('.config-subnav-item').forEach(i => i.classList.remove('active'));
@@ -2221,12 +2224,29 @@ document.addEventListener('DOMContentLoaded', () => {
       
       // Atualiza conteúdo
       document.querySelectorAll('.config-subpage').forEach(p => p.classList.remove('active'));
-      document.getElementById(`config-subpage-${subpage}`).classList.add('active');
+      const targetPage = document.getElementById(`config-subpage-${subpage}`);
+      if (targetPage) {
+        targetPage.classList.add('active');
+        console.log('[CONFIG] ✅ Sub-página ativada:', subpage);
+      } else {
+        console.error('[CONFIG] ❌ Sub-página não encontrada:', `config-subpage-${subpage}`);
+      }
     });
   });
   
+  console.log('[CONFIG] ✅ Sub-navegação inicializada');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Inicializa sub-navegação
+  inicializarSubNavegacao();
+  
   // Botão adicionar mensagem
-  document.getElementById('btnAdicionarMensagem').addEventListener('click', adicionarMensagem);
+  const btnAdicionar = document.getElementById('btnAdicionarMensagem');
+  if (btnAdicionar) {
+    btnAdicionar.addEventListener('click', adicionarMensagem);
+    console.log('[CONFIG] ✅ Botão adicionar mensagem configurado');
+  }
   
   // Carrega mensagens salvas
   carregarMensagens();

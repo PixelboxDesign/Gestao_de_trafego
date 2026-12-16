@@ -1730,11 +1730,11 @@ h3 {
 }
 
 .config-subpage {
-  display: none;
+  display: none !important;
 }
 
 .config-subpage.active {
-  display: block;
+  display: block !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
