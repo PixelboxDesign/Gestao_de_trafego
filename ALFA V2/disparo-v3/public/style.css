@@ -1572,3 +1572,28 @@ h3 {
   background: #f1f5f9;
   color: #94a3b8;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BTN GROUP - Grupo de botões lado a lado
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.btn-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-group .btn {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 768px) {
+  .btn-group {
+    flex-direction: column;
+  }
+  
+  .btn-group .btn {
+    width: 100%;
+  }
+}

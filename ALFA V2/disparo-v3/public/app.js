@@ -289,6 +289,7 @@ function inicializarEventos() {
   document.getElementById('uploadCSV').addEventListener('change', uploadCSV);
   document.getElementById('searchNumeros').addEventListener('input', filtrarNumeros);
   document.getElementById('btnLimparNumeros').addEventListener('click', limparNumeros);
+  document.getElementById('btnBaixarNumeros').addEventListener('click', baixarNumerosJSON);
   
   // Mídia
   document.getElementById('uploadMedia').addEventListener('change', uploadMedia);
@@ -622,6 +623,51 @@ async function limparNumeros() {
     }
   } catch (err) {
     alert('❌ Erro: ' + err.message);
+  }
+}
+
+async function baixarNumerosJSON() {
+  try {
+    const res = await fetch('/api/numeros');
+    const data = await res.json();
+    
+    if (!data.numeros || data.numeros.length === 0) {
+      alert('⚠️ Nenhum número para baixar');
+      return;
+    }
+    
+    // Cria objeto JSON com números e status
+    const exportData = {
+      total: data.numeros.length,
+      data_exportacao: new Date().toISOString(),
+      numeros: data.numeros.map(numero => ({
+        numero: numero,
+        status: data.disparados[numero]?.status || 'pendente',
+        data_envio: data.disparados[numero]?.timestamp || null,
+        manualmente_marcado: data.disparados[numero]?.manualmente_marcado || false
+      }))
+    };
+    
+    // Cria blob e download
+    const json = JSON.stringify(exportData, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    
+    // Cria link temporário e clica
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `numeros-whatsapp-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    
+    // Limpa
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    console.log('✅ JSON baixado:', exportData.total, 'números');
+  } catch (err) {
+    console.error('❌ Erro ao baixar JSON:', err);
+    alert('❌ Erro ao baixar: ' + err.message);
   }
 }
 

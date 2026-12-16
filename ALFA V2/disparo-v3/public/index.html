@@ -123,9 +123,14 @@
       <div class="card">
         <div class="card-header">
           <h3>Upload de Números (CSV ou JSON)</h3>
-          <button class="btn btn-primary" onclick="document.getElementById('uploadCSV').click()">
-            📤 Adicionar CSV/JSON
-          </button>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="document.getElementById('uploadCSV').click()">
+              📤 Adicionar CSV/JSON
+            </button>
+            <button class="btn btn-success" id="btnBaixarNumeros">
+              💾 Baixar Todos (JSON)
+            </button>
+          </div>
           <input type="file" id="uploadCSV" accept=".csv,.json" style="display: none;">
         </div>
         
