@@ -826,37 +826,45 @@ async function carregarConfig() {
     
     if (data.ok && data.config) {
       const cfg = data.config;
-      document.getElementById('configMensagem').value = cfg.mensagem || '';
+      
+      // Enviar imagens
       document.getElementById('configEnviarImagens').checked = cfg.enviar_imagens !== false;
-      document.getElementById('configQuantidade').value = cfg.quantidade_total || 1000;
-      document.getElementById('configDuracao').value = cfg.duracao_horas || 8;
+      
+      // ═══ PROGRAMAÇÃO E HORÁRIOS ═══
+      const rodar24h = cfg.rodar_24h || false;
+      document.getElementById('configRodar24h').checked = rodar24h;
       document.getElementById('configHoraInicio').value = cfg.horario_inicio || '09:00';
       document.getElementById('configHoraFim').value = cfg.horario_fim || '18:00';
       document.getElementById('configPausarFimSemana').checked = cfg.pausar_fim_semana !== false;
+      document.getElementById('configDuracao').value = cfg.duracao_horas || 8;
       
-      // Novos campos
+      // ═══ INTERVALOS E VELOCIDADE ═══
+      // Tipo de intervalo (aleatório ou fixo)
+      if (cfg.intervalo_tipo === 'fixo') {
+        document.querySelector('input[name="intervalo"][value="fixo"]').checked = true;
+      } else {
+        document.querySelector('input[name="intervalo"][value="aleatorio"]').checked = true;
+      }
+      
       document.getElementById('configIntervaloMin').value = cfg.intervalo_min || 30;
       document.getElementById('configIntervaloMax').value = cfg.intervalo_max || 60;
       document.getElementById('configMensagensPorHora').value = cfg.mensagens_por_hora || 60;
+      
+      // ═══ COMPORTAMENTO HUMANO ═══
       document.getElementById('configUsarPausas').checked = cfg.usar_pausas || false;
       document.getElementById('configPausarACada').value = cfg.pausar_a_cada || 10;
       document.getElementById('configDuracaoPausa').value = cfg.duracao_pausa || 20;
       document.getElementById('configVariacaoPausa').value = cfg.variacao_pausa || 5;
+      document.getElementById('configQuantidade').value = cfg.quantidade_total || 100;
       
-      // Checkbox 24h
-      const rodar24h = cfg.rodar_24h || false;
-      document.getElementById('configRodar24h').checked = rodar24h;
-      
-      // Atualiza UI
+      // Atualiza UI (mostra/esconde campos condicionais)
       toggleHorarioContainer();
       togglePausasAutomaticas();
       
-      if (cfg.intervalo_tipo === 'fixo') {
-        document.querySelector('input[name="intervalo"][value="fixo"]').checked = true;
-      }
+      console.log('✅ Configurações carregadas:', cfg);
     }
   } catch (err) {
-    console.error('Erro ao carregar config:', err);
+    console.error('❌ Erro ao carregar config:', err);
   }
 }
 
