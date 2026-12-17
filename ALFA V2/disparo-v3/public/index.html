@@ -60,31 +60,113 @@
     
     <!-- Dashboard Page (movido para baixo) -->
     <div class="page" id="page-dashboard">
-      <h2>Dashboard</h2>
+      <h2>📊 Dashboard de Monitoramento</h2>
       
-      <!-- Estatísticas -->
+      <!-- Badges de Status -->
+      <div class="badges-container">
+        <div class="badge badge-primary">
+          <span class="badge-icon">🎯</span>
+          <div class="badge-content">
+            <div class="badge-label">Campanha</div>
+            <div class="badge-value" id="badgeCampanha">Inativa</div>
+          </div>
+        </div>
+        <div class="badge badge-info">
+          <span class="badge-icon">⏱️</span>
+          <div class="badge-content">
+            <div class="badge-label">Tempo Decorrido</div>
+            <div class="badge-value" id="badgeTempo">00:00:00</div>
+          </div>
+        </div>
+        <div class="badge badge-success">
+          <span class="badge-icon">✅</span>
+          <div class="badge-content">
+            <div class="badge-label">Taxa de Sucesso</div>
+            <div class="badge-value" id="badgeSucesso">0%</div>
+          </div>
+        </div>
+        <div class="badge badge-danger">
+          <span class="badge-icon">❌</span>
+          <div class="badge-content">
+            <div class="badge-label">Taxa de Erro</div>
+            <div class="badge-value" id="badgeErro">0%</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Estatísticas Principais -->
       <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-label">Total</div>
-          <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-card stat-card-primary">
+          <div class="stat-icon">📱</div>
+          <div class="stat-info">
+            <div class="stat-label">Total de Números</div>
+            <div class="stat-value" id="statTotal">0</div>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">Enviados</div>
-          <div class="stat-value stat-success" id="statEnviados">0</div>
+        <div class="stat-card stat-card-success">
+          <div class="stat-icon">✅</div>
+          <div class="stat-info">
+            <div class="stat-label">Enviados</div>
+            <div class="stat-value" id="statEnviados">0</div>
+            <div class="stat-percent" id="statEnviadosPercent">0%</div>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">Pendentes</div>
-          <div class="stat-value stat-warning" id="statPendentes">0</div>
+        <div class="stat-card stat-card-warning">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-info">
+            <div class="stat-label">Pendentes</div>
+            <div class="stat-value" id="statPendentes">0</div>
+            <div class="stat-percent" id="statPendentesPercent">0%</div>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">Erros</div>
-          <div class="stat-value stat-error" id="statErros">0</div>
+        <div class="stat-card stat-card-error">
+          <div class="stat-icon">❌</div>
+          <div class="stat-info">
+            <div class="stat-label">Erros</div>
+            <div class="stat-value" id="statErros">0</div>
+            <div class="stat-percent" id="statErrosPercent">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Métricas de Velocidade -->
+      <div class="card mt-20">
+        <h3>⚡ Velocidade de Envio</h3>
+        <div class="velocity-grid">
+          <div class="velocity-card">
+            <div class="velocity-icon">⏱️</div>
+            <div class="velocity-info">
+              <div class="velocity-label">Mensagens / Hora</div>
+              <div class="velocity-value" id="velocityHora">0</div>
+            </div>
+          </div>
+          <div class="velocity-card">
+            <div class="velocity-icon">⏲️</div>
+            <div class="velocity-info">
+              <div class="velocity-label">Mensagens / Minuto</div>
+              <div class="velocity-value" id="velocityMinuto">0</div>
+            </div>
+          </div>
+          <div class="velocity-card">
+            <div class="velocity-icon">⚡</div>
+            <div class="velocity-info">
+              <div class="velocity-label">Mensagens / Segundo</div>
+              <div class="velocity-value" id="velocitySegundo">0.0</div>
+            </div>
+          </div>
+          <div class="velocity-card">
+            <div class="velocity-icon">📊</div>
+            <div class="velocity-info">
+              <div class="velocity-label">Tempo Médio / Msg</div>
+              <div class="velocity-value" id="velocityMedia">0s</div>
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- Gráfico -->
       <div class="card mt-20">
-        <h3>Status dos Disparos</h3>
+        <h3>📈 Status dos Disparos</h3>
         <div style="position: relative; height: 300px; max-height: 300px;">
           <canvas id="chartDisparos"></canvas>
         </div>
@@ -92,7 +174,7 @@
 
       <!-- Controles de Campanha -->
       <div class="card mt-20">
-        <h3>Controles</h3>
+        <h3>🎮 Controles</h3>
         <div class="controls-grid">
           <button class="btn btn-success btn-lg" id="btnIniciar">
             ▶️ INICIAR DISPARO
@@ -111,7 +193,7 @@
           </button>
         </div>
         <div class="campaign-status mt-10" id="campaignStatus">
-          <em>Nenhuma campanha ativa</em>
+          <em>Nenhuma campanha ativa. Configure os parâmetros na aba "Configurar" antes de iniciar.</em>
         </div>
       </div>
     </div>

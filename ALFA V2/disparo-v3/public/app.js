@@ -156,11 +156,81 @@ async function carregarStatus() {
       text.textContent = 'Desconectado';
     }
     
-    // Atualizar estatísticas
-    document.getElementById('statTotal').textContent = data.estatisticas.total;
-    document.getElementById('statEnviados').textContent = data.estatisticas.enviados;
-    document.getElementById('statPendentes').textContent = data.estatisticas.pendentes;
-    document.getElementById('statErros').textContent = data.estatisticas.erros;
+    // ═══ ATUALIZAR ESTATÍSTICAS COMPLETAS ═══
+    const stats = data.estatisticas;
+    const campanha = data.campanha;
+    
+    // Cards principais com percentuais
+    document.getElementById('statTotal').textContent = stats.total;
+    document.getElementById('statEnviados').textContent = stats.enviados;
+    document.getElementById('statPendentes').textContent = stats.pendentes;
+    document.getElementById('statErros').textContent = stats.erros;
+    
+    // Calcular percentuais
+    const percEnviados = stats.total > 0 ? ((stats.enviados / stats.total) * 100).toFixed(1) : 0;
+    const percPendentes = stats.total > 0 ? ((stats.pendentes / stats.total) * 100).toFixed(1) : 0;
+    const percErros = stats.total > 0 ? ((stats.erros / stats.total) * 100).toFixed(1) : 0;
+    
+    document.getElementById('statEnviadosPercent').textContent = `${percEnviados}%`;
+    document.getElementById('statPendentesPercent').textContent = `${percPendentes}%`;
+    document.getElementById('statErrosPercent').textContent = `${percErros}%`;
+    
+    // Badges de status
+    document.getElementById('badgeCampanha').textContent = campanha.ativa ? (campanha.pausada ? 'Pausada' : 'Ativa') : 'Inativa';
+    document.getElementById('badgeSucesso').textContent = `${percEnviados}%`;
+    document.getElementById('badgeErro').textContent = `${percErros}%`;
+    
+    // Tempo decorrido
+    if (campanha.ativa && campanha.iniciada_em) {
+      const inicio = new Date(campanha.iniciada_em);
+      const agora = new Date();
+      const diff = Math.floor((agora - inicio) / 1000); // segundos
+      
+      const horas = Math.floor(diff / 3600);
+      const minutos = Math.floor((diff % 3600) / 60);
+      const segundos = diff % 60;
+      
+      document.getElementById('badgeTempo').textContent = 
+        `${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}:${String(segundos).padStart(2, '0')}`;
+      
+      // ═══ CÁLCULOS DE VELOCIDADE ═══
+      if (stats.enviados > 0 && diff > 0) {
+        // Mensagens por hora
+        const msgPorHora = Math.round((stats.enviados / diff) * 3600);
+        document.getElementById('velocityHora').textContent = msgPorHora;
+        
+        // Mensagens por minuto
+        const msgPorMinuto = ((stats.enviados / diff) * 60).toFixed(1);
+        document.getElementById('velocityMinuto').textContent = msgPorMinuto;
+        
+        // Mensagens por segundo
+        const msgPorSegundo = (stats.enviados / diff).toFixed(2);
+        document.getElementById('velocitySegundo').textContent = msgPorSegundo;
+        
+        // Tempo médio por mensagem
+        const tempoMedio = Math.round(diff / stats.enviados);
+        if (tempoMedio >= 60) {
+          const min = Math.floor(tempoMedio / 60);
+          const seg = tempoMedio % 60;
+          document.getElementById('velocityMedia').textContent = `${min}m ${seg}s`;
+        } else {
+          document.getElementById('velocityMedia').textContent = `${tempoMedio}s`;
+        }
+      } else {
+        // Sem dados ainda
+        document.getElementById('velocityHora').textContent = '0';
+        document.getElementById('velocityMinuto').textContent = '0';
+        document.getElementById('velocitySegundo').textContent = '0.0';
+        document.getElementById('velocityMedia').textContent = '0s';
+      }
+    } else {
+      // Campanha inativa
+      document.getElementById('badgeTempo').textContent = '00:00:00';
+      document.getElementById('velocityHora').textContent = '0';
+      document.getElementById('velocityMinuto').textContent = '0';
+      document.getElementById('velocitySegundo').textContent = '0.0';
+      document.getElementById('velocityMedia').textContent = '0s';
+    }
     
     // Atualizar chart
     atualizarChart(

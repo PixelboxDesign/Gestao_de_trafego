@@ -1843,3 +1843,250 @@ h3 {
   font-size: 16px;
   margin-bottom: 20px;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DASHBOARD - BADGES E ESTATÍSTICAS AVANÇADAS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Badges Container */
+.badges-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.badge {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 15px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.badge:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.badge-icon {
+  font-size: 32px;
+  flex-shrink: 0;
+}
+
+.badge-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.badge-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+}
+
+.badge-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Badge Variants */
+.badge-primary { border-left: 4px solid var(--primary); }
+.badge-success { border-left: 4px solid var(--success); }
+.badge-warning { border-left: 4px solid var(--warning); }
+.badge-danger { border-left: 4px solid var(--danger); }
+.badge-info { border-left: 4px solid #17A2B8; }
+
+/* Stats Grid - Melhorado */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  transition: transform 0.2s, box-shadow 0.2s;
+  border-left: 4px solid var(--primary);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.stat-icon {
+  font-size: 40px;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.stat-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  letter-spacing: 0.5px;
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-percent {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Stat Card Variants */
+.stat-card-primary { border-left-color: var(--primary); }
+.stat-card-primary .stat-icon { color: var(--primary); }
+
+.stat-card-success { border-left-color: var(--success); }
+.stat-card-success .stat-icon { color: var(--success); }
+
+.stat-card-warning { border-left-color: var(--warning); }
+.stat-card-warning .stat-icon { color: var(--warning); }
+
+.stat-card-error { border-left-color: var(--danger); }
+.stat-card-error .stat-icon { color: var(--danger); }
+
+/* Velocity Grid */
+.velocity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+}
+
+.velocity-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: white;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.velocity-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+}
+
+.velocity-card:nth-child(2) {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+}
+
+.velocity-card:nth-child(2):hover {
+  box-shadow: 0 6px 20px rgba(245, 87, 108, 0.6);
+}
+
+.velocity-card:nth-child(3) {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+}
+
+.velocity-card:nth-child(3):hover {
+  box-shadow: 0 6px 20px rgba(79, 172, 254, 0.6);
+}
+
+.velocity-card:nth-child(4) {
+  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  box-shadow: 0 4px 15px rgba(67, 233, 123, 0.4);
+}
+
+.velocity-card:nth-child(4):hover {
+  box-shadow: 0 6px 20px rgba(67, 233, 123, 0.6);
+}
+
+.velocity-icon {
+  font-size: 36px;
+  flex-shrink: 0;
+  opacity: 0.95;
+}
+
+.velocity-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.velocity-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  opacity: 0.9;
+  margin-bottom: 6px;
+  letter-spacing: 0.5px;
+}
+
+.velocity-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Responsividade */
+@media (max-width: 768px) {
+  .badges-container {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .velocity-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .badge-value {
+    font-size: 16px;
+  }
+  
+  .stat-value {
+    font-size: 24px;
+  }
+  
+  .velocity-value {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .badges-container,
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
