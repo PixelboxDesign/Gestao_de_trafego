@@ -40,7 +40,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static('public'));
 
-// ─── Estado Global (somente dados, sem WhatsApp) ─────────────────────────────
+// ─── Estado Global (dados + múltiplas sessões WhatsApp) ──────────────────────
 
 const state = {
   campanha: {
@@ -50,12 +50,37 @@ const state = {
     index_atual: 0,
     timeout_id: null,
   },
+  // 🔄 NOVO: Sistema de múltiplas sessões WhatsApp
+  sessoes: [
+    // Cada sessão representa um número WhatsApp conectado
+    // Exemplo:
+    // {
+    //   id: 'whatsapp-1',
+    //   numero: '+5511XXXX1111',
+    //   status: 'conectado' | 'desconectado' | 'conectando',
+    //   mensagensHoje: 15,
+    //   limiteDaily: 40,
+    //   ultimoEnvio: 1734180000000,
+    //   qrCode: 'data:image/png;base64...',
+    //   conectadoEm: '2024-12-14T10:30:00Z'
+    // }
+  ],
+  // Configurações de rodízio
+  rodizio: {
+    ativo: true,
+    limite_por_numero: 40,
+    estrategia: 'aleatorio', // 'aleatorio' ou 'round-robin'
+    resetar_meia_noite: true,
+    ultimo_reset: null,
+    proximo_indice: 0 // Para estratégia round-robin
+  },
   logs: [],
   cache: {
     numeros: { data: null, timestamp: 0 },
     disparados: { data: null, timestamp: 0 },
     config: { data: null, timestamp: 0 },
     media: { data: null, timestamp: 0 },
+    sessoes: { data: null, timestamp: 0 }, // NOVO: cache de sessões
   }
 };
 
@@ -224,12 +249,291 @@ function invalidarCache(tipo) {
     state.cache.disparados = { data: null, timestamp: 0 };
     state.cache.config = { data: null, timestamp: 0 };
     state.cache.media = { data: null, timestamp: 0 };
+    state.cache.sessoes = { data: null, timestamp: 0 };
     console.log('🗑️ Cache invalidado completamente');
   } else if (state.cache[tipo]) {
     state.cache[tipo] = { data: null, timestamp: 0 };
     console.log(`🗑️ Cache invalidado: ${tipo}`);
   }
 }
+
+// ─── Gerenciamento de Múltiplas Sessões WhatsApp ────────────────────────────
+
+/**
+ * Adiciona uma nova sessão WhatsApp ao sistema
+ */
+function adicionarSessao(sessionId, limiteDaily = 40) {
+  const novaSessao = {
+    id: sessionId,
+    numero: null, // Será preenchido após conexão
+    status: 'conectando',
+    mensagensHoje: 0,
+    limiteDaily: limiteDaily,
+    ultimoEnvio: null,
+    qrCode: null,
+    conectadoEm: null,
+    erros: 0
+  };
+  
+  state.sessoes.push(novaSessao);
+  log('info', `📱 Nova sessão adicionada: ${sessionId}`);
+  
+  return novaSessao;
+}
+
+/**
+ * Remove uma sessão WhatsApp
+ */
+function removerSessao(sessionId) {
+  const index = state.sessoes.findIndex(s => s.id === sessionId);
+  if (index !== -1) {
+    state.sessoes.splice(index, 1);
+    log('info', `🗑️ Sessão removida: ${sessionId}`);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Atualiza status de uma sessão
+ */
+function atualizarSessao(sessionId, updates) {
+  const sessao = state.sessoes.find(s => s.id === sessionId);
+  if (sessao) {
+    Object.assign(sessao, updates);
+    return sessao;
+  }
+  return null;
+}
+
+/**
+ * Busca uma sessão por ID
+ */
+function buscarSessao(sessionId) {
+  return state.sessoes.find(s => s.id === sessionId);
+}
+
+/**
+ * Retorna sessões disponíveis para envio (conectadas e abaixo do limite)
+ */
+function sessoesDisponiveis() {
+  const disponiveis = state.sessoes.filter(s => 
+    s.status === 'conectado' && 
+    s.mensagensHoje < s.limiteDaily
+  );
+  
+  return disponiveis;
+}
+
+/**
+ * Seleciona próxima sessão para envio baseado na estratégia configurada
+ */
+function selecionarProximaSessao() {
+  const disponiveis = sessoesDisponiveis();
+  
+  if (disponiveis.length === 0) {
+    log('warning', '⚠️ Nenhuma sessão disponível para envio');
+    return null;
+  }
+  
+  if (state.rodizio.estrategia === 'aleatorio') {
+    // Estratégia aleatória
+    const index = Math.floor(Math.random() * disponiveis.length);
+    return disponiveis[index];
+  } else {
+    // Estratégia round-robin
+    const sessao = disponiveis[state.rodizio.proximo_indice % disponiveis.length];
+    state.rodizio.proximo_indice++;
+    return sessao;
+  }
+}
+
+/**
+ * Incrementa contador de mensagens de uma sessão
+ */
+function registrarEnvio(sessionId) {
+  const sessao = buscarSessao(sessionId);
+  if (sessao) {
+    sessao.mensagensHoje++;
+    sessao.ultimoEnvio = Date.now();
+    
+    log('info', `📊 ${sessionId}: ${sessao.mensagensHoje}/${sessao.limiteDaily} msgs hoje`);
+    
+    // Verifica se atingiu o limite
+    if (sessao.mensagensHoje >= sessao.limiteDaily) {
+      log('warning', `⚠️ ${sessionId} atingiu limite diário (${sessao.limiteDaily} msgs)`);
+    }
+  }
+}
+
+/**
+ * Reseta contadores de todas as sessões (executar à meia-noite)
+ */
+function resetarContadoresSessoes() {
+  let total = 0;
+  state.sessoes.forEach(sessao => {
+    total += sessao.mensagensHoje;
+    sessao.mensagensHoje = 0;
+    sessao.ultimoEnvio = null;
+  });
+  
+  state.rodizio.ultimo_reset = new Date().toISOString();
+  state.rodizio.proximo_indice = 0;
+  
+  log('success', `🔄 Contadores resetados: ${total} msgs ontem → 0 msgs hoje`);
+  
+  return total;
+}
+
+/**
+ * Verifica se precisa resetar contadores (meia-noite)
+ */
+function verificarResetMeiaNoite() {
+  if (!state.rodizio.resetar_meia_noite) return;
+  
+  const agora = new Date();
+  const ultimoReset = state.rodizio.ultimo_reset ? new Date(state.rodizio.ultimo_reset) : null;
+  
+  // Se nunca resetou OU já passou da meia-noite desde o último reset
+  if (!ultimoReset || agora.getDate() !== ultimoReset.getDate()) {
+    resetarContadoresSessoes();
+  }
+}
+
+/**
+ * Retorna estatísticas consolidadas de todas as sessões
+ */
+function estatisticasSessoes() {
+  const total = state.sessoes.length;
+  const conectadas = state.sessoes.filter(s => s.status === 'conectado').length;
+  const disponiveis = sessoesDisponiveis().length;
+  
+  const mensagensEnviadas = state.sessoes.reduce((sum, s) => sum + s.mensagensHoje, 0);
+  const limiteTotal = state.sessoes.reduce((sum, s) => sum + s.limiteDaily, 0);
+  
+  return {
+    total,
+    conectadas,
+    disponiveis,
+    mensagensEnviadas,
+    limiteTotal,
+    percentualUso: limiteTotal > 0 ? (mensagensEnviadas / limiteTotal * 100).toFixed(1) : 0,
+    sessoes: state.sessoes.map(s => ({
+      id: s.id,
+      numero: s.numero,
+      status: s.status,
+      mensagensHoje: s.mensagensHoje,
+      limiteDaily: s.limiteDaily,
+      percentual: ((s.mensagensHoje / s.limiteDaily) * 100).toFixed(1)
+    }))
+  };
+}
+
+// ─── Persistência de Sessões no Cloudinary ───────────────────────────────────
+
+const SESSOES_CLOUDINARY_ID = 'whatsapp-disparo-sessoes.json';
+
+async function salvarSessoesCloudinary() {
+  try {
+    const tempFile = './data/temp-sessoes.json';
+    
+    // Salva apenas metadados (sem dados sensíveis)
+    const sessoesParaSalvar = state.sessoes.map(s => ({
+      id: s.id,
+      numero: s.numero,
+      mensagensHoje: s.mensagensHoje,
+      limiteDaily: s.limiteDaily,
+      ultimoEnvio: s.ultimoEnvio,
+      status: s.status === 'conectado' ? 'desconectado' : s.status // Força desconexão após deploy
+    }));
+    
+    const dados = {
+      sessoes: sessoesParaSalvar,
+      rodizio: state.rodizio,
+      atualizado_em: new Date().toISOString()
+    };
+    
+    await salvarJSON(tempFile, dados);
+    
+    const result = await cloudinary.uploader.upload(tempFile, {
+      resource_type: 'raw',
+      public_id: SESSOES_CLOUDINARY_ID,
+      overwrite: true,
+      type: 'authenticated'
+    });
+    
+    console.log('✅ Sessões salvas no Cloudinary');
+    return result;
+  } catch (err) {
+    console.error('❌ Erro ao salvar sessões no Cloudinary:', err.message);
+    throw err;
+  }
+}
+
+async function lerSessoesCloudinary() {
+  try {
+    const url = cloudinary.url(SESSOES_CLOUDINARY_ID, {
+      resource_type: 'raw',
+      type: 'authenticated',
+      sign_url: true
+    });
+    
+    const response = await axios.get(url, { timeout: 10000 });
+    console.log('✅ Sessões lidas do Cloudinary');
+    
+    return response.data;
+  } catch (err) {
+    if (err.response?.status === 404) {
+      console.log('ℹ️ Arquivo de sessões não existe no Cloudinary (primeira execução)');
+      return null;
+    }
+    console.error('❌ Erro ao ler sessões do Cloudinary:', err.message);
+    return null;
+  }
+}
+
+async function carregarSessoesIniciais() {
+  try {
+    const dados = await lerSessoesCloudinary();
+    
+    if (dados) {
+      // Restaura configurações de rodízio
+      if (dados.rodizio) {
+        state.rodizio = { ...state.rodizio, ...dados.rodizio };
+      }
+      
+      // Restaura sessões (mas marcadas como desconectadas)
+      if (dados.sessoes && Array.isArray(dados.sessoes)) {
+        state.sessoes = dados.sessoes.map(s => ({
+          ...s,
+          status: 'desconectado',
+          qrCode: null,
+          conectadoEm: null
+        }));
+        
+        log('info', `📱 ${state.sessoes.length} sessões restauradas do Cloudinary`);
+      }
+      
+      // Verifica se precisa resetar contadores
+      verificarResetMeiaNoite();
+    } else {
+      // Primeira execução: cria sessão padrão
+      adicionarSessao('whatsapp-1', 40);
+      log('info', '📱 Primeira execução: sessão padrão criada');
+    }
+  } catch (err) {
+    console.error('❌ Erro ao carregar sessões:', err);
+    // Cria sessão padrão em caso de erro
+    if (state.sessoes.length === 0) {
+      adicionarSessao('whatsapp-1', 40);
+    }
+  }
+}
+
+// Timer para verificar reset à meia-noite (roda a cada 1 hora)
+setInterval(() => {
+  verificarResetMeiaNoite();
+}, 60 * 60 * 1000); // 1 hora
 
 // ─── Funções Cloudinary para Config (PERSISTE ENTRE DEPLOYS!) ───────────────
 
@@ -655,6 +959,209 @@ app.get('/api/status', async (req, res) => {
 app.get('/api/logs', (req, res) => {
   const limit = parseInt(req.query.limit) || 100;
   res.json(state.logs.slice(-limit).reverse());
+});
+
+// ─── Rotas de Gerenciamento de Sessões WhatsApp ──────────────────────────────
+
+/**
+ * GET /api/sessoes - Lista todas as sessões
+ */
+app.get('/api/sessoes', (req, res) => {
+  res.json({
+    ok: true,
+    sessoes: state.sessoes,
+    rodizio: state.rodizio,
+    estatisticas: estatisticasSessoes()
+  });
+});
+
+/**
+ * POST /api/sessoes/adicionar - Adiciona nova sessão
+ */
+app.post('/api/sessoes/adicionar', async (req, res) => {
+  try {
+    const { limiteDaily } = req.body;
+    
+    // Gera ID único
+    const sessionId = `whatsapp-${state.sessoes.length + 1}`;
+    
+    // Adiciona sessão
+    const sessao = adicionarSessao(sessionId, limiteDaily || 40);
+    
+    // Salva no Cloudinary
+    await salvarSessoesCloudinary();
+    
+    res.json({
+      ok: true,
+      sessao,
+      mensagem: `Sessão ${sessionId} criada. Aguardando conexão...`
+    });
+  } catch (err) {
+    console.error('❌ Erro ao adicionar sessão:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+/**
+ * DELETE /api/sessoes/:sessionId - Remove sessão
+ */
+app.delete('/api/sessoes/:sessionId', async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    
+    const removido = removerSessao(sessionId);
+    
+    if (removido) {
+      // Salva no Cloudinary
+      await salvarSessoesCloudinary();
+      
+      // TODO: Desconectar sessão na API local
+      chamarAPILocal(`/api/desconectar/${sessionId}`, 'POST');
+      
+      res.json({
+        ok: true,
+        mensagem: `Sessão ${sessionId} removida com sucesso`
+      });
+    } else {
+      res.status(404).json({
+        ok: false,
+        erro: 'Sessão não encontrada'
+      });
+    }
+  } catch (err) {
+    console.error('❌ Erro ao remover sessão:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+/**
+ * PUT /api/sessoes/:sessionId - Atualiza sessão
+ */
+app.put('/api/sessoes/:sessionId', async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const updates = req.body;
+    
+    const sessao = atualizarSessao(sessionId, updates);
+    
+    if (sessao) {
+      // Salva no Cloudinary
+      await salvarSessoesCloudinary();
+      
+      res.json({
+        ok: true,
+        sessao,
+        mensagem: 'Sessão atualizada com sucesso'
+      });
+    } else {
+      res.status(404).json({
+        ok: false,
+        erro: 'Sessão não encontrada'
+      });
+    }
+  } catch (err) {
+    console.error('❌ Erro ao atualizar sessão:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+/**
+ * POST /api/sessoes/:sessionId/conectar - Solicita QR code para conexão
+ */
+app.post('/api/sessoes/:sessionId/conectar', async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    
+    const sessao = buscarSessao(sessionId);
+    if (!sessao) {
+      return res.status(404).json({ ok: false, erro: 'Sessão não encontrada' });
+    }
+    
+    // Atualiza status
+    atualizarSessao(sessionId, { status: 'conectando' });
+    
+    // Chama API local para gerar QR code
+    const result = await chamarAPILocal(`/api/conectar/${sessionId}`, 'POST');
+    
+    if (result.ok) {
+      atualizarSessao(sessionId, {
+        qrCode: result.data.qrCode
+      });
+      
+      res.json({
+        ok: true,
+        qrCode: result.data.qrCode,
+        mensagem: 'Escaneie o QR code com seu WhatsApp'
+      });
+    } else {
+      atualizarSessao(sessionId, { status: 'erro' });
+      res.status(500).json({ ok: false, erro: result.erro });
+    }
+  } catch (err) {
+    console.error('❌ Erro ao conectar sessão:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+/**
+ * POST /api/rodizio/config - Atualiza configurações de rodízio
+ */
+app.post('/api/rodizio/config', async (req, res) => {
+  try {
+    const { limite_por_numero, estrategia, resetar_meia_noite } = req.body;
+    
+    if (limite_por_numero !== undefined) {
+      state.rodizio.limite_por_numero = parseInt(limite_por_numero);
+      
+      // Atualiza limite de todas as sessões existentes
+      state.sessoes.forEach(s => {
+        s.limiteDaily = parseInt(limite_por_numero);
+      });
+    }
+    
+    if (estrategia) {
+      state.rodizio.estrategia = estrategia;
+    }
+    
+    if (resetar_meia_noite !== undefined) {
+      state.rodizio.resetar_meia_noite = resetar_meia_noite;
+    }
+    
+    // Salva no Cloudinary
+    await salvarSessoesCloudinary();
+    
+    log('success', `✅ Configurações de rodízio atualizadas: ${JSON.stringify(state.rodizio)}`);
+    
+    res.json({
+      ok: true,
+      rodizio: state.rodizio,
+      mensagem: 'Configurações de rodízio atualizadas'
+    });
+  } catch (err) {
+    console.error('❌ Erro ao atualizar config de rodízio:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+/**
+ * POST /api/rodizio/resetar - Reseta contadores manualmente
+ */
+app.post('/api/rodizio/resetar', async (req, res) => {
+  try {
+    const totalAnterior = resetarContadoresSessoes();
+    
+    // Salva no Cloudinary
+    await salvarSessoesCloudinary();
+    
+    res.json({
+      ok: true,
+      totalAnterior,
+      mensagem: `Contadores resetados. Total ontem: ${totalAnterior} msgs`
+    });
+  } catch (err) {
+    console.error('❌ Erro ao resetar contadores:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
 });
 
 // ─── Configuração de Upload (Multer + Cloudinary) ───────────────────────────
@@ -1356,6 +1863,18 @@ function calcularIntervalo(config) {
 
 async function enviarMensagem(numero, config) {
   try {
+    // ═══ VERIFICA RESET À MEIA-NOITE ═══
+    verificarResetMeiaNoite();
+    
+    // ═══ SELECIONA SESSÃO DISPONÍVEL ═══
+    const sessao = selecionarProximaSessao();
+    
+    if (!sessao) {
+      throw new Error('Nenhuma sessão WhatsApp disponível (todas atingiram o limite ou desconectadas)');
+    }
+    
+    log('info', `📱 Usando ${sessao.id} (${sessao.mensagensHoje}/${sessao.limiteDaily} msgs hoje)`);
+    
     // Usa cache para reduzir requests
     const media = await lerMediaComCache();
     const disparados = await lerDisparadosComCache();
@@ -1388,26 +1907,42 @@ async function enviarMensagem(numero, config) {
       }
     }
     
-    // Chama API local
+    // ═══ CHAMA API LOCAL COM SESSION_ID ESPECÍFICO ═══
     const result = await chamarAPILocal('/api/enviar', 'POST', {
       numero,
       mensagem: mensagemEscolhida,
-      midia: midiaUrl
+      midia: midiaUrl,
+      sessionId: sessao.id  // 🔄 NOVO: Especifica qual sessão usar
     });
     
     if (result.ok) {
       disparados[numero] = {
         status: 'enviado',
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        sessionId: sessao.id  // 🔄 NOVO: Registra qual sessão foi usada
       };
-      log('success', `Enviado para ${numero}`);
+      
+      // 🔄 NOVO: Incrementa contador da sessão
+      registrarEnvio(sessao.id);
+      
+      // Salva sessões no Cloudinary
+      await salvarSessoesCloudinary();
+      
+      log('success', `Enviado para ${numero} via ${sessao.id}`);
     } else {
       disparados[numero] = {
         status: 'erro',
         timestamp: new Date().toISOString(),
-        erro: result.erro
+        erro: result.erro,
+        sessionId: sessao.id
       };
-      log('error', `Erro ao enviar para ${numero}: ${result.erro}`);
+      
+      // Incrementa contador de erros da sessão
+      atualizarSessao(sessao.id, {
+        erros: (sessao.erros || 0) + 1
+      });
+      
+      log('error', `Erro ao enviar para ${numero} via ${sessao.id}: ${result.erro}`);
     }
     
     // Salva usando cache
@@ -1491,6 +2026,10 @@ async function iniciar() {
   
   // NÃO cria arquivos padrão - deixa vazio para forçar leitura do Cloudinary
   // Os arquivos serão criados automaticamente quando houver dados do Cloudinary
+  
+  // 🔄 NOVO: Carrega sessões do Cloudinary
+  console.log('📱 Carregando sessões WhatsApp...');
+  await carregarSessoesIniciais();
   
   // Tenta carregar config do Cloudinary (PERSISTE!)
   let configInicial = await lerConfigCloudinary();
