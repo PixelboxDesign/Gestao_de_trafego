@@ -239,6 +239,21 @@ async function carregarStatus() {
       data.estatisticas.erros
     );
     
+    // 🔄 NOVO: Atualizar informações de sessões no dashboard
+    if (data.sessoes) {
+      const sessoesInfo = data.sessoes;
+      
+      // Atualiza badge de campanha para incluir info de sessões se houver múltiplas
+      if (sessoesInfo.total > 1) {
+        const badgeCampanha = document.getElementById('badgeCampanha');
+        const statusAtual = campanha.ativa ? (campanha.pausada ? 'Pausada' : 'Ativa') : 'Inativa';
+        badgeCampanha.textContent = `${statusAtual} (${sessoesInfo.conectadas}/${sessoesInfo.total} 📱)`;
+      }
+      
+      // Carrega cards de sessões no dashboard
+      carregarSessoesDashboard();
+    }
+    
     // Atualizar botões de campanha (Dashboard)
     const btnIniciar = document.getElementById('btnIniciar');
     const btnPausar = document.getElementById('btnPausar');
@@ -2989,4 +3004,140 @@ document.addEventListener('DOMContentLoaded', () => {
       carregarSessoes();
     }
   }, 30000);
+});
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SESSÕES NO DASHBOARD
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Carrega e renderiza sessões no dashboard principal
+ */
+async function carregarSessoesDashboard() {
+  try {
+    const res = await fetch('/api/sessoes');
+    const data = await res.json();
+    
+    if (data.ok) {
+      renderizarSessoesDashboard(data.sessoes || []);
+    }
+  } catch (err) {
+    console.error('Erro ao carregar sessões no dashboard:', err);
+    const container = document.getElementById('sessoesDashboard');
+    if (container) {
+      container.innerHTML = '<div class="sessao-dashboard-loading">Erro ao carregar sessões</div>';
+    }
+  }
+}
+
+/**
+ * Renderiza sessões no dashboard
+ */
+function renderizarSessoesDashboard(sessoes) {
+  const container = document.getElementById('sessoesDashboard');
+  if (!container) return;
+  
+  if (!sessoes || sessoes.length === 0) {
+    container.innerHTML = `
+      <div class="sessao-dashboard-empty">
+        <div class="sessao-dashboard-empty-icon">📱</div>
+        <div class="sessao-dashboard-empty-text">
+          Nenhuma sessão WhatsApp configurada
+        </div>
+        <a href="#" class="btn btn-sm btn-primary" onclick="showPage('whatsapp'); return false;">
+          Configurar Sessões
+        </a>
+      </div>
+    `;
+    return;
+  }
+  
+  // Detecta qual sessão foi usada por último (baseado em ultimoEnvio)
+  let sessaoEmUso = null;
+  let ultimoEnvioMaisRecente = 0;
+  
+  sessoes.forEach(sessao => {
+    if (sessao.ultimoEnvio && sessao.ultimoEnvio > ultimoEnvioMaisRecente) {
+      ultimoEnvioMaisRecente = sessao.ultimoEnvio;
+      sessaoEmUso = sessao.id;
+    }
+  });
+  
+  container.innerHTML = sessoes.map(sessao => {
+    const percentual = sessao.limiteDaily > 0 
+      ? (sessao.mensagensHoje / sessao.limiteDaily * 100).toFixed(0)
+      : 0;
+    
+    const statusClass = sessao.status === 'conectado' ? 'conectada' 
+                      : sessao.status === 'conectando' ? 'conectando' 
+                      : 'desconectada';
+    
+    const emUso = sessao.id === sessaoEmUso ? 'em-uso' : '';
+    
+    const statusIcon = sessao.status === 'conectado' ? '✅' 
+                     : sessao.status === 'conectando' ? '⏳' 
+                     : '⚪';
+    
+    return `
+      <div class="sessao-dashboard-item ${statusClass} ${emUso}">
+        <div class="sessao-dashboard-icon">${statusIcon}</div>
+        <div class="sessao-dashboard-info">
+          <div class="sessao-dashboard-id">${sessao.id}</div>
+          ${sessao.numero ? `
+            <div class="sessao-dashboard-numero">${sessao.numero}</div>
+          ` : ''}
+          ${sessao.status === 'conectado' ? `
+            <div class="sessao-dashboard-contador">
+              ${sessao.mensagensHoje}/${sessao.limiteDaily} msgs (${percentual}%)
+            </div>
+          ` : `
+            <div class="sessao-dashboard-contador">
+              ${sessao.status === 'conectando' ? 'Aguardando QR...' : 'Desconectada'}
+            </div>
+          `}
+        </div>
+        ${emUso ? '<div class="sessao-dashboard-badge em-uso">Em Uso</div>' : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+/**
+ * Adiciona carregamento de sessões ao dashboard
+ */
+function inicializarSessoesDashboard() {
+  const pageDashboard = document.getElementById('page-dashboard');
+  if (!pageDashboard) return;
+  
+  // Observer para detectar quando dashboard fica visível
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      if (mutation.target.classList.contains('active')) {
+        carregarSessoesDashboard();
+      }
+    });
+  });
+  
+  observer.observe(pageDashboard, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+  
+  // Carrega imediatamente se dashboard já estiver ativo
+  if (pageDashboard.classList.contains('active')) {
+    carregarSessoesDashboard();
+  }
+  
+  // Atualiza sessões no dashboard a cada 15 segundos
+  setInterval(() => {
+    if (pageDashboard.classList.contains('active')) {
+      carregarSessoesDashboard();
+    }
+  }, 15000);
+}
+
+// Inicializa quando página carregar
+document.addEventListener('DOMContentLoaded', () => {
+  inicializarSessoesDashboard();
 });

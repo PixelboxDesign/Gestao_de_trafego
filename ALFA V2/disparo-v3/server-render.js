@@ -937,6 +937,9 @@ app.get('/api/status', async (req, res) => {
     ? { status: 'connected', numero: whatsappResult.data.numero }
     : { status: 'disconnected', numero: null };
   
+  // 🔄 NOVO: Adiciona estatísticas de sessões
+  const estatisticasSessao = estatisticasSessoes();
+  
   res.json({
     whatsapp: whatsappStatus,
     campanha: {
@@ -949,6 +952,15 @@ app.get('/api/status', async (req, res) => {
       enviados,
       erros,
       pendentes,
+    },
+    // 🔄 NOVO: Inclui dados de sessões
+    sessoes: {
+      total: estatisticasSessao.total,
+      conectadas: estatisticasSessao.conectadas,
+      disponiveis: estatisticasSessao.disponiveis,
+      mensagensHoje: estatisticasSessao.mensagensEnviadas,
+      limiteTotal: estatisticasSessao.limiteTotal,
+      percentualUso: estatisticasSessao.percentualUso
     },
     config,
   });

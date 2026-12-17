@@ -2415,3 +2415,145 @@ h3 {
     width: 100%;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SESSÕES NO DASHBOARD
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.sessoes-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.sessao-dashboard-item {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 15px;
+  border-radius: 10px;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.sessao-dashboard-item:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.sessao-dashboard-item.conectada {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.sessao-dashboard-item.desconectada {
+  background: linear-gradient(135deg, #757575 0%, #9e9e9e 100%);
+  opacity: 0.6;
+}
+
+.sessao-dashboard-item.conectando {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.sessao-dashboard-item.em-uso {
+  animation: pulse-border 2s infinite;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+@keyframes pulse-border {
+  0%, 100% {
+    border-color: rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4);
+  }
+  50% {
+    border-color: rgba(255, 255, 255, 1);
+    box-shadow: 0 0 0 8px rgba(255, 255, 255, 0);
+  }
+}
+
+.sessao-dashboard-icon {
+  font-size: 32px;
+  min-width: 40px;
+  text-align: center;
+}
+
+.sessao-dashboard-info {
+  flex: 1;
+}
+
+.sessao-dashboard-id {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.sessao-dashboard-numero {
+  font-size: 11px;
+  opacity: 0.9;
+  margin-bottom: 4px;
+}
+
+.sessao-dashboard-contador {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.95;
+}
+
+.sessao-dashboard-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sessao-dashboard-badge.em-uso {
+  background: rgba(255, 255, 255, 0.4);
+  animation: pulse-badge 1.5s infinite;
+}
+
+@keyframes pulse-badge {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.sessao-dashboard-loading {
+  text-align: center;
+  padding: 20px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.sessao-dashboard-empty {
+  text-align: center;
+  padding: 20px;
+  color: var(--text-secondary);
+}
+
+.sessao-dashboard-empty-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+  opacity: 0.3;
+}
+
+.sessao-dashboard-empty-text {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+/* Responsividade */
+@media (max-width: 768px) {
+  .sessoes-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
