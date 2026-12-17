@@ -2591,3 +2591,402 @@ async function carregarMensagens() {
     renderizarMensagens();
   }
 }
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// GERENCIAMENTO DE MÚLTIPLAS SESSÕES WHATSAPP
+// ═══════════════════════════════════════════════════════════════════════════
+
+let sessoesState = {
+  sessoes: [],
+  rodizio: {
+    ativo: true,
+    limite_por_numero: 40,
+    estrategia: 'aleatorio',
+    resetar_meia_noite: true
+  },
+  estatisticas: null
+};
+
+/**
+ * Carrega sessões do servidor
+ */
+async function carregarSessoes() {
+  try {
+    const res = await fetch('/api/sessoes');
+    const data = await res.json();
+    
+    if (data.ok) {
+      sessoesState.sessoes = data.sessoes || [];
+      sessoesState.rodizio = data.rodizio || sessoesState.rodizio;
+      sessoesState.estatisticas = data.estatisticas || null;
+      
+      renderizarSessoes();
+      atualizarEstatisticasSessoes();
+      atualizarConfigRodizio();
+    }
+  } catch (err) {
+    console.error('Erro ao carregar sessões:', err);
+  }
+}
+
+/**
+ * Renderiza lista de sessões
+ */
+function renderizarSessoes() {
+  const container = document.getElementById('sessoesContainer');
+  
+  if (!sessoesState.sessoes || sessoesState.sessoes.length === 0) {
+    container.innerHTML = `
+      <div class="sessoes-empty">
+        <div class="sessoes-empty-icon">📱</div>
+        <div class="sessoes-empty-text">Nenhuma sessão WhatsApp configurada</div>
+        <div class="sessoes-empty-text" style="font-size: 13px; margin-top: 10px;">
+          Clique em "Adicionar Novo Número" para começar
+        </div>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = sessoesState.sessoes.map(sessao => {
+    const percentual = sessao.limiteDaily > 0 
+      ? (sessao.mensagensHoje / sessao.limiteDaily * 100).toFixed(1)
+      : 0;
+    
+    const statusClass = sessao.status === 'conectado' ? 'conectada' 
+                      : sessao.status === 'conectando' ? 'conectando' 
+                      : 'desconectada';
+    
+    const statusText = sessao.status === 'conectado' ? 'Conectada' 
+                     : sessao.status === 'conectando' ? 'Conectando...' 
+                     : 'Desconectada';
+    
+    return `
+      <div class="sessao-card ${statusClass}">
+        <div class="sessao-header">
+          <div class="sessao-info">
+            <div class="sessao-id">📱 ${sessao.id}</div>
+            <div class="sessao-numero">
+              ${sessao.numero || '⏳ Aguardando conexão...'}
+            </div>
+          </div>
+          <div class="sessao-status-badge ${statusClass}">
+            ${statusText}
+          </div>
+        </div>
+        
+        ${sessao.status === 'conectando' && sessao.qrCode ? `
+          <div class="sessao-qr-container">
+            <img src="${sessao.qrCode}" alt="QR Code">
+            <div class="sessao-qr-instrucoes">
+              📱 Escaneie com seu WhatsApp<br>
+              <small>WhatsApp → Aparelhos conectados → Conectar</small>
+            </div>
+          </div>
+        ` : ''}
+        
+        ${sessao.status === 'conectado' ? `
+          <div class="sessao-contador">
+            <div class="sessao-contador-label">Mensagens Hoje</div>
+            <div class="sessao-contador-valor">
+              <span class="atual">${sessao.mensagensHoje}</span> / ${sessao.limiteDaily}
+            </div>
+            <div class="sessao-contador-progresso">
+              <div class="sessao-contador-progresso-fill" style="width: ${percentual}%"></div>
+            </div>
+          </div>
+        ` : ''}
+        
+        <div class="sessao-actions">
+          ${sessao.status === 'desconectado' || sessao.status === 'conectando' ? `
+            <button class="btn btn-primary" onclick="conectarSessao('${sessao.id}')">
+              🔗 ${sessao.status === 'conectando' ? 'Recarregar QR' : 'Conectar'}
+            </button>
+          ` : ''}
+          
+          ${sessao.status === 'conectado' ? `
+            <button class="btn btn-warning" onclick="desconectarSessao('${sessao.id}')">
+              🔌 Desconectar
+            </button>
+          ` : ''}
+          
+          <button class="btn btn-danger" onclick="removerSessao('${sessao.id}')">
+            🗑️ Remover
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/**
+ * Atualiza estatísticas do rodízio
+ */
+function atualizarEstatisticasSessoes() {
+  if (!sessoesState.estatisticas) return;
+  
+  const stats = sessoesState.estatisticas;
+  
+  document.getElementById('totalSessoes').textContent = stats.total || 0;
+  document.getElementById('sessoesConectadas').textContent = stats.conectadas || 0;
+  document.getElementById('totalMensagensHoje').textContent = stats.mensagensEnviadas || 0;
+  document.getElementById('limiteTotalDiario').textContent = stats.limiteTotal || 0;
+  
+  const percentual = stats.percentualUso || 0;
+  document.getElementById('progressoPercentual').textContent = `${percentual}%`;
+  document.getElementById('progressoFill').style.width = `${percentual}%`;
+  
+  // Muda cor da barra conforme uso
+  const fill = document.getElementById('progressoFill');
+  if (percentual >= 90) {
+    fill.style.background = 'linear-gradient(90deg, var(--danger) 0%, var(--warning) 100%)';
+  } else if (percentual >= 70) {
+    fill.style.background = 'linear-gradient(90deg, var(--warning) 0%, var(--primary) 100%)';
+  } else {
+    fill.style.background = 'linear-gradient(90deg, var(--primary) 0%, var(--success) 100%)';
+  }
+}
+
+/**
+ * Atualiza campos de configuração de rodízio
+ */
+function atualizarConfigRodizio() {
+  document.getElementById('rodizioLimite').value = sessoesState.rodizio.limite_por_numero || 40;
+  
+  const estrategia = sessoesState.rodizio.estrategia || 'aleatorio';
+  document.querySelector(`input[name="estrategia"][value="${estrategia}"]`).checked = true;
+  
+  document.getElementById('rodizioResetarMeiaNoite').checked = 
+    sessoesState.rodizio.resetar_meia_noite !== false;
+}
+
+/**
+ * Adiciona nova sessão
+ */
+async function adicionarSessao() {
+  const limiteDaily = parseInt(document.getElementById('rodizioLimite').value) || 40;
+  
+  if (!confirm(`Adicionar novo número WhatsApp?\n\nLimite diário: ${limiteDaily} msgs/dia`)) {
+    return;
+  }
+  
+  try {
+    const res = await fetch('/api/sessoes/adicionar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ limiteDaily })
+    });
+    
+    const data = await res.json();
+    
+    if (data.ok) {
+      alert(`✅ ${data.mensagem}\n\nAgora clique em "Conectar" para gerar o QR code.`);
+      await carregarSessoes();
+    } else {
+      alert(`❌ Erro: ${data.erro}`);
+    }
+  } catch (err) {
+    console.error('Erro ao adicionar sessão:', err);
+    alert('❌ Erro ao adicionar sessão. Veja o console.');
+  }
+}
+
+/**
+ * Conecta sessão (gera QR code)
+ */
+async function conectarSessao(sessionId) {
+  try {
+    const res = await fetch(`/api/sessoes/${sessionId}/conectar`, {
+      method: 'POST'
+    });
+    
+    const data = await res.json();
+    
+    if (data.ok) {
+      await carregarSessoes();
+    } else {
+      alert(`❌ Erro: ${data.erro}`);
+    }
+  } catch (err) {
+    console.error('Erro ao conectar sessão:', err);
+    alert('❌ Erro ao conectar sessão. Veja o console.');
+  }
+}
+
+/**
+ * Desconecta sessão
+ */
+async function desconectarSessao(sessionId) {
+  if (!confirm(`Desconectar ${sessionId}?`)) return;
+  
+  try {
+    const res = await fetch(`/api/sessoes/${sessionId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'desconectado' })
+    });
+    
+    const data = await res.json();
+    
+    if (data.ok) {
+      alert('✅ Sessão desconectada');
+      await carregarSessoes();
+    } else {
+      alert(`❌ Erro: ${data.erro}`);
+    }
+  } catch (err) {
+    console.error('Erro ao desconectar sessão:', err);
+    alert('❌ Erro ao desconectar sessão. Veja o console.');
+  }
+}
+
+/**
+ * Remove sessão
+ */
+async function removerSessao(sessionId) {
+  if (!confirm(`⚠️ Remover ${sessionId}?\n\nIsso é PERMANENTE e irá desconectar o WhatsApp.`)) {
+    return;
+  }
+  
+  try {
+    const res = await fetch(`/api/sessoes/${sessionId}`, {
+      method: 'DELETE'
+    });
+    
+    const data = await res.json();
+    
+    if (data.ok) {
+      alert('✅ Sessão removida com sucesso');
+      await carregarSessoes();
+    } else {
+      alert(`❌ Erro: ${data.erro}`);
+    }
+  } catch (err) {
+    console.error('Erro ao remover sessão:', err);
+    alert('❌ Erro ao remover sessão. Veja o console.');
+  }
+}
+
+/**
+ * Salva configurações de rodízio
+ */
+async function salvarConfigRodizio() {
+  const limiteInput = document.getElementById('rodizioLimite');
+  const estrategiaInput = document.querySelector('input[name="estrategia"]:checked');
+  const resetarInput = document.getElementById('rodizioResetarMeiaNoite');
+  
+  const limite_por_numero = parseInt(limiteInput.value);
+  const estrategia = estrategiaInput.value;
+  const resetar_meia_noite = resetarInput.checked;
+  
+  if (limite_por_numero < 10 || limite_por_numero > 100) {
+    alert('⚠️ Limite deve estar entre 10 e 100 msgs/dia');
+    return;
+  }
+  
+  try {
+    const res = await fetch('/api/rodizio/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        limite_por_numero,
+        estrategia,
+        resetar_meia_noite
+      })
+    });
+    
+    const data = await res.json();
+    
+    if (data.ok) {
+      alert(`✅ Configurações salvas!\n\n` +
+            `• Limite: ${limite_por_numero} msgs/dia por número\n` +
+            `• Estratégia: ${estrategia}\n` +
+            `• Reset automático: ${resetar_meia_noite ? 'Sim' : 'Não'}`);
+      
+      await carregarSessoes();
+    } else {
+      alert(`❌ Erro: ${data.erro}`);
+    }
+  } catch (err) {
+    console.error('Erro ao salvar config:', err);
+    alert('❌ Erro ao salvar configurações. Veja o console.');
+  }
+}
+
+/**
+ * Reseta contadores manualmente
+ */
+async function resetarContadores() {
+  if (!confirm('🔄 Resetar contadores de TODAS as sessões?\n\nTodos os contadores voltarão para 0/X.')) {
+    return;
+  }
+  
+  try {
+    const res = await fetch('/api/rodizio/resetar', {
+      method: 'POST'
+    });
+    
+    const data = await res.json();
+    
+    if (data.ok) {
+      alert(`✅ Contadores resetados!\n\nTotal de mensagens ontem: ${data.totalAnterior}`);
+      await carregarSessoes();
+    } else {
+      alert(`❌ Erro: ${data.erro}`);
+    }
+  } catch (err) {
+    console.error('Erro ao resetar contadores:', err);
+    alert('❌ Erro ao resetar contadores. Veja o console.');
+  }
+}
+
+// Event Listeners para página WhatsApp
+document.addEventListener('DOMContentLoaded', () => {
+  const btnAdicionarSessao = document.getElementById('btnAdicionarSessao');
+  const btnSalvarRodizio = document.getElementById('btnSalvarRodizio');
+  const btnResetarContadores = document.getElementById('btnResetarContadores');
+  
+  if (btnAdicionarSessao) {
+    btnAdicionarSessao.addEventListener('click', adicionarSessao);
+  }
+  
+  if (btnSalvarRodizio) {
+    btnSalvarRodizio.addEventListener('click', salvarConfigRodizio);
+  }
+  
+  if (btnResetarContadores) {
+    btnResetarContadores.addEventListener('click', resetarContadores);
+  }
+  
+  // Carrega sessões quando abre a página WhatsApp
+  const pageWhatsApp = document.getElementById('page-whatsapp');
+  if (pageWhatsApp) {
+    // Observer para detectar quando página fica visível
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.target.classList.contains('active')) {
+          carregarSessoes();
+        }
+      });
+    });
+    
+    observer.observe(pageWhatsApp, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+    
+    // Carrega imediatamente se já estiver ativa
+    if (pageWhatsApp.classList.contains('active')) {
+      carregarSessoes();
+    }
+  }
+  
+  // Atualiza sessões a cada 30 segundos
+  setInterval(() => {
+    const pageWhatsApp = document.getElementById('page-whatsapp');
+    if (pageWhatsApp && pageWhatsApp.classList.contains('active')) {
+      carregarSessoes();
+    }
+  }, 30000);
+});

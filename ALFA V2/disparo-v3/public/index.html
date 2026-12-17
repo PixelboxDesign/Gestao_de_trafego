@@ -42,6 +42,10 @@
         <span class="icon">🧪</span>
         <span>Teste</span>
       </a>
+      <a href="#" class="nav-item" data-page="whatsapp">
+        <span class="icon">📱</span>
+        <span>WhatsApp</span>
+      </a>
       <a href="#" class="nav-item" data-page="config">
         <span class="icon">⚙️</span>
         <span>Configurar</span>
@@ -367,6 +371,111 @@
           <div class="empty-state">Nenhum log de teste ainda</div>
         </div>
       </div>
+    </div>
+
+    <!-- WhatsApp Page -->
+    <div class="page" id="page-whatsapp">
+      <h2>📱 Gerenciar Sessões WhatsApp</h2>
+      
+      <!-- Resumo Geral -->
+      <div class="card">
+        <h3>📊 Resumo do Rodízio</h3>
+        <div class="stats-grid-whatsapp">
+          <div class="stat-whatsapp">
+            <div class="stat-whatsapp-icon">📱</div>
+            <div class="stat-whatsapp-info">
+              <div class="stat-whatsapp-label">Sessões Total</div>
+              <div class="stat-whatsapp-value" id="totalSessoes">0</div>
+            </div>
+          </div>
+          <div class="stat-whatsapp stat-whatsapp-success">
+            <div class="stat-whatsapp-icon">✅</div>
+            <div class="stat-whatsapp-info">
+              <div class="stat-whatsapp-label">Conectadas</div>
+              <div class="stat-whatsapp-value" id="sessoesConectadas">0</div>
+            </div>
+          </div>
+          <div class="stat-whatsapp stat-whatsapp-primary">
+            <div class="stat-whatsapp-icon">📨</div>
+            <div class="stat-whatsapp-info">
+              <div class="stat-whatsapp-label">Msgs Hoje</div>
+              <div class="stat-whatsapp-value" id="totalMensagensHoje">0</div>
+            </div>
+          </div>
+          <div class="stat-whatsapp stat-whatsapp-warning">
+            <div class="stat-whatsapp-icon">📊</div>
+            <div class="stat-whatsapp-info">
+              <div class="stat-whatsapp-label">Limite Total</div>
+              <div class="stat-whatsapp-value" id="limiteTotalDiario">0</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Barra de Progresso -->
+        <div class="progress-container mt-20">
+          <div class="progress-label">
+            <span>Uso do Dia</span>
+            <span id="progressoPercentual">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressoFill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Configurações de Rodízio -->
+      <div class="card mt-20">
+        <h3>⚙️ Configurações de Rodízio</h3>
+        
+        <div class="form-group">
+          <label>Limite por Número (msgs/dia)</label>
+          <input type="number" id="rodizioLimite" class="input" value="40" min="10" max="100">
+          <small class="form-hint">Máximo de mensagens que cada número pode enviar por dia</small>
+        </div>
+        
+        <div class="form-group mt-15">
+          <label>Estratégia de Rodízio</label>
+          <div class="radio-group">
+            <label>
+              <input type="radio" name="estrategia" value="aleatorio" checked>
+              <span>🎲 Aleatório (recomendado)</span>
+            </label>
+            <label>
+              <input type="radio" name="estrategia" value="round-robin">
+              <span>🔄 Round-Robin (sequencial)</span>
+            </label>
+          </div>
+        </div>
+        
+        <label class="checkbox mt-15">
+          <input type="checkbox" id="rodizioResetarMeiaNoite" checked>
+          <span>🕛 Resetar contadores automaticamente à meia-noite</span>
+        </label>
+        
+        <div class="button-group mt-20">
+          <button class="btn btn-primary" id="btnSalvarRodizio">
+            💾 Salvar Configurações
+          </button>
+          <button class="btn btn-secondary" id="btnResetarContadores">
+            🔄 Resetar Contadores Agora
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de Sessões -->
+      <div class="card mt-20">
+        <div class="card-header-with-button">
+          <h3>📱 Sessões WhatsApp</h3>
+          <button class="btn btn-success" id="btnAdicionarSessao">
+            ➕ Adicionar Novo Número
+          </button>
+        </div>
+        
+        <div id="sessoesContainer" class="sessoes-grid mt-15">
+          <!-- Preenchido dinamicamente via JS -->
+        </div>
+      </div>
+
     </div>
 
     <!-- Config Page -->
