@@ -1194,6 +1194,31 @@ async function executarProximoDisparo() {
     const disparados = await lerDisparadosComCache();
     const config = await lerConfigComCache();
     
+    // ═══ VERIFICAR SE PRECISA PAUSAR ═══
+    if (!state.campanha.contador_pausas) {
+      state.campanha.contador_pausas = 0;
+    }
+    
+    // Se usar pausas e atingiu o limite, PAUSA
+    if (config.usar_pausas && state.campanha.contador_pausas >= (config.pausar_a_cada || 5)) {
+      const duracaoPausa = config.duracao_pausa || 30; // minutos
+      const variacao = config.variacao_pausa || 10; // ±minutos
+      
+      // Calcula pausa com variação aleatória
+      const variacaoAleatoria = Math.floor(Math.random() * (variacao * 2 + 1)) - variacao;
+      const pausaTotal = (duracaoPausa + variacaoAleatoria) * 60 * 1000; // converte para ms
+      
+      const minutosPausa = Math.round(pausaTotal / 60000);
+      log('warning', `☕ PAUSA AUTOMÁTICA: ${minutosPausa} minutos (enviou ${state.campanha.contador_pausas} mensagens)`);
+      
+      // Reseta contador
+      state.campanha.contador_pausas = 0;
+      
+      // Agenda próximo disparo após a pausa
+      state.campanha.timeout_id = setTimeout(executarProximoDisparo, pausaTotal);
+      return;
+    }
+    
     // ⚡ LÓGICA DE CICLO: Encontra próximo número PENDENTE
     let numeroEncontrado = null;
     let indexEncontrado = -1;
@@ -1228,8 +1253,9 @@ async function executarProximoDisparo() {
       // Salva usando cache
       await salvarDisparadosComCache(disparados);
       
-      // Reinicia do começo
+      // Reinicia do começo E reseta contador de pausas
       state.campanha.index_atual = 0;
+      state.campanha.contador_pausas = 0;
       numeroEncontrado = numeros[0];
       indexEncontrado = 0;
       
@@ -1254,21 +1280,8 @@ async function executarProximoDisparo() {
     const horaInicio = horaInicioH * 60 + horaInicioM;
     const horaFim = horaFimH * 60 + horaFimM;
     
-    // DEBUG - Log detalhado de horário
-    console.log('[HORÁRIO DEBUG]', {
-      agoraUTC: agora.toISOString(),
-      agoraBrasil: agoraBrasil.toISOString(),
-      horaLocal: `${hora}:${String(minuto).padStart(2, '0')}`,
-      horaAtual,
-      config_inicio: config.horario_inicio,
-      config_fim: config.horario_fim,
-      horaInicio,
-      horaFim,
-      dentroDaJanela: horaAtual >= horaInicio && horaAtual < horaFim
-    });
-    
     if (horaAtual < horaInicio || horaAtual >= horaFim) {
-      log('info', `Fora do horário configurado (${config.horario_inicio}-${config.horario_fim}) - aguardando... (Horário atual: ${hora}:${String(minuto).padStart(2, '0')})`);
+      log('info', `⏰ Fora do horário configurado (${config.horario_inicio}-${config.horario_fim})`);
       state.campanha.timeout_id = setTimeout(executarProximoDisparo, 60000); // 1 minuto
       return;
     }
@@ -1276,23 +1289,57 @@ async function executarProximoDisparo() {
     // Verifica fim de semana - CORRIGIDO PARA FUSO HORÁRIO DO BRASIL
     const diaSemana = agoraBrasil.getDay();
     if (config.pausar_fim_semana && (diaSemana === 0 || diaSemana === 6)) {
-      log('info', 'Fim de semana - campanha pausada');
+      log('info', '🏖️ Fim de semana - campanha pausada');
       state.campanha.timeout_id = setTimeout(executarProximoDisparo, 3600000); // 1 hora
+      return;
+    }
+    
+    // ═══ VERIFICAR LIMITE DE MENSAGENS POR HORA ═══
+    if (!state.campanha.mensagens_ultima_hora) {
+      state.campanha.mensagens_ultima_hora = [];
+    }
+    
+    // Remove mensagens antigas (mais de 1 hora)
+    const umaHoraAtras = Date.now() - (60 * 60 * 1000);
+    state.campanha.mensagens_ultima_hora = state.campanha.mensagens_ultima_hora.filter(
+      timestamp => timestamp > umaHoraAtras
+    );
+    
+    // Verifica se atingiu limite por hora
+    const limiteHora = config.mensagens_por_hora || 10;
+    if (state.campanha.mensagens_ultima_hora.length >= limiteHora) {
+      log('warning', `⚠️ Limite de ${limiteHora} msgs/hora atingido - aguardando...`);
+      state.campanha.timeout_id = setTimeout(executarProximoDisparo, 300000); // 5 minutos
+      return;
+    }
+    
+    // ═══ VERIFICAR LIMITE TOTAL DO DIA ═══
+    const totalEnviados = Object.values(disparados).filter(d => d.status === 'enviado').length;
+    const limiteTotal = config.quantidade_total || 100;
+    
+    if (totalEnviados >= limiteTotal) {
+      log('warning', `🛑 Limite diário de ${limiteTotal} mensagens atingido - parando campanha`);
+      state.campanha.ativa = false;
+      state.campanha.pausada = false;
       return;
     }
     
     // Envia mensagem
     await enviarMensagem(numero, config);
     
+    // Incrementa contadores
+    state.campanha.contador_pausas++;
+    state.campanha.mensagens_ultima_hora.push(Date.now());
+    
     // Calcula próximo intervalo
     const intervalo = calcularIntervalo(config);
     state.campanha.index_atual++;
     
-    log('info', `Próximo envio em ${intervalo}s`);
+    log('info', `⏱️ Próximo envio em ${Math.round(intervalo/60)} min | Contador pausas: ${state.campanha.contador_pausas}/${config.pausar_a_cada || 5}`);
     state.campanha.timeout_id = setTimeout(executarProximoDisparo, intervalo * 1000);
     
   } catch (err) {
-    log('error', `Erro no loop de disparo: ${err.message}`);
+    log('error', `❌ Erro no loop de disparo: ${err.message}`);
     state.campanha.timeout_id = setTimeout(executarProximoDisparo, 10000);
   }
 }

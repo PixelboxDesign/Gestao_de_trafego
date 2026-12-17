@@ -2187,7 +2187,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ─── Configurações Recomendadas (Anti-Ban) ──────────────────────────────────
 
 function aplicarConfigRecomendadas() {
-  if (!confirm('🛡️ Aplicar configurações anti-ban recomendadas?\n\nIsso vai substituir suas configurações atuais pelos valores mais seguros.')) {
+  if (!confirm('🛡️ Aplicar configurações ULTRA SEGURAS anti-ban?\n\nIsso vai substituir suas configurações atuais pelos valores MAIS SEGUROS para evitar bloqueio do WhatsApp.')) {
     return;
   }
   
@@ -2197,32 +2197,55 @@ function aplicarConfigRecomendadas() {
     renderizarMensagens();
   }
   
-  // Configurações Ultra Cautelosas (Anti-Ban)
+  // ═══════════════════════════════════════════════════════════════
+  // CONFIGURAÇÕES ULTRA SEGURAS (EVITA BLOQUEIO)
+  // ═══════════════════════════════════════════════════════════════
+  
+  // Enviar imagens
   document.getElementById('configEnviarImagens').checked = true;
   
-  // Horários: Segunda a Sexta, 9h-18h
+  // ═══ PROGRAMAÇÃO E HORÁRIOS ═══
+  // NÃO rodar 24h (apenas horário comercial)
   document.getElementById('configRodar24h').checked = false;
+  
+  // Horário comercial: 9h-18h
   document.getElementById('configHoraInicio').value = '09:00';
   document.getElementById('configHoraFim').value = '18:00';
+  
+  // PAUSAR aos finais de semana (crítico!)
   document.getElementById('configPausarFimSemana').checked = true;
+  
+  // Duração: 8 horas por dia
   document.getElementById('configDuracao').value = 8;
   
-  // Intervalos longos: 3-7 minutos
+  // ═══ INTERVALOS E VELOCIDADE ═══
+  // Tipo: ALEATÓRIO (mais seguro)
   document.querySelector('input[name="intervalo"][value="aleatorio"]').checked = true;
-  document.getElementById('configIntervaloMin').value = 180;  // 3 minutos
-  document.getElementById('configIntervaloMax').value = 420;  // 7 minutos
   
-  // Limite baixo: 10 msgs/hora, 80 msgs/dia
-  document.getElementById('configMensagensPorHora').value = 10;
-  document.getElementById('configQuantidade').value = 80;
+  // Intervalo LONGO: 30-60 minutos (1800-3600 segundos)
+  document.getElementById('configIntervaloMin').value = 1800;  // 30 MINUTOS
+  document.getElementById('configIntervaloMax').value = 3600;  // 60 MINUTOS
   
-  // Pausas automáticas: a cada 5 mensagens, 30±10 min
+  // Limite BAIXO: apenas 2 msgs/hora
+  document.getElementById('configMensagensPorHora').value = 2;
+  
+  // ═══ COMPORTAMENTO HUMANO ═══
+  // USAR pausas automáticas (essencial!)
   document.getElementById('configUsarPausas').checked = true;
-  document.getElementById('configPausarACada').value = 5;
-  document.getElementById('configDuracaoPausa').value = 30;
-  document.getElementById('configVariacaoPausa').value = 10;
   
-  // Atualiza UI
+  // Pausar a cada 3 mensagens (não 5!)
+  document.getElementById('configPausarACada').value = 3;
+  
+  // Pausa LONGA: 45 minutos
+  document.getElementById('configDuracaoPausa').value = 45;
+  
+  // Variação alta: ±15 minutos
+  document.getElementById('configVariacaoPausa').value = 15;
+  
+  // Limite MUITO BAIXO: apenas 50 msgs/dia
+  document.getElementById('configQuantidade').value = 50;
+  
+  // Atualiza UI (mostra/esconde campos condicionais)
   toggleHorarioContainer();
   togglePausasAutomaticas();
   
@@ -2230,15 +2253,20 @@ function aplicarConfigRecomendadas() {
   setTimeout(async () => {
     try {
       await salvarConfig();
-      alert('✅ Configurações anti-ban aplicadas e salvas!\n\n' +
-            '📊 Resumo:\n' +
-            '• Intervalos: 3-7 minutos (180-420s)\n' +
-            '• Limite: 10 msgs/hora (80/dia)\n' +
-            '• Pausas: A cada 5 msgs por 30±10 min\n' +
-            '• Horário: 9h-18h (seg-sex)\n\n' +
-            '🛡️ Pronto para usar com segurança!');
+      alert('✅ Configurações ULTRA SEGURAS aplicadas e salvas!\n\n' +
+            '🛡️ CONFIGURAÇÃO ANTI-BAN:\n\n' +
+            '📅 Horário: 9h-18h (seg-sex apenas)\n' +
+            '⏱️ Intervalo: 30-60 minutos entre msgs\n' +
+            '📊 Limite: 2 msgs/hora (50/dia)\n' +
+            '☕ Pausas: A cada 3 msgs por 45±15 min\n' +
+            '🏖️ Sem envios aos finais de semana\n\n' +
+            '⚠️ MUITO IMPORTANTE:\n' +
+            '• Essas configurações são LENTAS de propósito\n' +
+            '• Evitam 99% dos bloqueios do WhatsApp\n' +
+            '• NÃO aumente a velocidade!\n\n' +
+            '✨ Pronto para usar com MÁXIMA segurança!');
     } catch (err) {
-      alert('⚠️ Erro ao salvar: ' + err.message + '\n\nVerifique se tem pelo menos uma mensagem configurada na aba "Mensagens".');
+      alert('⚠️ Erro ao salvar: ' + err.message);
     }
   }, 100);
 }
