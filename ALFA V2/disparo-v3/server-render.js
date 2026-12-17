@@ -1313,6 +1313,25 @@ async function enviarMensagem(numero, config) {
     const media = await lerMediaComCache();
     const disparados = await lerDisparadosComCache();
     
+    // ═══ SELECIONA MENSAGEM ALEATÓRIA ═══
+    let mensagemEscolhida = '';
+    
+    if (config.mensagens && Array.isArray(config.mensagens) && config.mensagens.length > 0) {
+      // Filtra mensagens válidas (não vazias)
+      const mensagensValidas = config.mensagens.filter(msg => msg && msg.trim().length > 0);
+      
+      if (mensagensValidas.length > 0) {
+        // Escolhe aleatoriamente
+        const indexAleatorio = Math.floor(Math.random() * mensagensValidas.length);
+        mensagemEscolhida = mensagensValidas[indexAleatorio];
+        console.log(`🎲 Mensagem escolhida: ${indexAleatorio + 1}/${mensagensValidas.length} - "${mensagemEscolhida.substring(0, 50)}..."`);
+      } else {
+        throw new Error('Nenhuma mensagem válida configurada');
+      }
+    } else {
+      throw new Error('Nenhuma mensagem configurada (array vazio ou indefinido)');
+    }
+    
     // Seleciona uma mídia aleatória se configurado
     let midiaUrl = null;
     if (config.enviar_imagens) {
@@ -1325,7 +1344,7 @@ async function enviarMensagem(numero, config) {
     // Chama API local
     const result = await chamarAPILocal('/api/enviar', 'POST', {
       numero,
-      mensagem: config.mensagem || '',
+      mensagem: mensagemEscolhida,
       midia: midiaUrl
     });
     
@@ -1349,6 +1368,15 @@ async function enviarMensagem(numero, config) {
     
   } catch (err) {
     log('error', `Erro ao enviar mensagem: ${err.message}`);
+    
+    // Marca como erro no disparados
+    const disparados = await lerDisparadosComCache();
+    disparados[numero] = {
+      status: 'erro',
+      timestamp: new Date().toISOString(),
+      erro: err.message
+    };
+    await salvarDisparadosComCache(disparados);
   }
 }
 
