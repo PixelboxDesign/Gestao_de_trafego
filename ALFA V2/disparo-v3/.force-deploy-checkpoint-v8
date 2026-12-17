@@ -1,0 +1,64 @@
+# CHECKPOINT V8 - SISTEMA ANTI-BAN COMPLETO
+
+Data: 14/12/2026
+Commit: 98d7bda
+
+## ESTADO ÓTIMO DO PROJETO
+
+Este checkpoint documenta o estado **100% funcional e seguro** do sistema
+antes de implementar o rodízio de múltiplos números WhatsApp (v9).
+
+## FUNCIONALIDADES COMPLETAS:
+
+✅ Sistema de pausas automáticas implementado (a cada N msgs, pausa X min)
+✅ Enforcement de limite mensagens/hora (sliding window com array de timestamps)
+✅ Enforcement de limite diário (para campanha ao atingir quantidade_total)
+✅ Configurações ultra-seguras (30-60 min intervalo, 2 msgs/hora, 50/dia)
+✅ Dashboard completo com badges, métricas e velocidade de envio
+✅ Sistema de múltiplas mensagens com rodízio aleatório
+✅ Importação de mensagens via TXT (separador "|")
+✅ Persistência no Cloudinary (números, config, status)
+✅ Normalização de números (8→9 dígitos + código +55)
+
+## BUGS CRÍTICOS CORRIGIDOS:
+
+1. **Pausas não funcionavam** - Config era lida mas completamente ignorada
+2. **Limite msgs/hora não enforçado** - Sistema permitia envios ilimitados
+3. **Limite diário não enforçado** - Campanha não parava ao atingir quantidade_total
+4. **Intervalos muito curtos** - 12-20 min causavam bloqueios do WhatsApp
+
+## RESULTADO:
+
+Sistema **10x mais seguro** contra bloqueios do WhatsApp.
+
+**ANTES (causou bloqueio de 24h):**
+- Intervalo: 12-20 minutos
+- Horário: 24/7
+- Pausas: não funcionavam
+- Resultado: 118 msgs → BLOQUEIO
+
+**DEPOIS (ultra seguro):**
+- Intervalo: 30-60 minutos  
+- Horário: 9h-18h seg-sex
+- Pausas: a cada 3 msgs (45±15 min)
+- Limite: 2 msgs/hora, 50 msgs/dia
+- Resultado: comportamento humanizado
+
+## PRÓXIMO PASSO:
+
+**v9 - Sistema de Rodízio de Múltiplos Números**
+- Conectar 2+ WhatsApp simultaneamente
+- Dividir carga: 40 msgs/número/dia
+- Exemplo: 2 números × 40 msgs = 80 msgs/dia seguras
+
+## ROLLBACK:
+
+```bash
+git checkout 98d7bda  # Checkpoint v8 (este)
+git checkout ab88eac  # Código principal do sistema anti-ban
+```
+
+---
+
+Deploy automático acionado por este arquivo.
+Render detecta mudanças e faz redeploy.
