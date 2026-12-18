@@ -1300,9 +1300,6 @@ app.post('/api/rodizio/resetar', async (req, res) => {
       numerosResetados: numeros.length,
       mensagem: `Contadores resetados! ${result.data.totalAnterior} msgs ontem, ${numeros.length} números prontos para novo ciclo.`
     });
-    } else {
-      throw new Error(result.erro || 'Erro ao resetar contadores no whatsapp-local');
-    }
   } catch (err) {
     console.error('❌ Erro ao resetar contadores:', err);
     res.status(500).json({ ok: false, erro: err.message });
