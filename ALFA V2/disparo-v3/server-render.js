@@ -404,28 +404,30 @@ function registrarEnvio(sessionId) {
 }
 
 /**
- * Reseta contadores de todas as sessões (executar à meia-noite)
+ * Reseta contadores de todas as sessões à meia-noite (chama whatsapp-local)
  */
-function resetarContadoresSessoes() {
-  let total = 0;
-  state.sessoes.forEach(sessao => {
-    total += sessao.mensagensHoje;
-    sessao.mensagensHoje = 0;
-    sessao.ultimoEnvio = null;
-  });
-  
-  state.rodizio.ultimo_reset = new Date().toISOString();
-  state.rodizio.proximo_indice = 0;
-  
-  log('success', `🔄 Contadores resetados: ${total} msgs ontem → 0 msgs hoje`);
-  
-  return total;
+async function resetarContadoresSessoesAutomatico() {
+  try {
+    const result = await chamarAPILocal('/api/resetar-contadores', 'POST', {});
+    
+    if (result.ok && result.data) {
+      state.rodizio.ultimo_reset = new Date().toISOString();
+      log('success', `🔄 Reset automático (meia-noite): ${result.data.totalAnterior} msgs zeradas`);
+      return result.data.totalAnterior;
+    } else {
+      log('error', '❌ Erro ao resetar contadores automaticamente');
+      return 0;
+    }
+  } catch (err) {
+    log('error', `❌ Erro ao resetar contadores: ${err.message}`);
+    return 0;
+  }
 }
 
 /**
  * Verifica se precisa resetar contadores (meia-noite)
  */
-function verificarResetMeiaNoite() {
+async function verificarResetMeiaNoite() {
   if (!state.rodizio.resetar_meia_noite) return;
   
   const agora = new Date();
@@ -433,7 +435,7 @@ function verificarResetMeiaNoite() {
   
   // Se nunca resetou OU já passou da meia-noite desde o último reset
   if (!ultimoReset || agora.getDate() !== ultimoReset.getDate()) {
-    resetarContadoresSessoes();
+    await resetarContadoresSessoesAutomatico();
   }
 }
 
@@ -1256,23 +1258,25 @@ app.post('/api/rodizio/config', async (req, res) => {
 /**
  * POST /api/rodizio/resetar - Reseta contadores manualmente
  * 
- * ⚠️ IMPORTANTE: Este endpoint apenas reseta os contadores das SESSÕES WhatsApp
- * (quantas mensagens cada conta enviou hoje). NÃO altera o status dos números.
+ * ⚠️ IMPORTANTE: Chama o whatsapp-local para resetar contadores das sessões lá.
  */
 app.post('/api/rodizio/resetar', async (req, res) => {
   try {
-    const totalAnterior = resetarContadoresSessoes();
+    // Chama API do whatsapp-local para resetar contadores
+    const result = await chamarAPILocal('/api/resetar-contadores', 'POST', {});
     
-    // Salva no Cloudinary (apenas atualiza contadores das sessões)
-    await salvarSessoesCloudinary();
-    
-    log('success', `🔄 Contadores das sessões resetados. Total ontem: ${totalAnterior} msgs`);
-    
-    res.json({
-      ok: true,
-      totalAnterior,
-      mensagem: `Contadores resetados. Total ontem: ${totalAnterior} msgs`
-    });
+    if (result.ok && result.data) {
+      log('success', `🔄 Contadores resetados: ${result.data.totalAnterior} msgs ontem → 0 hoje`);
+      
+      res.json({
+        ok: true,
+        totalAnterior: result.data.totalAnterior,
+        totalSessoes: result.data.totalSessoes,
+        mensagem: result.data.mensagem
+      });
+    } else {
+      throw new Error(result.erro || 'Erro ao resetar contadores no whatsapp-local');
+    }
   } catch (err) {
     console.error('❌ Erro ao resetar contadores:', err);
     res.status(500).json({ ok: false, erro: err.message });
