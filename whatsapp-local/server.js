@@ -297,6 +297,32 @@ app.post('/api/enviar', async (req, res) => {
   }
 });
 
+/**
+ * POST /api/resetar-contadores - Reseta contadores de envio de todas as sessões
+ */
+app.post('/api/resetar-contadores', (req, res) => {
+  try {
+    let totalAnterior = 0;
+    
+    state.sessoes.forEach(sessao => {
+      totalAnterior += sessao.enviosRealizados;
+      sessao.enviosRealizados = 0;
+    });
+    
+    addLog('success', `🔄 Contadores resetados: ${totalAnterior} envios zerados em ${state.sessoes.length} sessões`);
+    
+    res.json({
+      ok: true,
+      totalAnterior,
+      totalSessoes: state.sessoes.length,
+      mensagem: `Contadores resetados! Total ontem: ${totalAnterior} mensagens`
+    });
+  } catch (err) {
+    console.error('Erro ao resetar contadores:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
 app.post('/api/injetar-render', async (req, res) => {
   try {
     const { injetarNoRender } = require('./injetar-env-render');
