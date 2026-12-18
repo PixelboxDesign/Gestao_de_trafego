@@ -242,15 +242,25 @@ app.post('/api/enviar', async (req, res) => {
     
     numeroLimpo = numero.replace(/\D/g, '');
     
-    if (!numeroLimpo.startsWith('55')) {
+    // Se já tem 11 dígitos (DDD + 9 + número), adiciona apenas o 55
+    if (numeroLimpo.length === 11 && !numeroLimpo.startsWith('55')) {
       numeroLimpo = '55' + numeroLimpo;
-    }
-    
-    if (numeroLimpo.length === 12) {
-      const ddd = numeroLimpo.substring(2, 4);
-      const numeroSem9 = numeroLimpo.substring(4);
+      console.log(`[SYNC] Número já normalizado (11 dígitos): ${numeroLimpo}`);
+    } 
+    // Se tem 10 dígitos (DDD + número sem 9), adiciona 55 + 9
+    else if (numeroLimpo.length === 10 && !numeroLimpo.startsWith('55')) {
+      const ddd = numeroLimpo.substring(0, 2);
+      const numeroSem9 = numeroLimpo.substring(2);
       numeroLimpo = '55' + ddd + '9' + numeroSem9;
-      console.log(`[SYNC] Normalizado 8>9 dígitos: ${numeroLimpo}`);
+      console.log(`[SYNC] Normalizado 10>11 dígitos (adicionou 9): ${numeroLimpo}`);
+    }
+    // Se já começa com 55, mantém
+    else if (numeroLimpo.startsWith('55')) {
+      console.log(`[SYNC] Número já tem código país: ${numeroLimpo}`);
+    }
+    // Se tem menos de 10 dígitos, está inválido
+    else {
+      throw new Error(`Número inválido: ${numeroLimpo} (${numeroLimpo.length} dígitos)`);
     }
     
     console.log(`[SESSAO-${sessao.id}] Enviando para: ${numeroLimpo}`);
