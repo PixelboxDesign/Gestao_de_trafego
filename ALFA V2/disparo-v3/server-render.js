@@ -1255,12 +1255,38 @@ app.post('/api/rodizio/config', async (req, res) => {
 
 /**
  * POST /api/rodizio/resetar - Reseta contadores manualmente
+ * 
+ * ⚠️ IMPORTANTE: Este endpoint apenas reseta os contadores das SESSÕES WhatsApp
+ * (quantas mensagens cada conta enviou hoje). NÃO altera o status dos números.
  */
 app.post('/api/rodizio/resetar', async (req, res) => {
   try {
     const totalAnterior = resetarContadoresSessoes();
     
-    // NOVO: Também reseta o arquivo de disparados (marca todos como pendente)
+    // Salva no Cloudinary (apenas atualiza contadores das sessões)
+    await salvarSessoesCloudinary();
+    
+    log('success', `🔄 Contadores das sessões resetados. Total ontem: ${totalAnterior} msgs`);
+    
+    res.json({
+      ok: true,
+      totalAnterior,
+      mensagem: `Contadores resetados. Total ontem: ${totalAnterior} msgs`
+    });
+  } catch (err) {
+    console.error('❌ Erro ao resetar contadores:', err);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+/**
+ * POST /api/disparos/limpar-historico - Limpa histórico de disparos (marca todos como pendente)
+ * 
+ * ⚠️ IMPORTANTE: Este endpoint limpa o histórico de números enviados.
+ * Use APENAS quando quiser recomeçar do zero com os mesmos números.
+ */
+app.post('/api/disparos/limpar-historico', async (req, res) => {
+  try {
     let disparados = {};
     const numeros = await lerNumerosComCache();
     
@@ -1272,18 +1298,15 @@ app.post('/api/rodizio/resetar', async (req, res) => {
     });
     
     await salvarDisparadosComCache(disparados);
-    log('success', `🔄 Arquivo de disparados resetado: ${numeros.length} números marcados como pendente`);
-    
-    // Salva no Cloudinary
-    await salvarSessoesCloudinary();
+    log('success', `🧹 Histórico limpo: ${numeros.length} números marcados como pendente`);
     
     res.json({
       ok: true,
-      totalAnterior,
-      mensagem: `Contadores resetados. Total ontem: ${totalAnterior} msgs`
+      total: numeros.length,
+      mensagem: `Histórico limpo. ${numeros.length} números prontos para novo disparo.`
     });
   } catch (err) {
-    console.error('❌ Erro ao resetar contadores:', err);
+    console.error('❌ Erro ao limpar histórico:', err);
     res.status(500).json({ ok: false, erro: err.message });
   }
 });
