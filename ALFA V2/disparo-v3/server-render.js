@@ -316,20 +316,35 @@ function buscarSessao(sessionId) {
 /**
  * Retorna sessões disponíveis para envio (conectadas e abaixo do limite)
  */
-function sessoesDisponiveis() {
-  const disponiveis = state.sessoes.filter(s => 
-    s.status === 'conectado' && 
-    s.mensagensHoje < s.limiteDaily
-  );
+async function sessoesDisponiveis() {
+  // 🔄 BUSCA SESSÕES EM TEMPO REAL DO WHATSAPP-LOCAL
+  const result = await chamarAPILocal('/api/status');
   
-  return disponiveis;
+  if (!result.ok || !result.data || !result.data.sessoes) {
+    return [];
+  }
+  
+  const sessoesRemote = result.data.sessoes;
+  
+  // Filtra apenas as conectadas
+  const disponiveis = sessoesRemote.filter(s => s.status === 'connected');
+  
+  // Mapeia para o formato esperado pelo rodízio
+  return disponiveis.map(s => ({
+    id: s.id,
+    status: 'conectado',
+    numero: s.numero,
+    nome: s.nome,
+    mensagensHoje: s.enviosRealizados || 0,
+    limiteDaily: state.rodizio?.limite_por_numero || 40
+  }));
 }
 
 /**
  * Seleciona próxima sessão para envio baseado na estratégia configurada
  */
-function selecionarProximaSessao() {
-  const disponiveis = sessoesDisponiveis();
+async function selecionarProximaSessao() {
+  const disponiveis = await sessoesDisponiveis();
   
   if (disponiveis.length === 0) {
     log('warning', '⚠️ Nenhuma sessão disponível para envio');
@@ -1918,7 +1933,7 @@ async function enviarMensagem(numero, config) {
     verificarResetMeiaNoite();
     
     // ═══ SELECIONA SESSÃO DISPONÍVEL ═══
-    const sessao = selecionarProximaSessao();
+    const sessao = await selecionarProximaSessao();
     
     if (!sessao) {
       throw new Error('Nenhuma sessão WhatsApp disponível (todas atingiram o limite ou desconectadas)');
