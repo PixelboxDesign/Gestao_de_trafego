@@ -2168,7 +2168,12 @@ async function iniciar() {
     
     if (process.env.RENDER_EXTERNAL_URL) {
       setInterval(() => {
-        require('http').get(`${process.env.RENDER_EXTERNAL_URL}/health`);
+        const protocol = process.env.RENDER_EXTERNAL_URL.startsWith('https') ? require('https') : require('http');
+        protocol.get(`${process.env.RENDER_EXTERNAL_URL}/health`, (res) => {
+          // Keep-alive bem-sucedido
+        }).on('error', (err) => {
+          console.error('Keep-alive error:', err.message);
+        });
       }, 10 * 60 * 1000);
     }
   });
