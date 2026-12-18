@@ -1058,13 +1058,22 @@ app.get('/api/sessoes', async (req, res) => {
         limiteDaily: state.rodizio?.limite_por_numero || 40
       }));
       
+      // Calcula total de mensagens enviadas hoje
+      const mensagensEnviadas = sessoesRemote.reduce((sum, s) => sum + (s.mensagensHoje || 0), 0);
+      const limiteTotal = sessoesRemote.reduce((sum, s) => sum + (s.limiteDaily || 0), 0);
+      const percentualUso = limiteTotal > 0 ? ((mensagensEnviadas / limiteTotal) * 100).toFixed(1) : 0;
+      
       res.json({
         ok: true,
         sessoes: sessoesRemote,
         rodizio: state.rodizio,
         estatisticas: {
-          totalSessoes: result.data.totalSessoes || 0,
-          sessoesConectadas: result.data.sessoesConectadas || 0
+          total: result.data.totalSessoes || 0,
+          conectadas: result.data.sessoesConectadas || 0,
+          disponiveis: sessoesRemote.filter(s => s.status === 'conectado' && s.mensagensHoje < s.limiteDaily).length,
+          mensagensEnviadas: mensagensEnviadas,
+          limiteTotal: limiteTotal,
+          percentualUso: parseFloat(percentualUso)
         }
       });
     } else {
