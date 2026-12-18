@@ -2627,25 +2627,29 @@ let sessoesState = {
  * Carrega sessões do servidor
  */
 async function carregarSessoes() {
+  console.log('[DEBUG] Carregando sessões...');
   try {
-    const res = await fetch('/api/whatsapp/status');
+    const res = await fetch('/api/sessoes');
+    console.log('[DEBUG] Response status:', res.status);
     const data = await res.json();
+    console.log('[DEBUG] Dados recebidos:', data);
     
-    // Adapta resposta da API do whatsapp-local para o formato esperado
-    if (data.sessoes) {
+    // Adapta resposta (tanto do formato novo quanto antigo)
+    if (data.ok && data.sessoes) {
       sessoesState.sessoes = data.sessoes || [];
-      sessoesState.rodizio = sessoesState.rodizio; // Mantém rodízio local
-      sessoesState.estatisticas = {
-        totalSessoes: data.totalSessoes || 0,
-        sessoesConectadas: data.sessoesConectadas || 0
-      };
+      sessoesState.rodizio = data.rodizio || sessoesState.rodizio;
+      sessoesState.estatisticas = data.estatisticas || null;
+      
+      console.log('[DEBUG] Sessões carregadas:', sessoesState.sessoes.length);
       
       renderizarSessoes();
       atualizarEstatisticasSessoes();
       atualizarConfigRodizio();
+    } else {
+      console.error('[DEBUG] Formato de resposta inválido:', data);
     }
   } catch (err) {
-    console.error('Erro ao carregar sessões:', err);
+    console.error('[DEBUG] Erro ao carregar sessões:', err);
   }
 }
 
@@ -3019,15 +3023,18 @@ document.addEventListener('DOMContentLoaded', () => {
  * Carrega e renderiza sessões no dashboard principal
  */
 async function carregarSessoesDashboard() {
+  console.log('[DEBUG] Carregando sessões no dashboard...');
   try {
-    const res = await fetch('/api/whatsapp/status');
+    const res = await fetch('/api/sessoes');
     const data = await res.json();
     
-    if (data.sessoes) {
+    console.log('[DEBUG] Dashboard data:', data);
+    
+    if (data.ok && data.sessoes) {
       renderizarSessoesDashboard(data.sessoes || []);
     }
   } catch (err) {
-    console.error('Erro ao carregar sessões no dashboard:', err);
+    console.error('[DEBUG] Erro ao carregar sessões no dashboard:', err);
     const container = document.getElementById('sessoesDashboard');
     if (container) {
       container.innerHTML = '<div class="sessao-dashboard-loading">Erro ao carregar sessões</div>';
