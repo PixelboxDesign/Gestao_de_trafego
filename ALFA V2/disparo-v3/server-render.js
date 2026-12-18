@@ -1291,6 +1291,10 @@ app.post('/api/rodizio/resetar', async (req, res) => {
     
     await salvarDisparadosComCache(disparados);
     
+    // 🔥 INVALIDA CACHE para forçar reload dos dados atualizados
+    invalidarCache('disparados');
+    invalidarCache('numeros');
+    
     log('success', `🔄 Contadores resetados: ${result.data.totalAnterior} msgs WhatsApp + ${numeros.length} números resetados`);
     
     res.json({
@@ -1699,6 +1703,11 @@ app.post('/api/disparo/iniciar', async (req, res) => {
     if (state.campanha.ativa) {
       return res.status(400).json({ ok: false, erro: 'Campanha já está ativa' });
     }
+    
+    // 🔥 INVALIDA CACHE ANTES DE INICIAR para garantir dados atualizados
+    invalidarCache('disparados');
+    invalidarCache('numeros');
+    invalidarCache('config');
     
     // Lê números do Cloudinary PRIMEIRO
     let numeros = await lerNumerosCloudinary();
