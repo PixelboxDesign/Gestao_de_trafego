@@ -2628,13 +2628,17 @@ let sessoesState = {
  */
 async function carregarSessoes() {
   try {
-    const res = await fetch('/api/sessoes');
+    const res = await fetch('/api/whatsapp/status');
     const data = await res.json();
     
-    if (data.ok) {
+    // Adapta resposta da API do whatsapp-local para o formato esperado
+    if (data.sessoes) {
       sessoesState.sessoes = data.sessoes || [];
-      sessoesState.rodizio = data.rodizio || sessoesState.rodizio;
-      sessoesState.estatisticas = data.estatisticas || null;
+      sessoesState.rodizio = sessoesState.rodizio; // Mantém rodízio local
+      sessoesState.estatisticas = {
+        totalSessoes: data.totalSessoes || 0,
+        sessoesConectadas: data.sessoesConectadas || 0
+      };
       
       renderizarSessoes();
       atualizarEstatisticasSessoes();
@@ -3016,10 +3020,10 @@ document.addEventListener('DOMContentLoaded', () => {
  */
 async function carregarSessoesDashboard() {
   try {
-    const res = await fetch('/api/sessoes');
+    const res = await fetch('/api/whatsapp/status');
     const data = await res.json();
     
-    if (data.ok) {
+    if (data.sessoes) {
       renderizarSessoesDashboard(data.sessoes || []);
     }
   } catch (err) {
