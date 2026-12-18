@@ -1,37 +1,68 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WhatsApp Local</title>
+  <title>WhatsApp Local - Multi-Sessões</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       padding: 20px;
     }
-    .container {
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+    .header h1 { font-size: 32px; margin-bottom: 10px; }
+    .header p { opacity: 0.9; }
+    .stats {
+      display: flex;
+      gap: 20px;
+      max-width: 1200px;
+      margin: 0 auto 30px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      flex: 1;
+      min-width: 200px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .stat-card h3 { color: #667eea; font-size: 14px; margin-bottom: 10px; }
+    .stat-card .value { font-size: 32px; font-weight: bold; color: #333; }
+    .sessoes-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 20px;
+    }
+    .sessao-card {
       background: white;
       border-radius: 20px;
+      padding: 30px;
       box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-      max-width: 500px;
-      width: 100%;
-      padding: 40px;
-      text-align: center;
     }
-    h1 { color: #333; margin-bottom: 30px; font-size: 28px; }
+    .sessao-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .sessao-title { font-size: 18px; color: #333; font-weight: bold; }
     .status-badge {
       display: inline-block;
-      padding: 10px 20px;
-      border-radius: 25px;
+      padding: 6px 12px;
+      border-radius: 15px;
       font-weight: bold;
-      margin-bottom: 30px;
-      font-size: 14px;
+      font-size: 12px;
     }
     .status-connected { background: #25D366; color: white; }
     .status-disconnected { background: #ff4444; color: white; }
@@ -39,191 +70,258 @@
     .info-box {
       background: #f5f5f5;
       border-radius: 15px;
-      padding: 20px;
-      margin: 20px 0;
+      padding: 15px;
+      margin: 15px 0;
     }
-    .info-box h2 { color: #25D366; font-size: 24px; margin-bottom: 10px; }
-    .info-box p { color: #666; font-size: 16px; }
+    .info-box h2 { color: #25D366; font-size: 20px; margin-bottom: 5px; }
+    .info-box p { color: #666; font-size: 14px; }
+    .info-box .envios { color: #999; font-size: 12px; margin-top: 5px; }
     .qr-container {
       background: white;
       padding: 20px;
       border-radius: 15px;
       margin: 20px 0;
       box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      text-align: center;
     }
     .qr-container img { max-width: 100%; height: auto; border-radius: 10px; }
     .qr-container p { color: #666; margin-top: 15px; font-size: 14px; }
-    .loading { color: #667eea; font-size: 18px; animation: pulse 1.5s ease-in-out infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .loading { color: #667eea; font-size: 16px; text-align: center; padding: 20px; }
     .btn {
       background: #667eea;
       color: white;
       border: none;
-      padding: 12px 30px;
-      border-radius: 25px;
-      font-size: 16px;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 14px;
       cursor: pointer;
       transition: all 0.3s;
-      margin-top: 20px;
+      margin: 5px;
     }
-    .btn:hover { background: #764ba2; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+    .btn:hover { background: #764ba2; transform: translateY(-2px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-danger { background: #ff4444; }
+    .btn-danger:hover { background: #cc0000; }
     .btn-success { background: #25D366; }
     .btn-success:hover { background: #1fa855; }
-    .btn-group { display: flex; gap: 10px; margin-top: 20px; justify-content: center; }
-    .btn-group .btn { margin-top: 0; }
-    .alert {
-      padding: 15px;
-      border-radius: 10px;
-      margin-top: 20px;
-      font-size: 14px;
-      display: none;
+    .btn-add {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #25D366;
+      color: white;
+      border: none;
+      font-size: 32px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      transition: all 0.3s;
     }
-    .alert.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-    .alert.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-    .alert.show { display: block; }
+    .btn-add:hover { transform: scale(1.1); background: #1fa855; }
+    .ngrok-box {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .ngrok-box h3 { color: #667eea; margin-bottom: 10px; }
+    .ngrok-box .status { font-size: 14px; color: #666; }
+    .ngrok-box .url { font-size: 12px; color: #999; margin-top: 5px; word-break: break-all; }
     .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>📱 WhatsApp Local</h1>
-    <div id="statusBadge" class="status-badge status-disconnected">Carregando...</div>
-    <div id="connectedBox" class="info-box hidden">
-      <h2 id="nome">-</h2>
-      <p id="numero">-</p>
-    </div>
-    
-    <!-- Health Check do Ngrok -->
-    <div id="ngrokHealthBox" class="info-box hidden">
-      <h3 style="font-size: 16px; color: #667eea; margin-bottom: 10px;">🌐 Status Ngrok</h3>
-      <div id="ngrokStatus" style="font-size: 14px; color: #666;"></div>
-      <div id="ngrokUrl" style="font-size: 12px; color: #999; margin-top: 5px; word-break: break-all;"></div>
-    </div>
-    <div id="qrBox" class="qr-container hidden">
-      <img id="qrImage" src="" alt="QR Code">
-      <p>Escaneie com seu WhatsApp</p>
-    </div>
-    <div id="disconnectedBox" class="hidden">
-      <p class="loading">Inicializando WhatsApp...</p>
-    </div>
-    
-    <div class="btn-group">
-      <button class="btn hidden" id="btnReconectar" onclick="reconectar()">🔄 Reconectar</button>
-      <button class="btn btn-success hidden" id="btnInjetarRender" onclick="injetarNoRender()">☁️ Injetar no Render</button>
-    </div>
-    
-    <div id="alert" class="alert"></div>
+  <div class="header">
+    <h1>📱 WhatsApp Local - Multi-Sessões</h1>
+    <p>Gerencie múltiplas conexões WhatsApp com rodízio automático</p>
   </div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <h3>Total de Sessões</h3>
+      <div class="value" id="totalSessoes">0</div>
+    </div>
+    <div class="stat-card">
+      <h3>Sessões Conectadas</h3>
+      <div class="value" id="sessoesConectadas">0</div>
+    </div>
+  </div>
+
+  <div class="ngrok-box" id="ngrokBox">
+    <h3>🌐 Status Ngrok</h3>
+    <div class="status" id="ngrokStatus">Carregando...</div>
+    <div class="url" id="ngrokUrl"></div>
+    <button class="btn btn-success" id="btnInjetarRender" onclick="injetarNoRender()" style="margin-top: 10px;">
+      Injetar no Render
+    </button>
+  </div>
+
+  <div class="sessoes-container" id="sessoesContainer">
+    <div class="loading">Carregando sessões...</div>
+  </div>
+
+  <button class="btn-add" onclick="adicionarSessao()" title="Adicionar Nova Sessão">+</button>
+
   <script>
     async function atualizarStatus() {
       try {
         const res = await fetch('/api/status');
         const data = await res.json();
-        const statusBadge = document.getElementById('statusBadge');
-        const connectedBox = document.getElementById('connectedBox');
-        const qrBox = document.getElementById('qrBox');
-        const disconnectedBox = document.getElementById('disconnectedBox');
-        const btnReconectar = document.getElementById('btnReconectar');
-        const btnInjetarRender = document.getElementById('btnInjetarRender');
-        const ngrokHealthBox = document.getElementById('ngrokHealthBox');
+
+        document.getElementById('totalSessoes').textContent = data.totalSessoes;
+        document.getElementById('sessoesConectadas').textContent = data.sessoesConectadas;
+
+        // Atualiza ngrok
         const ngrokStatus = document.getElementById('ngrokStatus');
         const ngrokUrl = document.getElementById('ngrokUrl');
-        
-        connectedBox.classList.add('hidden');
-        qrBox.classList.add('hidden');
-        disconnectedBox.classList.add('hidden');
-        btnReconectar.classList.add('hidden');
-        btnInjetarRender.classList.add('hidden');
-        ngrokHealthBox.classList.add('hidden');
-        
-        // Atualiza health do ngrok (sempre visível quando há dados)
-        if (data.ngrokUrl) {
-          ngrokHealthBox.classList.remove('hidden');
-          if (data.ngrokStatus === 'online') {
-            ngrokStatus.innerHTML = '<strong style="color: #25D366;">✅ Online</strong>';
-            ngrokUrl.textContent = data.ngrokUrl;
-          } else if (data.ngrokStatus === 'error') {
-            ngrokStatus.innerHTML = '<strong style="color: #ff4444;">❌ Erro de Conexão</strong>';
-            ngrokUrl.textContent = 'Falha ao conectar ngrok';
-            btnInjetarRender.classList.remove('hidden');
-            btnInjetarRender.disabled = true;
-            btnInjetarRender.textContent = '⚠️ Ngrok Offline';
-          }
+        const btnInjetar = document.getElementById('btnInjetarRender');
+
+        if (data.ngrokStatus === 'online') {
+          ngrokStatus.innerHTML = '<strong style="color: #25D366;">✅ Online</strong>';
+          ngrokUrl.textContent = data.ngrokUrl;
+          btnInjetar.disabled = false;
+        } else if (data.ngrokStatus === 'error') {
+          ngrokStatus.innerHTML = '<strong style="color: #ff4444;">❌ Erro de Conexão</strong>';
+          ngrokUrl.textContent = 'Falha ao conectar ngrok';
+          btnInjetar.disabled = true;
         } else {
-          ngrokHealthBox.classList.remove('hidden');
           ngrokStatus.innerHTML = '<strong style="color: #FFB300;">⏳ Inicializando...</strong>';
           ngrokUrl.textContent = 'Aguardando conexão ngrok';
+          btnInjetar.disabled = true;
         }
-        
-        if (data.status === 'connected') {
-          statusBadge.className = 'status-badge status-connected';
-          statusBadge.textContent = '✅ Conectado';
-          document.getElementById('nome').textContent = data.nome;
-          document.getElementById('numero').textContent = data.numero;
-          connectedBox.classList.remove('hidden');
-          btnReconectar.classList.remove('hidden');
-          
-          // Só habilita botão se ngrok estiver online
-          if (data.ngrokStatus === 'online') {
-            btnInjetarRender.classList.remove('hidden');
-            btnInjetarRender.disabled = false;
-            btnInjetarRender.textContent = '☁️ Injetar no Render';
-          }
-        } else if (data.status === 'qr' && data.qr) {
-          statusBadge.className = 'status-badge status-qr';
-          statusBadge.textContent = '📱 QR Code Disponível';
-          document.getElementById('qrImage').src = data.qr;
-          qrBox.classList.remove('hidden');
+
+        // Renderiza sessões
+        const container = document.getElementById('sessoesContainer');
+        if (data.sessoes.length === 0) {
+          container.innerHTML = '<div class="loading">Nenhuma sessão. Clique no + para adicionar.</div>';
         } else {
-          statusBadge.className = 'status-badge status-disconnected';
-          statusBadge.textContent = '🔄 Inicializando...';
-          disconnectedBox.classList.remove('hidden');
+          container.innerHTML = data.sessoes.map(sessao => renderSessao(sessao)).join('');
         }
       } catch (erro) {
         console.error('Erro:', erro);
       }
     }
-    async function reconectar() {
-      if (confirm('Desconectar e gerar novo QR Code?')) {
-        await fetch('/api/reconectar', { method: 'POST' });
-        location.reload();
+
+    function renderSessao(sessao) {
+      let statusClass = 'status-disconnected';
+      let statusText = 'Desconectado';
+      let content = '<div class="loading">Inicializando...</div>';
+
+      if (sessao.status === 'connected') {
+        statusClass = 'status-connected';
+        statusText = '✅ Conectado';
+        content = `
+          <div class="info-box">
+            <h2>${sessao.nome}</h2>
+            <p>${sessao.numero}</p>
+            <div class="envios">📨 Envios: ${sessao.enviosRealizados}</div>
+          </div>
+        `;
+      } else if (sessao.status === 'qr' && sessao.qr) {
+        statusClass = 'status-qr';
+        statusText = '📱 QR Code';
+        content = `
+          <div class="qr-container">
+            <img src="${sessao.qr}" alt="QR Code">
+            <p>Escaneie com seu WhatsApp</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="sessao-card">
+          <div class="sessao-header">
+            <div class="sessao-title">${sessao.id}</div>
+            <div class="status-badge ${statusClass}">${statusText}</div>
+          </div>
+          ${content}
+          <div>
+            <button class="btn" onclick="reconectarSessao('${sessao.id}')">🔄 Reconectar</button>
+            <button class="btn btn-danger" onclick="removerSessao('${sessao.id}')">🗑️ Remover</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function adicionarSessao() {
+      if (confirm('Adicionar nova sessão WhatsApp?')) {
+        try {
+          const res = await fetch('/api/sessao/adicionar', { method: 'POST' });
+          const data = await res.json();
+          if (data.ok) {
+            alert(`✅ Sessão adicionada: ${data.sessionId}`);
+            atualizarStatus();
+          }
+        } catch (erro) {
+          alert('❌ Erro ao adicionar sessão: ' + erro.message);
+        }
       }
     }
-    
+
+    async function removerSessao(sessionId) {
+      if (confirm(`Remover sessão ${sessionId}?`)) {
+        try {
+          const res = await fetch('/api/sessao/remover', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId })
+          });
+          const data = await res.json();
+          if (data.ok) {
+            alert('✅ Sessão removida!');
+            atualizarStatus();
+          }
+        } catch (erro) {
+          alert('❌ Erro ao remover sessão: ' + erro.message);
+        }
+      }
+    }
+
+    async function reconectarSessao(sessionId) {
+      if (confirm(`Reconectar sessão ${sessionId}?`)) {
+        try {
+          const res = await fetch('/api/sessao/reconectar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId })
+          });
+          const data = await res.json();
+          if (data.ok) {
+            alert('✅ Reconectando...');
+            atualizarStatus();
+          }
+        } catch (erro) {
+          alert('❌ Erro ao reconectar: ' + erro.message);
+        }
+      }
+    }
+
     async function injetarNoRender() {
       const btn = document.getElementById('btnInjetarRender');
-      const alert = document.getElementById('alert');
-      
       try {
         btn.disabled = true;
         btn.textContent = '⏳ Injetando...';
-        alert.classList.remove('show', 'success', 'error');
         
         const res = await fetch('/api/injetar-render', { method: 'POST' });
         const data = await res.json();
         
         if (data.ok) {
-          alert.className = 'alert success show';
-          alert.innerHTML = `
-            <strong>✅ Sucesso!</strong><br>
-            URL atualizada no Render!<br>
-            <small>${data.ngrokUrl}</small><br>
-            <small>${data.mensagem}</small>
-          `;
+          alert(`✅ Sucesso!\n\nURL atualizada no Render!\n${data.ngrokUrl}\n\n${data.mensagem}`);
         } else {
-          alert.className = 'alert error show';
-          alert.innerHTML = `<strong>❌ Erro:</strong> ${data.erro}`;
+          alert(`❌ Erro: ${data.erro}`);
         }
-        
       } catch (erro) {
-        alert.className = 'alert error show';
-        alert.innerHTML = `<strong>❌ Erro:</strong> ${erro.message}`;
+        alert(`❌ Erro: ${erro.message}`);
       } finally {
         btn.disabled = false;
-        btn.textContent = '☁️ Injetar no Render';
+        btn.textContent = 'Injetar no Render';
       }
     }
-    
+
     setInterval(atualizarStatus, 2000);
     atualizarStatus();
   </script>

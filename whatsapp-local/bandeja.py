@@ -43,6 +43,14 @@ def main():
     # Inicia servidor em background
     Thread(target=iniciar_servidor, daemon=True).start()
     
+    # Aguarda 3 segundos antes de abrir o navegador
+    def abrir_navegador_automatico():
+        import time
+        time.sleep(3)
+        webbrowser.open('http://localhost:8080')
+    
+    Thread(target=abrir_navegador_automatico, daemon=True).start()
+    
     # Cria ícone na bandeja
     icon = pystray.Icon(
         'whatsapp-local',

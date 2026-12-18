@@ -1,1 +1,534 @@
-{}
+{
+  "1194334195": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:37:06.304Z",
+    "erro": "No LID for user\ns (https://static.whatsapp.net/rsrc.php/v4/yP/r/Ty25iluwwC1.js:85:180)"
+  },
+  "0000000000": {
+    "status": "erro",
+    "timestamp": "2026-12-15T22:34:24.451Z",
+    "erro": "Número e mensagem obrigatórios"
+  },
+  "0075991186221": {
+    "status": "erro",
+    "timestamp": "2026-12-15T22:34:30.095Z",
+    "erro": "Número e mensagem obrigatórios"
+  },
+  "5511913170143": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:30:46.831Z",
+    "manualmente_marcado": true
+  },
+  "5511911894023": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:30:46.831Z",
+    "manualmente_marcado": true
+  },
+  "5511911384251": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:30:46.831Z",
+    "manualmente_marcado": true
+  },
+  "5511911054021": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:30:46.831Z",
+    "manualmente_marcado": true
+  },
+  "5511910906427": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:30:46.831Z",
+    "manualmente_marcado": true
+  },
+  "5511910093995": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:30:46.831Z",
+    "manualmente_marcado": true
+  },
+  "5511948981802": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:30:46.831Z",
+    "manualmente_marcado": true
+  },
+  "11913170143": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:49:29.091Z",
+    "manualmente_marcado": true
+  },
+  "11911894023": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:49:29.091Z",
+    "manualmente_marcado": true
+  },
+  "11911384251": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:49:29.091Z",
+    "manualmente_marcado": true
+  },
+  "11911054021": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:49:29.091Z",
+    "manualmente_marcado": true
+  },
+  "11910906427": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:49:29.091Z",
+    "manualmente_marcado": true
+  },
+  "11910093995": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:49:29.091Z",
+    "manualmente_marcado": true
+  },
+  "11948981802": {
+    "status": "enviado",
+    "timestamp": "2026-12-15T23:49:29.091Z",
+    "manualmente_marcado": true
+  },
+  "05430579470": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:05:46.808Z",
+    "erro": "No LID for user\ns (https://static.whatsapp.net/rsrc.php/v4/yP/r/Ty25iluwwC1.js:85:180)"
+  },
+  "0999354195": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:05:55.181Z",
+    "erro": "No LID for user\ns (https://static.whatsapp.net/rsrc.php/v4/yP/r/Ty25iluwwC1.js:85:180)"
+  },
+  "11913334165": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:06:03.748Z"
+  },
+  "11914600372": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:08:58.401Z"
+  },
+  "11915076910": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:09:06.994Z"
+  },
+  "11915774717": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:11:21.768Z"
+  },
+  "11918787249": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:12:25.548Z"
+  },
+  "11930644416": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:14:29.231Z"
+  },
+  "11930891015": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:15:33.560Z"
+  },
+  "11931400175": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:18:37.863Z"
+  },
+  "11931527519": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:19:40.250Z"
+  },
+  "11932162047": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:20:24.884Z",
+    "erro": "No LID for user\ns (https://static.whatsapp.net/rsrc.php/v4/yP/r/Ty25iluwwC1.js:85:180)"
+  },
+  "11932781533": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:22:26.675Z"
+  },
+  "11933102295": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:23:18.055Z"
+  },
+  "11933130782": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:23:50.434Z"
+  },
+  "11933617686": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:24:29.494Z"
+  },
+  "11934668960": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:25:10.324Z",
+    "erro": "No LID for user\ns (https://static.whatsapp.net/rsrc.php/v4/yP/r/Ty25iluwwC1.js:85:180)"
+  },
+  "11934818500": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:25:46.057Z"
+  },
+  "11934987403": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:26:31.775Z",
+    "erro": "No LID for user\ns (https://static.whatsapp.net/rsrc.php/v4/yP/r/Ty25iluwwC1.js:85:180)"
+  },
+  "11939416820": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:27:29.892Z"
+  },
+  "11940060061": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:28:06.070Z"
+  },
+  "11940441161": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:28:50.211Z"
+  },
+  "11940736037": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:29:33.837Z",
+    "erro": "No LID for user\ns (https://static.whatsapp.net/rsrc.php/v4/yP/r/Ty25iluwwC1.js:85:180)"
+  },
+  "11940822362": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:30:33.229Z"
+  },
+  "11941043454": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:31:19.127Z"
+  },
+  "11941146311": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:31:57.747Z"
+  },
+  "11942101202": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:32:40.198Z"
+  },
+  "11942294445": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:33:24.193Z"
+  },
+  "11942505610": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:34:20.899Z"
+  },
+  "11942564160": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:35:08.290Z"
+  },
+  "11942820255": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:36:02.919Z"
+  },
+  "11943374195": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:37:40.760Z"
+  },
+  "11943459237": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:38:30.118Z"
+  },
+  "11944408528": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:39:08.149Z"
+  },
+  "11944551697": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:39:44.956Z"
+  },
+  "11944846366": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:40:46.500Z"
+  },
+  "11944884825": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:41:40.325Z"
+  },
+  "11945017257": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:42:32.480Z"
+  },
+  "11945134611": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:43:12.305Z"
+  },
+  "11945201996": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:43:55.186Z"
+  },
+  "11945254890": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:44:53.439Z",
+    "erro": "No LID for user\ns (https://static.whatsapp.net/rsrc.php/v4/yP/r/Ty25iluwwC1.js:85:180)"
+  },
+  "11945290649": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:45:30.722Z"
+  },
+  "11945610356": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:50:11.306Z"
+  },
+  "11945921689": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:50:58.236Z"
+  },
+  "11946352161": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:52:01.525Z"
+  },
+  "11946501010": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:53:04.367Z"
+  },
+  "11946569038": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:54:04.723Z"
+  },
+  "11946741790": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:54:45.331Z"
+  },
+  "11946809256": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:55:45.637Z"
+  },
+  "11947488850": {
+    "status": "enviado",
+    "timestamp": "2026-12-16T00:56:20.709Z"
+  },
+  "11947614258": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:57:05.248Z",
+    "erro": "Request failed with status code 404"
+  },
+  "11947712547": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:57:48.610Z",
+    "erro": "Request failed with status code 404"
+  },
+  "11948298186": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:58:42.548Z",
+    "erro": "Request failed with status code 404"
+  },
+  "11948350828": {
+    "status": "erro",
+    "timestamp": "2026-12-16T00:59:38.489Z",
+    "erro": "Request failed with status code 404"
+  },
+  "11948583532": {
+    "status": "erro",
+    "timestamp": "2026-12-16T01:00:32.952Z",
+    "erro": "Request failed with status code 404"
+  },
+  "11948729768": {
+    "status": "erro",
+    "timestamp": "2026-12-17T01:04:01.250Z",
+    "erro": "Número e mensagem obrigatórios"
+  },
+  "11949007587": {
+    "status": "erro",
+    "timestamp": "2026-12-17T01:08:01.482Z",
+    "erro": "Número e mensagem obrigatórios"
+  },
+  "11949386300": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T01:17:12.740Z"
+  },
+  "11950196672": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T01:23:41.365Z"
+  },
+  "11951259639": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T01:29:35.555Z"
+  },
+  "11951280963": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T01:36:25.779Z"
+  },
+  "11951285513": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T01:37:00.679Z"
+  },
+  "11951320933": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T01:50:33.270Z"
+  },
+  "11951453252": {
+    "status": "erro",
+    "timestamp": "2026-12-17T02:04:17.800Z",
+    "erro": "timeout of 30000ms exceeded"
+  },
+  "11951490191": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T02:17:16.950Z"
+  },
+  "11951688496": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T02:28:54.444Z"
+  },
+  "11951784355": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T02:41:32.044Z"
+  },
+  "11951937637": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T03:00:26.442Z"
+  },
+  "11952177996": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T03:19:40.514Z"
+  },
+  "11952220612": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T03:27:48.437Z"
+  },
+  "11952389528": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T03:43:10.775Z"
+  },
+  "11952667909": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T04:00:20.438Z"
+  },
+  "11953599855": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T04:16:39.560Z"
+  },
+  "11953854177": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T04:30:34.533Z"
+  },
+  "11953861427": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T04:45:31.119Z"
+  },
+  "11954091116": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T05:03:41.969Z"
+  },
+  "11954200708": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T05:20:42.641Z"
+  },
+  "11954252342": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T05:34:20.602Z"
+  },
+  "11954278451": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T05:47:50.468Z"
+  },
+  "11954633345": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T06:02:30.869Z"
+  },
+  "11954653422": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T06:16:29.632Z"
+  },
+  "11954796389": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T06:32:37.924Z"
+  },
+  "11954830216": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T06:47:59.522Z"
+  },
+  "11954891943": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T07:03:24.830Z"
+  },
+  "11955590493": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T07:23:10.391Z"
+  },
+  "11956506044": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T07:40:14.741Z"
+  },
+  "11956777087": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T07:52:52.338Z"
+  },
+  "11957247175": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T08:08:00.895Z"
+  },
+  "11957607483": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T08:25:40.059Z"
+  },
+  "11957666767": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T08:40:42.742Z"
+  },
+  "11958017023": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T08:59:36.566Z"
+  },
+  "11958110708": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T09:12:12.202Z"
+  },
+  "11958147491": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T09:29:00.761Z"
+  },
+  "11958482688": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T09:41:54.119Z"
+  },
+  "11958492156": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T10:01:19.684Z"
+  },
+  "11958970218": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T10:13:46.322Z"
+  },
+  "11959177594": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T10:27:09.431Z"
+  },
+  "11959187546": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T10:46:53.138Z"
+  },
+  "11959206232": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T11:05:15.048Z"
+  },
+  "11959572772": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T11:17:38.174Z"
+  },
+  "11959956372": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T11:30:35.748Z"
+  },
+  "11960313469": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T11:43:05.440Z"
+  },
+  "11960331611": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T11:58:43.664Z"
+  },
+  "11960381804": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T12:12:03.390Z"
+  },
+  "11960419469": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T12:25:53.310Z"
+  },
+  "11960465686": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T12:42:46.540Z"
+  },
+  "11960627361": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T12:58:32.603Z"
+  },
+  "11960802352": {
+    "status": "enviado",
+    "timestamp": "2026-12-17T13:12:01.630Z"
+  }
+}

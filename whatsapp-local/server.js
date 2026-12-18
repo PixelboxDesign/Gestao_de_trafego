@@ -1,34 +1,31 @@
-const express = require('express');
+﻿const express = require('express');
 const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 const qrcode = require('qrcode');
 const cors = require('cors');
 const { exec } = require('child_process');
 const ngrok = require('@ngrok/ngrok');
 const axios = require('axios');
+const fs = require('fs');
+const path = require('path');
 
 const app = express();
 const PORT = 8080;
 
-// Configuração do ngrok
 const NGROK_AUTHTOKEN = '3F3kLsVXOFXzqlOVJMgZkiLBgwG_2mdA4ir7gGBHGUpmnK2ei';
-// Plano gratuito não permite domínio fixo - URL será temporária
 
 app.use(cors());
 app.use(express.json());
 app.use(express.static('public'));
 
+// Estado com múltiplas sessões
 const state = {
-  status: 'disconnected',
-  qr: null,
-  numero: null,
-  nome: null,
-  client: null,
+  sessoes: [],  // Array de sessões WhatsApp
   ngrokUrl: null,
   ngrokStatus: 'offline',
-  logs: []  // ← NOVO: Array para armazenar logs
+  logs: [],
+  proximaSessaoIndex: 0  // Para rodízio
 };
 
-// ← NOVO: Função para adicionar logs
 function addLog(tipo, mensagem, categoria = null) {
   const entry = {
     timestamp: new Date().toISOString(),
@@ -36,200 +33,273 @@ function addLog(tipo, mensagem, categoria = null) {
     mensagem,
     origem: 'whatsapp-local'
   };
-  
-  if (categoria) {
-    entry.categoria = categoria;
-  }
-  
+  if (categoria) entry.categoria = categoria;
   state.logs.push(entry);
-  if (state.logs.length > 500) state.logs.shift();  // Limita a 500
+  if (state.logs.length > 500) state.logs.shift();
   console.log(`[${tipo.toUpperCase()}] ${mensagem}`);
 }
 
-function iniciarWhatsApp() {
-  console.log('🚀 Inicializando WhatsApp...');
-  addLog('info', '🚀 Inicializando WhatsApp...');
-  
-  state.client = new Client({
-    authStrategy: new LocalAuth(),
+function criarSessao(sessionId) {
+  const sessao = {
+    id: sessionId,
+    status: 'disconnected',
+    qr: null,
+    numero: null,
+    nome: null,
+    client: null,
+    enviosRealizados: 0
+  };
+
+  console.log(`[SESSAO-${sessionId}] Inicializando...`);
+  addLog('info', `[SESSAO-${sessionId}] Inicializando WhatsApp...`);
+
+  sessao.client = new Client({
+    authStrategy: new LocalAuth({ clientId: sessionId }),
     puppeteer: {
       headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
-    }
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-accelerated-2d-canvas',
+        '--no-first-run',
+        '--no-zygote',
+        '--disable-gpu'
+      ]
+    },
+    qrMaxRetries: 5
   });
 
-  state.client.on('qr', async (qr) => {
-    console.log('📱 QR Code gerado');
-    addLog('info', '📱 QR Code gerado - Escaneie para conectar');
-    state.status = 'qr';
-    state.qr = await qrcode.toDataURL(qr);
+  sessao.client.on('qr', async (qr) => {
+    console.log(`[SESSAO-${sessionId}] QR Code gerado`);
+    addLog('info', `[SESSAO-${sessionId}] QR Code gerado - Escaneie para conectar`);
+    sessao.status = 'qr';
+    sessao.qr = await qrcode.toDataURL(qr);
   });
 
-  state.client.on('ready', () => {
-    console.log('✅ WhatsApp conectado!');
-    state.status = 'connected';
-    state.qr = null;
-    const info = state.client.info;
-    state.numero = info.wid.user;
-    state.nome = info.pushname || 'Usuário';
-    console.log(`📱 ${state.nome} (${state.numero})`);
-    addLog('success', `✅ WhatsApp conectado: ${state.nome} (${state.numero})`);
+  sessao.client.on('ready', () => {
+    console.log(`[SESSAO-${sessionId}] WhatsApp conectado!`);
+    sessao.status = 'connected';
+    sessao.qr = null;
+    const info = sessao.client.info;
+    sessao.numero = info.wid.user;
+    sessao.nome = info.pushname || 'Usuário';
+    console.log(`[SESSAO-${sessionId}] ${sessao.nome} (${sessao.numero})`);
+    addLog('success', `[SESSAO-${sessionId}] WhatsApp conectado: ${sessao.nome} (${sessao.numero})`);
   });
 
-  state.client.on('disconnected', () => {
-    console.log('⚠️  Desconectado');
-    addLog('warning', '⚠️ WhatsApp desconectado');
-    state.status = 'disconnected';
-    state.qr = null;
-    state.numero = null;
-    state.nome = null;
+  sessao.client.on('disconnected', () => {
+    console.log(`[SESSAO-${sessionId}] Desconectado`);
+    addLog('warning', `[SESSAO-${sessionId}] WhatsApp desconectado`);
+    sessao.status = 'disconnected';
+    sessao.qr = null;
+    sessao.numero = null;
+    sessao.nome = null;
   });
 
-  state.client.initialize();
+  sessao.client.initialize();
+  return sessao;
 }
 
+function obterSessaoParaEnvio() {
+  const sessoesConectadas = state.sessoes.filter(s => s.status === 'connected');
+  
+  if (sessoesConectadas.length === 0) {
+    return null;
+  }
+
+  // Rodízio: pega a próxima sessão conectada
+  let tentativas = 0;
+  while (tentativas < state.sessoes.length) {
+    const sessao = state.sessoes[state.proximaSessaoIndex];
+    state.proximaSessaoIndex = (state.proximaSessaoIndex + 1) % state.sessoes.length;
+    
+    if (sessao && sessao.status === 'connected') {
+      return sessao;
+    }
+    tentativas++;
+  }
+
+  return null;
+}
+
+// Rotas da API
+
 app.get('/api/status', (req, res) => {
+  const sessoesInfo = state.sessoes.map(s => ({
+    id: s.id,
+    status: s.status,
+    numero: s.numero,
+    nome: s.nome,
+    qr: s.qr,
+    enviosRealizados: s.enviosRealizados
+  }));
+
   res.json({
-    status: state.status,
-    numero: state.numero,
-    nome: state.nome,
-    qr: state.qr,
+    sessoes: sessoesInfo,
+    totalSessoes: state.sessoes.length,
+    sessoesConectadas: state.sessoes.filter(s => s.status === 'connected').length,
     ngrokUrl: state.ngrokUrl,
     ngrokStatus: state.ngrokStatus
   });
 });
 
-// ← NOVO: Rota para retornar logs do WhatsApp Local
 app.get('/api/logs', (req, res) => {
   const limit = parseInt(req.query.limit) || 100;
   res.json(state.logs.slice(-limit).reverse());
 });
 
+app.post('/api/sessao/adicionar', async (req, res) => {
+  try {
+    const sessionId = `sessao-${Date.now()}`;
+    
+    // Limpa a pasta de autenticação antiga desta sessão se existir
+    const fs = require('fs');
+    const path = require('path');
+    const authPath = path.join(__dirname, '.wwebjs_auth', `session-${sessionId}`);
+    
+    if (fs.existsSync(authPath)) {
+      console.log(`[SISTEMA] Limpando sessão antiga: ${sessionId}`);
+      fs.rmSync(authPath, { recursive: true, force: true });
+    }
+    
+    const novaSessao = criarSessao(sessionId);
+    state.sessoes.push(novaSessao);
+    
+    addLog('info', `[SISTEMA] Nova sessão adicionada: ${sessionId}`);
+    res.json({ ok: true, sessionId, totalSessoes: state.sessoes.length });
+  } catch (erro) {
+    console.error('[ERRO] Erro ao adicionar sessão:', erro.message);
+    res.status(500).json({ ok: false, erro: erro.message });
+  }
+});
+
+app.post('/api/sessao/remover', async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    const index = state.sessoes.findIndex(s => s.id === sessionId);
+    
+    if (index === -1) {
+      return res.status(404).json({ ok: false, erro: 'Sessão não encontrada' });
+    }
+
+    const sessao = state.sessoes[index];
+    if (sessao.client) {
+      await sessao.client.destroy();
+    }
+
+    state.sessoes.splice(index, 1);
+    addLog('info', `[SISTEMA] Sessão removida: ${sessionId}`);
+    
+    res.json({ ok: true, totalSessoes: state.sessoes.length });
+  } catch (erro) {
+    console.error('[ERRO] Erro ao remover sessão:', erro.message);
+    res.status(500).json({ ok: false, erro: erro.message });
+  }
+});
+
+app.post('/api/sessao/reconectar', async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    const sessao = state.sessoes.find(s => s.id === sessionId);
+    
+    if (!sessao) {
+      return res.status(404).json({ ok: false, erro: 'Sessão não encontrada' });
+    }
+
+    if (sessao.client) {
+      await sessao.client.destroy();
+    }
+
+    setTimeout(() => {
+      const index = state.sessoes.findIndex(s => s.id === sessionId);
+      if (index !== -1) {
+        state.sessoes[index] = criarSessao(sessionId);
+      }
+    }, 1000);
+
+    res.json({ ok: true });
+  } catch (erro) {
+    res.status(500).json({ ok: false, erro: erro.message });
+  }
+});
+
 app.post('/api/enviar', async (req, res) => {
   let numeroLimpo;
   try {
-    if (state.status !== 'connected') {
-      addLog('error', '❌ WhatsApp não conectado');
-      return res.status(400).json({ ok: false, erro: 'WhatsApp não conectado' });
+    const sessao = obterSessaoParaEnvio();
+    
+    if (!sessao) {
+      addLog('error', '[ERRO] Nenhuma sessão WhatsApp conectada');
+      return res.status(400).json({ ok: false, erro: 'Nenhuma sessão WhatsApp conectada' });
     }
+
     const { numero, mensagem, midia, isTeste } = req.body;
     if (!numero || !mensagem) {
-      addLog('error', '❌ Número ou mensagem não fornecidos');
+      addLog('error', '[ERRO] Número ou mensagem não fornecidos');
       return res.status(400).json({ ok: false, erro: 'Número e mensagem obrigatórios' });
     }
     
-    // Limpa o número (remove caracteres não numéricos)
     numeroLimpo = numero.replace(/\D/g, '');
     
-    // ⚡ NORMALIZAÇÃO: Números armazenados têm formato DDD + 9 dígitos (já com o 9)
-    // Ex: 75992739695 (11 dígitos) -> 557592739695 (13 dígitos)
-    // Ex: 7596421602 (10 dígitos - SEM o 9) -> 55759642160 -> 5575996421602 (13 dígitos)
-    
-    // Se o número não começa com 55, adiciona o código do Brasil
     if (!numeroLimpo.startsWith('55')) {
       numeroLimpo = '55' + numeroLimpo;
     }
     
-    // Verifica se precisa adicionar o 9º dígito
     if (numeroLimpo.length === 12) {
-      // Número com 8 dígitos (formato antigo) -> adiciona o 9
-      // 557596421602 -> 5575996421602
       const ddd = numeroLimpo.substring(2, 4);
       const numeroSem9 = numeroLimpo.substring(4);
       numeroLimpo = '55' + ddd + '9' + numeroSem9;
-      console.log(`🔄 Normalizado 8→9 dígitos: ${numeroLimpo}`);
-    } else if (numeroLimpo.length === 13) {
-      // Número já tem 9 dígitos (formato correto)
-      console.log(`✅ Número já normalizado: ${numeroLimpo}`);
-    } else {
-      console.log(`⚠️ Número com formato inesperado (${numeroLimpo.length} dígitos): ${numeroLimpo}`);
+      console.log(`[SYNC] Normalizado 8>9 dígitos: ${numeroLimpo}`);
     }
     
-    console.log(`📤 Enviando para: ${numeroLimpo}`);
+    console.log(`[SESSAO-${sessao.id}] Enviando para: ${numeroLimpo}`);
     const categoria = isTeste ? 'teste' : null;
     
     if (midia) {
-      console.log(`🖼️ Com mídia: ${midia}`);
-      addLog('info', `📤 ${isTeste ? '[TESTE] ' : ''}Enviando para ${numeroLimpo} com mídia`, categoria);
+      addLog('info', `[SESSAO-${sessao.id}] ${isTeste ? '[TESTE] ' : ''}Enviando para ${numeroLimpo} com mídia`, categoria);
     } else {
-      addLog('info', `📤 ${isTeste ? '[TESTE] ' : ''}Enviando para ${numeroLimpo}`, categoria);
+      addLog('info', `[SESSAO-${sessao.id}] ${isTeste ? '[TESTE] ' : ''}Enviando para ${numeroLimpo}`, categoria);
     }
     
     const chatId = `${numeroLimpo}@c.us`;
     
-    // Se tem mídia, baixa e envia com a mensagem
     if (midia) {
       try {
-        console.log(`⬇️ Baixando mídia de: ${midia}`);
-        addLog('info', `⬇️ ${isTeste ? '[TESTE] ' : ''}Baixando mídia...`, categoria);
+        console.log(`[DOWNLOAD] Baixando mídia de: ${midia}`);
         const response = await axios.get(midia, { responseType: 'arraybuffer' });
         const buffer = Buffer.from(response.data);
         const mimeType = response.headers['content-type'] || 'image/jpeg';
         const filename = midia.split('/').pop().split('?')[0] || 'media';
         
-        console.log(`📦 Mídia baixada: ${mimeType}, ${buffer.length} bytes`);
-        
         const media = new MessageMedia(mimeType, buffer.toString('base64'), filename);
-        await state.client.sendMessage(chatId, media, { caption: mensagem });
+        await sessao.client.sendMessage(chatId, media, { caption: mensagem });
         
-        console.log(`✅ Mensagem com mídia enviada para ${numeroLimpo}`);
-        addLog('success', `✅ ${isTeste ? '[TESTE] ' : ''}Mensagem com mídia enviada para ${numeroLimpo}`, categoria);
+        console.log(`[OK] Mensagem com mídia enviada para ${numeroLimpo}`);
+        addLog('success', `[SESSAO-${sessao.id}] Mensagem com mídia enviada para ${numeroLimpo}`, categoria);
       } catch (erroMedia) {
-        console.error(`❌ Erro ao processar mídia:`, erroMedia.message);
-        addLog('warning', `⚠️ ${isTeste ? '[TESTE] ' : ''}Erro ao processar mídia, enviando só texto para ${numeroLimpo}`, categoria);
-        // Se falhar mídia, envia só texto
-        await state.client.sendMessage(chatId, mensagem);
-        console.log(`✅ Mensagem (sem mídia) enviada para ${numeroLimpo}`);
-        addLog('success', `✅ ${isTeste ? '[TESTE] ' : ''}Mensagem (sem mídia) enviada para ${numeroLimpo}`, categoria);
+        console.error(`[ERRO] Erro ao processar mídia:`, erroMedia.message);
+        await sessao.client.sendMessage(chatId, mensagem);
+        addLog('success', `[SESSAO-${sessao.id}] Mensagem (sem mídia) enviada para ${numeroLimpo}`, categoria);
       }
     } else {
-      // Sem mídia, envia só texto
-      await state.client.sendMessage(chatId, mensagem);
-      console.log(`✅ Mensagem enviada para ${numeroLimpo}`);
-      addLog('success', `✅ ${isTeste ? '[TESTE] ' : ''}Mensagem enviada para ${numeroLimpo}`, categoria);
+      await sessao.client.sendMessage(chatId, mensagem);
+      console.log(`[OK] Mensagem enviada para ${numeroLimpo}`);
+      addLog('success', `[SESSAO-${sessao.id}] Mensagem enviada para ${numeroLimpo}`, categoria);
     }
     
-    res.json({ ok: true });
+    sessao.enviosRealizados++;
+    res.json({ ok: true, sessaoUsada: sessao.id });
   } catch (erro) {
-    console.error(`❌ Erro ao enviar:`, erro.message);
-    addLog('error', `❌ Erro ao enviar para ${numeroLimpo}: ${erro.message}`);
+    console.error(`[ERRO] Erro ao enviar:`, erro.message);
+    addLog('error', `[ERRO] Erro ao enviar para ${numeroLimpo}: ${erro.message}`);
     res.status(500).json({ ok: false, erro: erro.message });
   }
 });
 
-app.post('/api/desconectar', async (req, res) => {
-  try {
-    if (state.client) {
-      await state.client.destroy();
-      state.status = 'disconnected';
-      state.qr = null;
-      state.numero = null;
-      state.nome = null;
-    }
-    res.json({ ok: true });
-  } catch (erro) {
-    res.status(500).json({ ok: false, erro: erro.message });
-  }
-});
-
-app.post('/api/reconectar', async (req, res) => {
-  try {
-    if (state.client) {
-      await state.client.destroy();
-    }
-    setTimeout(() => iniciarWhatsApp(), 1000);
-    res.json({ ok: true });
-  } catch (erro) {
-    res.status(500).json({ ok: false, erro: erro.message });
-  }
-});
-
-// Rota para injetar variáveis no Render automaticamente
 app.post('/api/injetar-render', async (req, res) => {
   try {
     const { injetarNoRender } = require('./injetar-env-render');
-    
-    console.log('🔄 Obtendo URL do ngrok...');
     
     if (!state.ngrokUrl || state.ngrokStatus !== 'online') {
       return res.json({
@@ -237,9 +307,6 @@ app.post('/api/injetar-render', async (req, res) => {
         erro: 'ngrok não está rodando ou não foi possível obter a URL'
       });
     }
-    
-    console.log('✅ URL ngrok:', state.ngrokUrl);
-    console.log('🚀 Injetando variáveis no Render...');
     
     const sucesso = await injetarNoRender(state.ngrokUrl);
     
@@ -252,20 +319,15 @@ app.post('/api/injetar-render', async (req, res) => {
     } else {
       res.json({
         ok: false,
-        erro: 'Falha ao injetar variáveis. Verifique API Key e Service ID no arquivo injetar-env-render.js'
+        erro: 'Falha ao injetar variáveis.'
       });
     }
-    
   } catch (err) {
-    console.error('❌ Erro:', err);
-    res.json({
-      ok: false,
-      erro: err.message
-    });
+    res.json({ ok: false, erro: err.message });
   }
 });
 
-// Mata processos na porta 8080
+// Inicialização
 exec('netstat -ano | findstr :8080', (err, stdout) => {
   if (stdout) {
     const lines = stdout.split('\n');
@@ -279,35 +341,35 @@ exec('netstat -ano | findstr :8080', (err, stdout) => {
   
   setTimeout(() => {
     app.listen(PORT, async () => {
-      console.log(`🚀 Servidor na porta ${PORT}`);
-      console.log(`📱 http://localhost:${PORT}`);
+      console.log(`[SERVER] Servidor na porta ${PORT}`);
+      console.log(`[INFO] http://localhost:${PORT}`);
       
-      // Inicializa ngrok com URL temporária (plano gratuito)
       try {
-        console.log('🌐 Conectando ao ngrok...');
-        addLog('info', '🌐 Conectando ao ngrok...');
+        console.log('[NGROK] Conectando ao ngrok...');
+        addLog('info', '[NGROK] Conectando ao ngrok...');
         const listener = await ngrok.connect({
           addr: PORT,
           authtoken: NGROK_AUTHTOKEN
         });
         state.ngrokUrl = listener.url();
         state.ngrokStatus = 'online';
-        console.log('✅ Túnel ngrok estabelecido!');
-        console.log('🌍 URL pública: ' + state.ngrokUrl);
-        addLog('success', `✅ Ngrok conectado: ${state.ngrokUrl}`);
+        console.log('[OK] Túnel ngrok estabelecido!');
+        console.log('[URL] URL pública: ' + state.ngrokUrl);
+        addLog('success', `[OK] Ngrok conectado: ${state.ngrokUrl}`);
         console.log('');
-        console.log('⚠️  IMPORTANTE: Atualize o Render com esta URL!');
+        console.log('[AVISO] IMPORTANTE: Atualize o Render com esta URL!');
         console.log('   WHATSAPP_API_URL=' + state.ngrokUrl);
         console.log('');
       } catch (erro) {
-        console.error('❌ Erro ao conectar ngrok:', erro.message);
-        addLog('error', `❌ Erro ao conectar ngrok: ${erro.message}`);
+        console.error('[ERRO] Erro ao conectar ngrok:', erro.message);
+        addLog('error', `[ERRO] Erro ao conectar ngrok: ${erro.message}`);
         state.ngrokStatus = 'error';
       }
       
-      iniciarWhatsApp();
+      // Cria primeira sessão automaticamente
+      const primeiraSessao = criarSessao('sessao-principal');
+      state.sessoes.push(primeiraSessao);
       
-      // Abre navegador automaticamente
       setTimeout(() => {
         exec(`start http://localhost:${PORT}`);
       }, 2000);
