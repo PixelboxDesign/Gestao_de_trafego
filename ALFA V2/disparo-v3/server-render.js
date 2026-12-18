@@ -840,6 +840,31 @@ async function chamarAPILocal(endpoint, method = 'GET', data = null) {
   }
 }
 
+// Rota para "ativar" ngrok (bypass do warning)
+app.get('/api/ngrok/ativar', async (req, res) => {
+  try {
+    const headers = {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      'ngrok-skip-browser-warning': 'true'
+    };
+    
+    const response = await axios.get(`${WHATSAPP_API_URL}/api/status`, { headers, timeout: 10000 });
+    
+    res.json({
+      ok: true,
+      mensagem: 'Ngrok ativado com sucesso!',
+      sessoes: response.data.sessoes || [],
+      totalSessoes: response.data.totalSessoes || 0
+    });
+  } catch (error) {
+    res.status(500).json({
+      ok: false,
+      erro: `Erro ao ativar ngrok: ${error.message}`,
+      detalhes: 'Abra a URL do ngrok no navegador e clique em "Visit Site" primeiro.'
+    });
+  }
+});
+
 // Rota de status da API local
 app.get('/api/whatsapp/status', async (req, res) => {
   const result = await chamarAPILocal('/api/status');
