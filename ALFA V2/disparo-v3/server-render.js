@@ -1016,15 +1016,51 @@ app.get('/api/logs', (req, res) => {
 // ─── Rotas de Gerenciamento de Sessões WhatsApp ──────────────────────────────
 
 /**
- * GET /api/sessoes - Lista todas as sessões
+ * GET /api/sessoes - Lista todas as sessões (SINCRONIZA COM WHATSAPP-LOCAL)
  */
-app.get('/api/sessoes', (req, res) => {
-  res.json({
-    ok: true,
-    sessoes: state.sessoes,
-    rodizio: state.rodizio,
-    estatisticas: estatisticasSessoes()
-  });
+app.get('/api/sessoes', async (req, res) => {
+  try {
+    // Busca sessões em tempo real do whatsapp-local
+    const result = await chamarAPILocal('/api/status');
+    
+    if (result.ok && result.data && result.data.sessoes) {
+      // Mapeia para o formato esperado
+      const sessoesRemote = result.data.sessoes.map(s => ({
+        id: s.id,
+        status: s.status === 'connected' ? 'conectado' : 'desconectado',
+        numero: s.numero,
+        nome: s.nome,
+        mensagensHoje: s.enviosRealizados || 0,
+        limiteDaily: state.rodizio?.limite_por_numero || 40
+      }));
+      
+      res.json({
+        ok: true,
+        sessoes: sessoesRemote,
+        rodizio: state.rodizio,
+        estatisticas: {
+          totalSessoes: result.data.totalSessoes || 0,
+          sessoesConectadas: result.data.sessoesConectadas || 0
+        }
+      });
+    } else {
+      // Fallback para state local se não conseguir buscar
+      res.json({
+        ok: true,
+        sessoes: state.sessoes,
+        rodizio: state.rodizio,
+        estatisticas: estatisticasSessoes()
+      });
+    }
+  } catch (err) {
+    console.error('Erro ao sincronizar sessões:', err);
+    res.json({
+      ok: true,
+      sessoes: state.sessoes,
+      rodizio: state.rodizio,
+      estatisticas: estatisticasSessoes()
+    });
+  }
 });
 
 /**
