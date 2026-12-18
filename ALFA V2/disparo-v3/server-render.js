@@ -1162,6 +1162,20 @@ app.post('/api/rodizio/resetar', async (req, res) => {
   try {
     const totalAnterior = resetarContadoresSessoes();
     
+    // NOVO: Também reseta o arquivo de disparados (marca todos como pendente)
+    let disparados = {};
+    const numeros = await lerNumerosComCache();
+    
+    numeros.forEach(num => {
+      disparados[num] = {
+        status: 'pendente',
+        timestamp: new Date().toISOString()
+      };
+    });
+    
+    await salvarDisparadosComCache(disparados);
+    log('success', `🔄 Arquivo de disparados resetado: ${numeros.length} números marcados como pendente`);
+    
     // Salva no Cloudinary
     await salvarSessoesCloudinary();
     
