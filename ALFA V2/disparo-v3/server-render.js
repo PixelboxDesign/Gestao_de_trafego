@@ -1267,22 +1267,39 @@ app.post('/api/rodizio/config', async (req, res) => {
 /**
  * POST /api/rodizio/resetar - Reseta contadores manualmente
  * 
- * ⚠️ IMPORTANTE: Chama o whatsapp-local para resetar contadores das sessões lá.
+ * ⚠️ IMPORTANTE: Reseta contadores das sessões WhatsApp E limpa histórico de disparados.
  */
 app.post('/api/rodizio/resetar', async (req, res) => {
   try {
-    // Chama API do whatsapp-local para resetar contadores
+    // 1️⃣ Chama API do whatsapp-local para resetar contadores das sessões
     const result = await chamarAPILocal('/api/resetar-contadores', 'POST', {});
     
-    if (result.ok && result.data) {
-      log('success', `🔄 Contadores resetados: ${result.data.totalAnterior} msgs ontem → 0 hoje`);
-      
-      res.json({
-        ok: true,
-        totalAnterior: result.data.totalAnterior,
-        totalSessoes: result.data.totalSessoes,
-        mensagem: result.data.mensagem
-      });
+    if (!result.ok || !result.data) {
+      throw new Error(result.erro || 'Erro ao resetar contadores no whatsapp-local');
+    }
+    
+    // 2️⃣ Limpa o arquivo disparados.json (marca todos como pendente)
+    let disparados = {};
+    const numeros = await lerNumerosComCache();
+    
+    numeros.forEach(num => {
+      disparados[num] = {
+        status: 'pendente',
+        timestamp: new Date().toISOString()
+      };
+    });
+    
+    await salvarDisparadosComCache(disparados);
+    
+    log('success', `🔄 Contadores resetados: ${result.data.totalAnterior} msgs WhatsApp + ${numeros.length} números resetados`);
+    
+    res.json({
+      ok: true,
+      totalAnterior: result.data.totalAnterior,
+      totalSessoes: result.data.totalSessoes,
+      numerosResetados: numeros.length,
+      mensagem: `Contadores resetados! ${result.data.totalAnterior} msgs ontem, ${numeros.length} números prontos para novo ciclo.`
+    });
     } else {
       throw new Error(result.erro || 'Erro ao resetar contadores no whatsapp-local');
     }
