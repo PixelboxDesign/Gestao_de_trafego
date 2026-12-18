@@ -2657,9 +2657,13 @@ async function carregarSessoes() {
  * Renderiza lista de sessões
  */
 function renderizarSessoes() {
+  console.log('[DEBUG renderizarSessoes] Iniciando renderização...');
+  console.log('[DEBUG renderizarSessoes] sessoesState:', JSON.stringify(sessoesState, null, 2));
+  
   const container = document.getElementById('sessoesContainer');
   
   if (!sessoesState.sessoes || sessoesState.sessoes.length === 0) {
+    console.log('[DEBUG renderizarSessoes] Nenhuma sessão encontrada');
     container.innerHTML = `
       <div class="sessoes-empty">
         <div class="sessoes-empty-icon">📱</div>
@@ -2671,6 +2675,8 @@ function renderizarSessoes() {
     `;
     return;
   }
+  
+  console.log('[DEBUG renderizarSessoes] Renderizando', sessoesState.sessoes.length, 'sessões');
   
   container.innerHTML = sessoesState.sessoes.map(sessao => {
     const percentual = sessao.limiteDaily > 0 

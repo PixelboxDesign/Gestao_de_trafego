@@ -36,9 +36,31 @@ cloudinary.config({
 
 // ─── Middlewares ─────────────────────────────────────────────────────────────
 
+// CORS - permite requests do frontend
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+  
+  // Desabilita cache para JSON/API
+  if (req.url.includes('/api/') || req.url.endsWith('.js')) {
+    res.header('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.header('Pragma', 'no-cache');
+    res.header('Expires', '0');
+  }
+  
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static('public'));
+app.use(express.static('public', {
+  maxAge: 0,  // Desabilita cache de arquivos estáticos
+  etag: false
+}));
 
 // ─── Estado Global (dados + múltiplas sessões WhatsApp) ──────────────────────
 
