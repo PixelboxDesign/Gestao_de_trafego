@@ -2005,7 +2005,6 @@ async function executarProximoDisparo() {
     
     // ═══ VERIFICAR LIMITE TOTAL DO DIA ═══
     // Conta apenas mensagens enviadas HOJE (não as marcadas manualmente de outros dias)
-    const agora = new Date();
     const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
     
     const totalEnviadosHoje = Object.values(disparados).filter(d => {
