@@ -1929,11 +1929,22 @@ async function executarProximoDisparo() {
     // ⚡ Se não encontrou nenhum pendente, REINICIA O CICLO
     if (!numeroEncontrado) {
       log('warning', '🔄 Nenhum número pendente encontrado - REINICIANDO CICLO');
-      log('info', '📋 Resetando todos os status para "pendente"');
+      log('info', '📋 Resetando status para "pendente" (preservando marcados manualmente)');
       
-      // Reseta TODOS os números para pendente
-      disparados = {};
+      // Conta quantos números foram marcados manualmente (não serão resetados)
+      const manuais = Object.values(disparados).filter(d => d.manualmente_marcado).length;
+      
+      // Reseta apenas números que NÃO foram marcados manualmente
       numeros.forEach(num => {
+        const atual = disparados[num];
+        
+        // Se foi marcado manualmente como enviado, PRESERVA
+        if (atual?.manualmente_marcado && atual?.status === 'enviado') {
+          // Mantém como está
+          return;
+        }
+        
+        // Caso contrário, reseta para pendente
         disparados[num] = {
           status: 'pendente',
           timestamp: new Date().toISOString()
@@ -1946,10 +1957,28 @@ async function executarProximoDisparo() {
       // Reinicia do começo E reseta contador de pausas
       state.campanha.index_atual = 0;
       state.campanha.contador_pausas = 0;
-      numeroEncontrado = numeros[0];
-      indexEncontrado = 0;
       
-      log('success', `✅ Ciclo reiniciado - ${numeros.length} números resetados para pendente`);
+      // Busca o primeiro número pendente após o reset
+      for (let i = 0; i < numeros.length; i++) {
+        const num = numeros[i];
+        const statusAtual = disparados[num]?.status;
+        
+        if (!statusAtual || statusAtual === 'pendente') {
+          numeroEncontrado = num;
+          indexEncontrado = i;
+          break;
+        }
+      }
+      
+      // Se ainda assim não encontrou (todos marcados manualmente), para a campanha
+      if (!numeroEncontrado) {
+        log('warning', '🛑 Todos os números já foram enviados (incluindo manuais) - parando campanha');
+        state.campanha.ativa = false;
+        state.campanha.pausada = false;
+        return;
+      }
+      
+      log('success', `✅ Ciclo reiniciado - ${numeros.length - manuais} números resetados (${manuais} manuais preservados)`);
     }
     
     // Atualiza o index para o número encontrado
