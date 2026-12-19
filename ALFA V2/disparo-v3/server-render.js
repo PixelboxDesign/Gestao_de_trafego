@@ -2004,10 +2004,24 @@ async function executarProximoDisparo() {
     }
     
     // ═══ VERIFICAR LIMITE TOTAL DO DIA ═══
-    const totalEnviados = Object.values(disparados).filter(d => d.status === 'enviado').length;
+    // Conta apenas mensagens enviadas HOJE (não as marcadas manualmente de outros dias)
+    const agora = new Date();
+    const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+    
+    const totalEnviadosHoje = Object.values(disparados).filter(d => {
+      if (d.status !== 'enviado') return false;
+      
+      // Se foi marcado manualmente, ignora (não conta no limite)
+      if (d.manualmente_marcado) return false;
+      
+      // Conta apenas se foi enviado hoje
+      const dataEnvio = new Date(d.timestamp).getTime();
+      return dataEnvio >= inicioHoje;
+    }).length;
+    
     const limiteTotal = config.quantidade_total || 100;
     
-    if (totalEnviados >= limiteTotal) {
+    if (totalEnviadosHoje >= limiteTotal) {
       log('warning', `🛑 Limite diário de ${limiteTotal} mensagens atingido - parando campanha`);
       state.campanha.ativa = false;
       state.campanha.pausada = false;
