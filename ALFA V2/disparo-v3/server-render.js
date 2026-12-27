@@ -1563,18 +1563,16 @@ app.post('/api/media/upload', uploadMedia.array('imagens', 10), async (req, res)
 
 app.delete('/api/media/:nome', async (req, res) => {
   try {
-    // :nome pode ser a URL completa do Cloudinary (double-encoded) ou só o nome do arquivo
+    // :nome é a URL completa do Cloudinary (double-encoded pelo frontend)
     const nomeRaw = decodeURIComponent(req.params.nome);
-    // Segunda decodificação: o frontend encoda a URL completa para passá-la como parâmetro
     const urlCompleta = decodeURIComponent(nomeRaw);
     
-    // Lê mídia do Cloudinary PRIMEIRO
-    let media = await lerMediaCloudinary();
+    // Lê mídia — usa cache em memória se disponível (evita CDN stale)
+    let media = await lerMediaComCache();
     if (!media) {
       media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
     }
     
-    // Tenta match por URL exata primeiro, depois por inclusão parcial (fallback)
     const isUrlCompleta = urlCompleta.startsWith('http');
     if (isUrlCompleta) {
       media.imagens = media.imagens.filter(img => img !== urlCompleta);
@@ -1584,36 +1582,35 @@ app.delete('/api/media/:nome', async (req, res) => {
       media.videos  = media.videos.filter(vid => !vid.includes(urlCompleta));
     }
     
-    // Atualiza no Cloudinary (PERSISTE!)
-    await salvarMediaCloudinary(media);
-    invalidarCache('media');
+    // 1. Atualiza cache em memória IMEDIATAMENTE (GET /api/media retorna já atualizado)
+    state.cache.media = { data: media, timestamp: Date.now() };
     
-    // Atualiza JSON local (cache)
+    // 2. Salva em JSON local
     await salvarJSON('./data/media.json', media);
     
-    // Tenta deletar do Cloudinary pelo public_id
-    // URL formato: .../upload/v123456789/whatsapp-disparo/media-123-nome.jpg
+    // 3. Persiste no Cloudinary (async, não bloqueia resposta)
+    salvarMediaCloudinary(media).catch(err =>
+      console.warn('[DELETE MÍDIA] Erro ao salvar no Cloudinary:', err.message)
+    );
+    
+    // 4. Tenta destruir o asset no Cloudinary
     try {
       let publicId = null;
       if (isUrlCompleta) {
-        // Extrai public_id da URL do Cloudinary: tudo após /upload/v<version>/
         const uploadMatch = urlCompleta.match(/\/upload\/v\d+\/(.+?)(\.\w+)?(\?.*)?$/);
-        if (uploadMatch) {
-          publicId = uploadMatch[1]; // ex: whatsapp-disparo/media-123-nome
-        }
+        if (uploadMatch) publicId = uploadMatch[1];
       }
       if (!publicId) {
-        // Fallback: usa o nome do arquivo sem extensão
         const fileName = urlCompleta.split('/').pop().split('?')[0];
         publicId = `whatsapp-disparo/${fileName.split('.')[0]}`;
       }
       await cloudinary.uploader.destroy(publicId, { resource_type: 'image' }).catch(() => {});
       await cloudinary.uploader.destroy(publicId, { resource_type: 'video' }).catch(() => {});
     } catch (destroyErr) {
-      console.warn('[DELETE MÍDIA] Erro ao destruir no Cloudinary:', destroyErr.message);
+      console.warn('[DELETE MÍDIA] Erro ao destruir asset:', destroyErr.message);
     }
     
-    log('success', `Mídia removida: ${urlCompleta.split('/').pop()}`);
+    log('success', `Mídia removida: ${decodeURIComponent(urlCompleta.split('/').pop().split('?')[0])}`);
     res.json({ ok: true });
   } catch (err) {
     log('error', `Erro ao deletar mídia: ${err.message}`);
