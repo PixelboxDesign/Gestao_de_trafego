@@ -877,13 +877,17 @@ async function carregarMedia() {
     // Renderiza imagens
     if (data.imagens && data.imagens.length > 0) {
       html += data.imagens.map((img, idx) => {
-        const fileName = img.split('/').pop(); // Pega apenas o nome do arquivo
-        const displayName = fileName.length > 30 ? fileName.substring(0, 27) + '...' : fileName;
+        const fileName = img.split('/').pop().split('?')[0];
+        const displayName = decodeURIComponent(fileName).length > 30
+          ? decodeURIComponent(fileName).substring(0, 27) + '...'
+          : decodeURIComponent(fileName);
+        // Passa a URL completa codificada como identificador para o delete
+        const imgId = encodeURIComponent(img);
         return `
         <div class="media-item">
-          <img src="${img}" alt="Imagem ${idx + 1}">
+          <img src="${img}" alt="Imagem ${idx + 1}" onerror="this.style.display='none'">
           <div class="media-label">🖼️ ${displayName}</div>
-          <button class="delete-btn" onclick="deletarImagem('${encodeURIComponent(fileName)}')">×</button>
+          <button class="delete-btn" onclick="deletarImagem('${imgId}')">×</button>
         </div>
       `}).join('');
     }
@@ -891,13 +895,16 @@ async function carregarMedia() {
     // Renderiza vídeos
     if (data.videos && data.videos.length > 0) {
       html += data.videos.map((video, idx) => {
-        const fileName = video.split('/').pop(); // Pega apenas o nome do arquivo
-        const displayName = fileName.length > 30 ? fileName.substring(0, 27) + '...' : fileName;
+        const fileName = video.split('/').pop().split('?')[0];
+        const displayName = decodeURIComponent(fileName).length > 30
+          ? decodeURIComponent(fileName).substring(0, 27) + '...'
+          : decodeURIComponent(fileName);
+        const videoId = encodeURIComponent(video);
         return `
         <div class="media-item">
           <video src="${video}" controls style="max-width: 100%; height: auto;"></video>
           <div class="media-label">🎥 ${displayName}</div>
-          <button class="delete-btn" onclick="deletarImagem('${encodeURIComponent(fileName)}')">×</button>
+          <button class="delete-btn" onclick="deletarImagem('${videoId}')">×</button>
         </div>
       `}).join('');
     }
@@ -950,15 +957,18 @@ async function uploadMedia(e) {
   e.target.value = '';
 }
 
-async function deletarImagem(nome) {
-  if (!confirm('Excluir esta imagem?')) return;
+async function deletarImagem(urlCodificada) {
+  if (!confirm('Excluir esta mídia?')) return;
   
   try {
-    const res = await fetch(`/api/media/${nome}`, { method: 'DELETE' });
+    // urlCodificada é a URL completa do Cloudinary (double-encoded para passar na URL)
+    const res = await fetch(`/api/media/${urlCodificada}`, { method: 'DELETE' });
     const data = await res.json();
     
     if (data.ok) {
       carregarMedia();
+    } else {
+      alert('❌ Erro ao excluir: ' + (data.erro || 'Erro desconhecido'));
     }
   } catch (err) {
     alert('❌ Erro: ' + err.message);
