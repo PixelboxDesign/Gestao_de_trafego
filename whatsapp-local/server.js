@@ -272,7 +272,31 @@ app.post('/api/enviar', async (req, res) => {
       addLog('info', `[SESSAO-${sessao.id}] ${isTeste ? '[TESTE] ' : ''}Enviando para ${numeroLimpo}`, categoria);
     }
     
-    const chatId = `${numeroLimpo}@c.us`;
+    // ─── Resolve o JID correto via getNumberId (evita erro "No LID for user") ──
+    // Números que usam o novo protocolo LID do WhatsApp precisam ter o JID
+    // resolvido via API antes do envio, caso contrário ocorre "No LID for user".
+    let chatId = `${numeroLimpo}@c.us`;
+    try {
+      const numberId = await sessao.client.getNumberId(numeroLimpo);
+      if (numberId && numberId._serialized) {
+        chatId = numberId._serialized;
+        console.log(`[JID] Resolvido via getNumberId: ${chatId}`);
+      } else {
+        // getNumberId retornou null: número não está no WhatsApp ou usa LID.
+        // Tenta também com o número sem o 9 (para fixos de 8 dígitos).
+        const ddd = numeroLimpo.slice(2, 4); // ex: "75"
+        const semNove = '55' + ddd + numeroLimpo.slice(5); // remove o 9
+        const numberIdSemNove = await sessao.client.getNumberId(semNove).catch(() => null);
+        if (numberIdSemNove && numberIdSemNove._serialized) {
+          chatId = numberIdSemNove._serialized;
+          console.log(`[JID] Resolvido sem o 9: ${chatId}`);
+        } else {
+          console.warn(`[JID] getNumberId retornou null para ${numeroLimpo} — usando chatId padrão`);
+        }
+      }
+    } catch (lidErr) {
+      console.warn(`[JID] getNumberId falhou (${lidErr.message}) — usando chatId padrão: ${chatId}`);
+    }
     
     if (midia) {
       try {
