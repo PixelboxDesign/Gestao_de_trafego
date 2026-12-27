@@ -25,7 +25,8 @@ document.addEventListener('DOMContentLoaded', () => {
   inicializarChart();
   inicializarEventos();
   carregarStatus();
-  
+  carregarConfig(); // Carrega config (inclusive filtro de DDD da aba Campanha)
+
   // Detecta qual página está ativa no carregamento
   const paginaAtiva = document.querySelector('.page.active');
   if (paginaAtiva) {
@@ -391,6 +392,12 @@ function inicializarEventos() {
   // Logs
   document.getElementById('btnLimparLogs').addEventListener('click', limparLogs);
   document.getElementById('btnLimparLogsTeste')?.addEventListener('click', limparLogsTeste);
+  
+  // Filtro por DDD (aba Campanha)
+  const inputDDDFiltro = document.getElementById('dddFiltro');
+  if (inputDDDFiltro) {
+    inputDDDFiltro.addEventListener('input', agendarAtualizacaoDDD);
+  }
 }
 
 // ─── WhatsApp ────────────────────────────────────────────────────────────────
@@ -412,17 +419,101 @@ async function desconectarWhatsApp() {
   }
 }
 
+// ─── Filtro por DDD (aba Campanha) ───────────────────────────────────────────
+
+let dddNumerosCache = null; // Cache da lista de números para contar os DDDs
+let dddInfoTimer = null;
+
+// Extrai o DDD de um número (aceita 11987654321, 5511987654321, 1138765432)
+function extrairDDDNumero(numero) {
+  let digitos = String(numero || '').replace(/\D/g, '');
+  if (digitos.length >= 12 && digitos.startsWith('55')) {
+    digitos = digitos.slice(2);
+  }
+  return digitos.length >= 10 ? digitos.slice(0, 2) : null;
+}
+
+// Lê os DDDs digitados no campo da aba Campanha ("11, 21, 85")
+function lerDDDsDoInput() {
+  const input = document.getElementById('dddFiltro');
+  if (!input) return [];
+  
+  const vistos = new Set();
+  String(input.value).split(/[,;\s]+/).forEach(parte => {
+    const ddd = String(parte || '').replace(/\D/g, '');
+    if (ddd.length === 2) vistos.add(ddd);
+  });
+  return Array.from(vistos);
+}
+
+function agendarAtualizacaoDDD() {
+  clearTimeout(dddInfoTimer);
+  dddInfoTimer = setTimeout(atualizarInfoDDD, 400);
+}
+
+// Mostra quantos números da base pertencem aos DDDs digitados
+async function atualizarInfoDDD() {
+  const info = document.getElementById('dddFiltroInfo');
+  if (!info) return;
+  
+  const ddds = lerDDDsDoInput();
+  if (ddds.length === 0) {
+    info.style.display = 'none';
+    info.textContent = '';
+    return;
+  }
+  
+  try {
+    if (!dddNumerosCache) {
+      const res = await fetch('/api/numeros');
+      const data = await res.json();
+      dddNumerosCache = Array.isArray(data.numeros) ? data.numeros : [];
+    }
+    
+    const contagemPorDDD = {};
+    let compativeis = 0;
+    dddNumerosCache.forEach(num => {
+      const ddd = extrairDDDNumero(num);
+      if (ddd && ddds.includes(ddd)) {
+        compativeis++;
+        contagemPorDDD[ddd] = (contagemPorDDD[ddd] || 0) + 1;
+      }
+    });
+    
+    const resumo = ddds.map(d => `${d}: ${contagemPorDDD[d] || 0}`).join(' | ');
+    info.textContent = `A campanha enviará apenas para ${compativeis} de ${dddNumerosCache.length} números (${resumo})`;
+    info.style.display = 'block';
+  } catch (err) {
+    console.warn('Não foi possível calcular os números por DDD:', err.message);
+  }
+}
+
 // ─── Campanha ────────────────────────────────────────────────────────────────
 
 async function iniciarCampanha() {
-  if (!confirm('Iniciar campanha de disparo?')) return;
+  const ddds = lerDDDsDoInput();
+  const aviso = ddds.length > 0
+    ? `\n\n📞 Filtro de DDD ativo: ${ddds.join(', ')}`
+    : '\n\n📞 Sem filtro de DDD: a campanha enviará para todos os números.';
+  
+  if (!confirm('Iniciar campanha de disparo?' + aviso)) return;
   
   try {
-    const res = await fetch('/api/disparo/iniciar', { method: 'POST' });
+    const res = await fetch('/api/disparo/iniciar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ddds })
+    });
     const data = await res.json();
     
     if (data.ok) {
-      alert('✅ Campanha iniciada!');
+      let msg = '✅ Campanha iniciada!';
+      if (Array.isArray(data.ddd_filtro) && data.ddd_filtro.length > 0) {
+        msg += `\n\n📞 Filtro por DDD: ${data.ddd_filtro.join(', ')} (${data.numeros_no_filtro} números elegíveis)`;
+      } else {
+        msg += '\n\n📞 Sem filtro de DDD: todos os números serão usados';
+      }
+      alert(msg);
     } else {
       alert('❌ Erro: ' + data.erro);
     }
@@ -689,7 +780,9 @@ async function uploadCSV(e) {
     
     if (data.ok) {
       alert(`✅ ${data.adicionados} números adicionados!`);
+      dddNumerosCache = null; // Base mudou: recalcula contagem por DDD
       carregarNumeros();
+      atualizarInfoDDD();
     } else {
       alert('❌ Erro: ' + data.erro);
     }
@@ -709,7 +802,9 @@ async function limparNumeros() {
     
     if (data.ok) {
       alert('✅ Números excluídos');
+      dddNumerosCache = null; // Base mudou: recalcula contagem por DDD
       carregarNumeros();
+      atualizarInfoDDD();
     }
   } catch (err) {
     alert('❌ Erro: ' + err.message);
@@ -942,9 +1037,16 @@ async function carregarConfig() {
       document.getElementById('configVariacaoPausa').value = cfg.variacao_pausa || 5;
       document.getElementById('configQuantidade').value = cfg.quantidade_total || 100;
       
+      // ═══ FILTRO POR DDD (aba Campanha) ═══
+      const inputDDDFiltro = document.getElementById('dddFiltro');
+      if (inputDDDFiltro) {
+        inputDDDFiltro.value = Array.isArray(cfg.ddd_filtro) ? cfg.ddd_filtro.join(', ') : '';
+      }
+      
       // Atualiza UI (mostra/esconde campos condicionais)
       toggleHorarioContainer();
       togglePausasAutomaticas();
+      atualizarInfoDDD();
       
       console.log('✅ Configurações carregadas:', cfg);
     }
@@ -979,6 +1081,7 @@ async function salvarConfig() {
     pausar_a_cada: parseInt(document.getElementById('configPausarACada').value),
     duracao_pausa: parseInt(document.getElementById('configDuracaoPausa').value),
     variacao_pausa: parseInt(document.getElementById('configVariacaoPausa').value),
+    ddd_filtro: lerDDDsDoInput(), // Filtro por DDD definido na aba Campanha
   };
   
   // Se rodar 24h, força horário 00:00 - 23:59

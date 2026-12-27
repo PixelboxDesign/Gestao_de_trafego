@@ -1638,6 +1638,7 @@ app.get('/api/disparo/config', async (req, res) => {
       horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
       horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
       pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+      ddd_filtro: [],
     };
     res.json({ ok: true, config });
   } catch (err) {
@@ -1665,6 +1666,18 @@ app.post('/api/disparo/config', async (req, res) => {
       intervalo_min: config.intervalo_min,
       intervalo_max: config.intervalo_max
     });
+    
+    // Filtro por DDD: se o client não enviou o campo, preserva o filtro já salvo
+    if (!Array.isArray(config.ddd_filtro)) {
+      try {
+        const cfgAtual = await lerConfigCloudinary();
+        config.ddd_filtro = Array.isArray(cfgAtual && cfgAtual.ddd_filtro) ? cfgAtual.ddd_filtro : [];
+      } catch (cfgErr) {
+        config.ddd_filtro = [];
+      }
+    } else {
+      config.ddd_filtro = [...new Set(config.ddd_filtro.map(d => String(d).replace(/\D/g, '')).filter(d => d.length === 2))];
+    }
     
     // 1. Salva no Cloudinary (PERSISTE!)
     const salvouCloudinary = await salvarConfigCloudinary(config);
@@ -1696,6 +1709,26 @@ app.post('/api/disparo/config', async (req, res) => {
   }
 });
 
+// ─── Filtro por DDD (aba Campanha) ───────────────────────────────────────────
+
+// Extrai o DDD (2 primeiros dígitos úteis) de um número armazenado.
+// A lista pode conter formatos como 11987654321, 5511987654321 ou 1138765432.
+function extrairDDD(numero) {
+  let digitos = String(numero || '').replace(/\D/g, '');
+  if (digitos.length >= 12 && digitos.startsWith('55')) {
+    digitos = digitos.slice(2);
+  }
+  if (digitos.length < 10) return null;
+  return digitos.slice(0, 2);
+}
+
+// Sem filtro configurado, todo número é elegível. Com filtro, só números do DDD escolhido.
+function numeroAtendeFiltroDDD(numero, dddFiltro) {
+  if (!Array.isArray(dddFiltro) || dddFiltro.length === 0) return true;
+  const ddd = extrairDDD(numero);
+  return !!ddd && dddFiltro.includes(ddd);
+}
+
 // ─── Rotas de Campanha ───────────────────────────────────────────────────────
 
 app.post('/api/disparo/iniciar', async (req, res) => {
@@ -1719,17 +1752,58 @@ app.post('/api/disparo/iniciar', async (req, res) => {
       return res.status(400).json({ ok: false, erro: 'Nenhum número cadastrado' });
     }
     
+    // ═══ FILTRO POR DDD (aba Campanha) ═══
+    // Aceita { ddds: ["11", "21"] } no body. Sem ddds no body, mantém o filtro salvo na config.
+    let dddFiltro;
+    if (req.body && Array.isArray(req.body.ddds)) {
+      dddFiltro = [...new Set(
+        req.body.ddds
+          .map(d => String(d || '').replace(/\D/g, ''))
+          .filter(d => d.length === 2)
+      )];
+    } else {
+      const cfgAtual = await lerConfigComCache();
+      dddFiltro = Array.isArray(cfgAtual && cfgAtual.ddd_filtro) ? cfgAtual.ddd_filtro.map(String) : [];
+    }
+    
+    const numerosNoFiltro = dddFiltro.length === 0
+      ? numeros.length
+      : numeros.filter(n => numeroAtendeFiltroDDD(n, dddFiltro)).length;
+    
+    if (dddFiltro.length > 0 && numerosNoFiltro === 0) {
+      return res.status(400).json({ ok: false, erro: `Nenhum número pertence aos DDDs informados: ${dddFiltro.join(', ')}` });
+    }
+    
+    // Persiste o filtro na config para a campanha respeitar durante todo o ciclo
+    if (dddFiltro.length > 0 || (req.body && Array.isArray(req.body.ddds))) {
+      const configAtual = (await lerConfigComCache()) || {};
+      configAtual.ddd_filtro = dddFiltro;
+      
+      await salvarConfigCloudinary(configAtual);
+      try {
+        await db.setConfig(configAtual);
+      } catch (dbErr) {
+        console.warn('PostgreSQL falhou ao salvar filtro DDD:', dbErr.message);
+      }
+      await salvarJSON('./data/config.json', configAtual);
+      invalidarCache('config');
+    }
+    
     state.campanha.ativa = true;
     state.campanha.pausada = false;
     state.campanha.iniciada_em = new Date().toISOString();
     state.campanha.index_atual = 0;
     
-    log('success', 'Campanha iniciada');
+    if (dddFiltro.length > 0) {
+      log('success', `Campanha iniciada (filtro DDD: ${dddFiltro.join(', ')} | ${numerosNoFiltro}/${numeros.length} números elegíveis)`);
+    } else {
+      log('success', 'Campanha iniciada (sem filtro de DDD: todos os números elegíveis)');
+    }
     
     // Inicia o loop de disparo
     executarProximoDisparo();
     
-    res.json({ ok: true });
+    res.json({ ok: true, ddd_filtro: dddFiltro, numeros_no_filtro: numerosNoFiltro });
   } catch (err) {
     res.status(500).json({ ok: false, erro: err.message });
   }
@@ -1884,6 +1958,9 @@ async function executarProximoDisparo() {
     const disparados = await lerDisparadosComCache();
     const config = await lerConfigComCache();
     
+    // Filtro por DDD configurado na aba Campanha ([] = todos)
+    const dddFiltro = Array.isArray(config.ddd_filtro) ? config.ddd_filtro.map(String) : [];
+    
     // ═══ VERIFICAR SE PRECISA PAUSAR ═══
     if (!state.campanha.contador_pausas) {
       state.campanha.contador_pausas = 0;
@@ -1919,7 +1996,8 @@ async function executarProximoDisparo() {
       const statusAtual = disparados[num]?.status;
       
       // Envia apenas se status é "pendente" ou se nunca foi enviado (undefined)
-      if (!statusAtual || statusAtual === 'pendente') {
+      // e se o número pertence ao DDD filtrado (quando houver filtro)
+      if ((!statusAtual || statusAtual === 'pendente') && numeroAtendeFiltroDDD(num, dddFiltro)) {
         numeroEncontrado = num;
         indexEncontrado = i;
         break;
@@ -1958,12 +2036,12 @@ async function executarProximoDisparo() {
       state.campanha.index_atual = 0;
       state.campanha.contador_pausas = 0;
       
-      // Busca o primeiro número pendente após o reset
+      // Busca o primeiro número pendente após o reset (respeitando o filtro de DDD)
       for (let i = 0; i < numeros.length; i++) {
         const num = numeros[i];
         const statusAtual = disparados[num]?.status;
         
-        if (!statusAtual || statusAtual === 'pendente') {
+        if ((!statusAtual || statusAtual === 'pendente') && numeroAtendeFiltroDDD(num, dddFiltro)) {
           numeroEncontrado = num;
           indexEncontrado = i;
           break;
@@ -1972,7 +2050,8 @@ async function executarProximoDisparo() {
       
       // Se ainda assim não encontrou (todos marcados manualmente), para a campanha
       if (!numeroEncontrado) {
-        log('warning', '🛑 Todos os números já foram enviados (incluindo manuais) - parando campanha');
+        const motivoFiltro = dddFiltro.length > 0 ? ` (filtro DDD ativo: ${dddFiltro.join(', ')})` : '';
+        log('warning', `🛑 Todos os números elegíveis já foram enviados${motivoFiltro} - parando campanha`);
         state.campanha.ativa = false;
         state.campanha.pausada = false;
         return;
@@ -2272,6 +2351,7 @@ async function iniciar() {
       horario_inicio: process.env.CONFIG_HORARIO_INICIO || '09:00',
       horario_fim: process.env.CONFIG_HORARIO_FIM || '18:00',
       pausar_fim_semana: process.env.CONFIG_PAUSAR_FIM_SEMANA !== 'false',
+      ddd_filtro: [],
     };
     
     console.log('⚠️  Nenhuma config encontrada, usando defaults do .env');

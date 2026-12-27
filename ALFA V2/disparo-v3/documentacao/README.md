@@ -10,6 +10,7 @@ Este sistema permite o envio automatizado de mensagens WhatsApp para múltiplos 
 - 📋 Upload de listas de números (CSV, TXT, JSON)
 - 🖼️ Envio de mídias (imagens armazenadas no Cloudinary)
 - ⚙️ Configuração de campanhas com intervalos personalizados
+- 📞 Filtro de disparo por DDD (campo na aba Campanha; vazio = envia para todos)
 - 📊 Dashboard com estatísticas em tempo real
 - 🧪 Envio de mensagens teste
 
