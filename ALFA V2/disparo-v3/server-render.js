@@ -1618,7 +1618,63 @@ app.delete('/api/media/:nome', async (req, res) => {
   }
 });
 
-// ─── Rotas de Configuração ───────────────────────────────────────────────────
+// ─── Rota de delete de mídia (recebe URL no body — sem problemas de encoding) ──
+app.post('/api/media/deletar', async (req, res) => {
+  try {
+    const { url } = req.body;
+    if (!url) return res.status(400).json({ ok: false, erro: 'URL não informada' });
+
+    // Lê mídia do cache em memória
+    let media = await lerMediaComCache();
+    if (!media) {
+      media = await lerJSON('./data/media.json') || { imagens: [], videos: [] };
+    }
+
+    const antesImagens = media.imagens.length;
+    const antesVideos  = media.videos.length;
+
+    media.imagens = media.imagens.filter(img => img !== url);
+    media.videos  = media.videos.filter(vid => vid !== url);
+
+    const removeu = (antesImagens + antesVideos) - (media.imagens.length + media.videos.length);
+    if (removeu === 0) {
+      console.warn('[DELETE MÍDIA] URL não encontrada na lista:', url);
+      // Retorna ok mesmo assim — a mídia pode já ter sido removida
+    }
+
+    // 1. Atualiza cache em memória IMEDIATAMENTE
+    state.cache.media = { data: media, timestamp: Date.now() };
+
+    // 2. Salva JSON local
+    await salvarJSON('./data/media.json', media);
+
+    // 3. Persiste no Cloudinary em background
+    salvarMediaCloudinary(media).catch(err =>
+      console.warn('[DELETE MÍDIA] Erro ao salvar no Cloudinary:', err.message)
+    );
+
+    // 4. Tenta destruir o asset no Cloudinary
+    try {
+      const uploadMatch = url.match(/\/upload\/v\d+\/(.+?)(\.\w+)?(\?.*)?$/);
+      if (uploadMatch) {
+        const publicId = uploadMatch[1];
+        await cloudinary.uploader.destroy(publicId, { resource_type: 'image' }).catch(() => {});
+        await cloudinary.uploader.destroy(publicId, { resource_type: 'video' }).catch(() => {});
+      }
+    } catch (destroyErr) {
+      console.warn('[DELETE MÍDIA] Erro ao destruir asset:', destroyErr.message);
+    }
+
+    const nome = url.split('/').pop().split('?')[0];
+    log('success', `Mídia removida: ${decodeURIComponent(nome)}`);
+    res.json({ ok: true });
+  } catch (err) {
+    log('error', `Erro ao deletar mídia: ${err.message}`);
+    res.status(500).json({ ok: false, erro: err.message });
+  }
+});
+
+
 
 app.get('/api/disparo/config', async (req, res) => {
   try {
