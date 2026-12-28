@@ -55,8 +55,8 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(express.static('public', {
   maxAge: 0,  // Desabilita cache de arquivos estáticos
   etag: false
@@ -1368,7 +1368,7 @@ const cloudinaryStorage = new CloudinaryStorage({
 
 const uploadLocal = multer({
   storage: localStorage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB — suporta listas grandes de números
   fileFilter: (req, file, cb) => {
     const allowedTypes = ['text/csv', 'application/json'];
     if (allowedTypes.includes(file.mimetype) || file.mimetype === 'text/plain') {
